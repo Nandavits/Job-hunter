@@ -331,3 +331,17 @@ job sites are listed on the dashboard's Charts page. No names or profiles of peo
 LinkedIn and Instagram do not allow automated reading and may restrict or ban an account that does it.
 Stop it with `schtasks /delete /tn "Job Hunter social" /f` or `social: enabled: false`.
 
+## Problem emails and the n8n monitor
+
+Job Hunter emails you (GMAIL_ADDRESS / GMAIL_APP_PASSWORD in `.env`) when a job search run fails or gets stuck,
+when the AI key runs out of credit or is not accepted, and when the social reader stops at a login or security
+check. The same problem is emailed at most once every 12 hours.
+
+Optional: `n8n-setup.bat` starts n8n in Docker (http://localhost:5678, this computer only) with the workflow
+**Job Hunter monitor**: every 30 minutes it reads Job Hunter's status files (read-only) step by step (job search
+finished? new matching jobs? stuck? AI key working? new job sites seen in posts?) and sends you one email when
+there is news. You add your Gmail SMTP login in n8n yourself (a password manager can fill it in).
+
+Logins: Job Hunter never types passwords. Sign in yourself once in Job Hunter's Chrome window; a password manager
+such as Bitwarden or 1Password (install its extension in that window) can fill logins for you.
+

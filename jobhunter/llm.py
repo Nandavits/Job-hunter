@@ -67,6 +67,16 @@ def record(problem: str, detail: str = "") -> None:
         import logging
         logging.getLogger("jobhunter").warning("AI %s: using basic scoring and template letters until it works again",
                                                "has no credit left" if problem == "credits" else "key not accepted")
+        try:
+            from .alerts import problem as email_problem
+            email_problem(f"ai-{problem}", "Your AI key has no credit left" if problem == "credits"
+                          else "Your AI key is not accepted",
+                          "Job Hunter keeps searching but uses basic scoring and template cover letters until it "
+                          "works again.\n" + ("Top up at openrouter.ai or console.anthropic.com."
+                                               if problem == "credits" else "Put a valid key in .env (ANTHROPIC_API_KEY=...).")
+                          + f"\n\nService said: {detail[:300]}")
+        except Exception:
+            pass
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"problem": problem, "since": dt.datetime.now().isoformat(timespec="minutes"),
                                     "detail": detail[:300]}), encoding="utf-8")

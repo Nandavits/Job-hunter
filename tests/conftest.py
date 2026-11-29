@@ -138,3 +138,11 @@ def _no_workday_pause(monkeypatch):
 def _own_ai_status(tmp_path, monkeypatch):
     from jobhunter import llm
     monkeypatch.setattr(llm, "STATUS_FILE", tmp_path / "ai-status.json")
+
+
+@pytest.fixture(autouse=True)
+def _no_problem_emails(tmp_path, monkeypatch):
+    """Tests never send real emails."""
+    from jobhunter import alerts
+    monkeypatch.setattr(alerts, "FILE", tmp_path / "alerts-sent.json")
+    monkeypatch.setattr("jobhunter.notify.send_email", lambda *a, **k: False)

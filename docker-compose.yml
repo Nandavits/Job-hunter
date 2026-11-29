@@ -54,5 +54,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Optional: n8n shows Job Hunter's runs step by step and emails you news and problems.
+  # Start it with n8n-setup.bat (or: docker compose --profile n8n up -d n8n). Page: http://localhost:5678
+  n8n:
+    image: n8nio/n8n:latest
+    profiles: ["n8n"]
+    environment:
+      GENERIC_TIMEZONE: Europe/Berlin
+      TZ: Europe/Berlin
+      NODE_FUNCTION_ALLOW_BUILTIN: fs        # the workflow reads Job Hunter's status files
+      N8N_SECURE_COOKIE: "false"             # plain http on this computer only
+    ports:
+      - "127.0.0.1:5678:5678"                # only this computer
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ./data:/jobhunter-data:ro            # read-only: n8n cannot change Job Hunter
+      - ./n8n:/workflows:ro
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  n8ndata:

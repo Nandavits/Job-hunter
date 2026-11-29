@@ -1,0 +1,183 @@
+{
+ "name": "Job Hunter monitor",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 30
+      }
+     ]
+    }
+   },
+   "id": "6a144905-8708-411f-92ca-64edcc3c2a4e",
+   "name": "Every 30 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Reads Job Hunter's status files (the data folder, mounted read-only at /jobhunter-data).\nconst fs = require('fs');\nconst read = (name) => { try { return JSON.parse(fs.readFileSync('/jobhunter-data/' + name, 'utf8')); } catch (e) { return null; } };\nreturn [{ json: { run: read('last-run.json') || {}, ai: read('ai-status.json') || {}, social: read('social-finds.json') || {}, now: new Date().toISOString() } }];"
+   },
+   "id": "f4e2a2dc-01ee-4136-a1a8-68321bd12f9f",
+   "name": "1. Read Job Hunter status",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 2: did the job search run, finish, find new jobs? Remembers what it already told you.\nconst mem = $getWorkflowStaticData('global');\nconst { run, now } = $input.first().json;\nconst msgs = [];\nconst mins = (iso) => iso ? (new Date(now) - new Date(iso)) / 60000 : Infinity;\nif (run.running && mins(run.started) > 75 && mem.stuckFor !== run.started) {\n  mem.stuckFor = run.started;\n  msgs.push({ subject: 'Job search stuck', body: `The run that started ${run.started} is still running after ${Math.round(mins(run.started))} minutes. It is stopped after 60 minutes and the next one starts by itself; if this repeats, send Claude data/last-run.log.` });\n} else if (!run.running && mins(run.finished || run.last_finished) > 120 && mem.staleFor !== (run.finished || run.last_finished)) {\n  mem.staleFor = run.finished || run.last_finished;\n  msgs.push({ subject: 'No job search for 2 hours', body: `The last run finished ${run.finished || run.last_finished || 'never'}. Is Docker Desktop running and is the laptop awake?` });\n}\nif (run.finished && run.finished !== mem.lastFinished) {\n  mem.lastFinished = run.finished;\n  if (run.ok === false) msgs.push({ subject: 'Job search run failed', body: `The run that finished ${run.finished} failed. See data/last-run.log.` });\n  else if ((run.new || 0) > 0) msgs.push({ subject: `${run.new} new matching job${run.new > 1 ? 's' : ''}`, body: `The run that finished ${run.finished} found ${run.new} new job(s) that match you (${run.collected || '?'} ads read, ${run.matching || '?'} matching in total). Open the dashboard: http://127.0.0.1:8095` });\n}\nreturn [{ json: { ...$input.first().json, messages: msgs } }];"
+   },
+   "id": "ddc1b254-5c37-436a-88d1-766db6c2e403",
+   "name": "2. Check job search",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 3: is the AI key working?\nconst mem = $getWorkflowStaticData('global');\nconst d = $input.first().json;\nconst msgs = [...d.messages];\nconst problem = (d.ai || {}).problem || '';\nif (problem && problem !== mem.aiProblem) {\n  msgs.push({ subject: problem === 'credits' ? 'AI key has no credit left' : 'AI key not accepted', body: problem === 'credits' ? 'Job Hunter keeps searching but uses basic scoring and template letters. Top up at openrouter.ai or console.anthropic.com.' : 'Put a valid key in .env (ANTHROPIC_API_KEY=...).' });\n}\nif (!problem && mem.aiProblem) msgs.push({ subject: 'AI key works again', body: 'Cover letters and the skill check use the AI again.' });\nmem.aiProblem = problem;\nreturn [{ json: { ...d, messages: msgs } }];"
+   },
+   "id": "11277f67-18c5-40f9-a519-f6c3fbab29ec",
+   "name": "3. Check AI key",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 4: new job sites seen in LinkedIn / Instagram posts (social reader)?\nconst mem = $getWorkflowStaticData('global');\nconst d = $input.first().json;\nconst msgs = [...d.messages];\nconst known = new Set(mem.sites || []);\nconst fresh = Object.keys(d.social || {}).filter(s => !known.has(s));\nif (fresh.length && (mem.sites || []).length) {\n  msgs.push({ subject: `${fresh.length} new job site${fresh.length > 1 ? 's' : ''} seen in posts`, body: fresh.map(s => `- ${s}  (${(d.social[s] || {}).example || ''})`).join('\\n') + '\\n\\nTell Claude which ones to add. Full list: dashboard > Charts.' });\n}\nmem.sites = Object.keys(d.social || {});\nreturn [{ json: { ...d, messages: msgs } }];"
+   },
+   "id": "a537beaa-286e-4aa2-b155-89d39a489e90",
+   "name": "4. Check new job sites",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Step 5: one email with everything new (nothing new = no email).\nconst msgs = $input.first().json.messages || [];\nif (!msgs.length) return [];\nreturn [{ json: { subject: 'Job Hunter: ' + msgs.map(m => m.subject).join(' \u00b7 ').slice(0, 150), body: msgs.map(m => `${m.subject}\\n${m.body}`).join('\\n\\n') } }];"
+   },
+   "id": "c539a81e-c9a9-428f-a26e-b7de4548ecd7",
+   "name": "5. Collect news",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "YOUR_GMAIL_ADDRESS",
+    "toEmail": "YOUR_GMAIL_ADDRESS",
+    "subject": "={{ $json.subject }}",
+    "emailFormat": "text",
+    "text": "={{ $json.body }}",
+    "options": {}
+   },
+   "id": "ee975565-ca65-48df-b0a2-2d06373c3ae7",
+   "name": "6. Email me",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1320,
+    300
+   ]
+  }
+ ],
+ "connections": {
+  "Every 30 minutes": {
+   "main": [
+    [
+     {
+      "node": "1. Read Job Hunter status",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "1. Read Job Hunter status": {
+   "main": [
+    [
+     {
+      "node": "2. Check job search",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "2. Check job search": {
+   "main": [
+    [
+     {
+      "node": "3. Check AI key",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "3. Check AI key": {
+   "main": [
+    [
+     {
+      "node": "4. Check new job sites",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "4. Check new job sites": {
+   "main": [
+    [
+     {
+      "node": "5. Collect news",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "5. Collect news": {
+   "main": [
+    [
+     {
+      "node": "6. Email me",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Europe/Berlin"
+ },
+ "pinData": {},
+ "id": "jobhuntermonitor1"
+}

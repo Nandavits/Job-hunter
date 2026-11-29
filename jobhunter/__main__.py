@@ -62,6 +62,10 @@ def _watchdog(settings) -> None:
         try:
             from .runstatus import update
             update(running=False, finished=datetime.now().isoformat(timespec="seconds"), ok=False)
+            from .alerts import problem
+            problem("run-stuck", f"A job search run took more than {RUN_LIMIT_MINUTES} minutes and was stopped",
+                    "Usually one website stopped answering. The next run starts as usual. If this email comes "
+                    "again and again, send Claude data/last-run.log.")
         finally:
             os._exit(3)
     signal.signal(signal.SIGALRM, stuck)
@@ -77,7 +81,14 @@ def cmd_run(args, settings):
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(message)s", "%H:%M:%S"))
     logging.getLogger().addHandler(handler)          # data/last-run.log: what the latest run did
     _watchdog(settings)
-    result = run(settings, send_digest=not args.no_digest, make_docs=not args.no_docs)
+    try:
+        result = run(settings, send_digest=not args.no_digest, make_docs=not args.no_docs)
+    except Exception as exc:
+        import traceback
+        from .alerts import problem
+        problem("run-failed", f"The job search run failed: {type(exc).__name__}",
+                "".join(traceback.format_exc().splitlines(keepends=True)[-15:]))
+        raise
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 
@@ -588,6 +599,11 @@ def cmd_social(args, settings=None) -> None:
         return
     from .social import run
     report = run(cfg, login=args.login)
+    if report.get("stopped"):
+        from .alerts import problem
+        problem("social-stopped", "The social reader stopped at a login or security check",
+                f"{report['stopped']}.\nOpen Job Hunter's Chrome window with social-setup.bat (step 1) and sign in "
+                "or answer the check yourself; your password manager (Bitwarden / 1Password) can fill it in.")
     if not args.login:
         print(f"Read {report['pages']} pages: {report['links']} job links, {report['companies_added']} careers "
               f"pages added, {report['new_sites']} new job sites." + (f" Stopped: {report['stopped']}"

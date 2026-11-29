@@ -16,7 +16,9 @@ findstr /r /c:"^social:" config\config.yaml >/dev/null || (
   echo   max_pages_per_run: 3>> config\config.yaml
   echo   scrolls: 4>> config\config.yaml
 )
-echo Step 1: a Chrome window opens. Sign in to LinkedIn there (and to instagram.com in a new tab).
+echo Step 1: a Chrome window opens (Job Hunter's own Chrome). Optional but recommended: add your password
+echo         manager there first (Chrome Web Store: Bitwarden or 1Password) so it fills logins for you.
+echo         Then sign in to LinkedIn (and to instagram.com in a new tab) yourself.
 echo         Then come back to this window and press Enter.
 "%PY%" -m jobhunter social --login
 echo Step 2: setting up the scheduled task (every 3 hours)...
