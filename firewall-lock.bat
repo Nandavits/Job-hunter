@@ -1,6 +1,10 @@
 @echo off
 title Job Hunter - firewall lock (run as administrator)
-net session >nul 2>&1 || (echo Right-click this file and choose "Run as administrator". & pause & exit /b 1)
+net session >nul 2>&1 && goto :admin
+echo Windows will ask for administrator rights: click Yes.
+powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+exit /b
+:admin
 echo Turning the Windows Firewall on for all networks...
 netsh advfirewall set allprofiles state on
 echo Blocking other computers from Job Hunters ports (5433 database, 5678 n8n, 8095 dashboard, 8765 Jako, 2375/2376 Docker)...
