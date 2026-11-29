@@ -27,4 +27,4 @@ pre.ad{white-space:pre-wrap;font:inherit;max-height:460px;overflow:auto;backgrou
 <nav><a href="/" class="{{ 'on' if page=='jobs' }}">Jobs ({{ open_count }})</a><a href="/tracker" class="{{ 'on' if page=='tracker' }}">Applications ({{ applied_count }})</a><a href="/charts" class="{{ 'on' if page=='charts' }}">Charts</a></nav>
 <span class="{{ 'warnrun' if last_run and last_run.warn else 'muted' }}" style="margin-left:auto" title="The job search runs in Docker every 30 minutes">{{ last_run.text if last_run else '' }}</span>
 <span class="muted" style="margin-left:1.2em">Only on this computer · Job Hunter never submits for you · version {{ version }}</span></header>
-<main>{% block body %}{% endblock %}</main><script src="/static/copy.js"></script></body></html>
+<main>{% if ai_warning %}<div class="note" style="border-color:#8a3b1f;background:#2a1510">⚠ {{ ai_warning }}</div>{% endif %}{% block body %}{% endblock %}</main><script src="/static/copy.js"></script></body></html>

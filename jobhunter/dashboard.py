@@ -261,7 +261,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         except (OSError, IndexError):
             ctx["upload_for"] = ""
         counts = store.stats()
-        ctx.update(token=token, counts=counts, version=_version_label(), last_run=_last_run(), open_count=sum(counts.get(s, 0) for s in OPEN),
+        ctx.update(token=token, counts=counts, version=_version_label(), last_run=_last_run(), ai_warning=_ai_warning(), open_count=sum(counts.get(s, 0) for s in OPEN),
                    applied_count=sum(counts.get(s, 0) for s in APPLIED))
         return pages.TemplateResponse(request, name, ctx)
 
@@ -483,6 +483,14 @@ def serve(port: int = 8095, open_browser: bool = True) -> None:
     threading.Thread(target=_restart_when_updated, daemon=True).start()
     threading.Thread(target=_ai_check_now, daemon=True).start()    # corrections show at once, not next run
     uvicorn.run(create_app(), host="127.0.0.1", port=port, log_level="warning")
+
+
+def _ai_warning() -> str:
+    try:
+        from .llm import warning
+        return warning()
+    except Exception:
+        return ""
 
 
 def _last_run() -> dict:

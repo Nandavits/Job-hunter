@@ -1,4 +1,5 @@
 """The browser dashboard: pages, filters, status changes, prepare/apply buttons and its safety checks."""
+import datetime as dt
 import re
 from pathlib import Path
 
@@ -22,7 +23,7 @@ class S:                                      # just what the dashboard needs fr
 def app(tmp_path):
     store = Store(f"sqlite:///{tmp_path / 'jobs.db'}")
     jobs = [Job(source="greenhouse", external_id="1", company="Adyen", title="Data Engineer", url="https://x/1",
-                location="Amsterdam", description=AD, posted_at="2026-11-20"),
+                location="Amsterdam", description=AD, posted_at=(dt.date.today() - dt.timedelta(days=2)).isoformat()),
             Job(source="arbeitnow", external_id="2", company="Acme <b>bold</b>", title="Data Analyst", url="https://x/2",
                 location="Berlin", description="SQL and Python. English speaking team. " * 4),
             Job(source="email", external_id="3", company="Moss", title="Applied AI Engineer", url="https://x/3",
