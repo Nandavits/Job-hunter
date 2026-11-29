@@ -9,20 +9,14 @@ echo The social reader looks through LinkedIn and Instagram posts for job sites,
 echo It only reads (never likes, posts, messages or connects) and stops at any security check.
 echo LinkedIn and Instagram do not allow automated reading: your accounts may be restricted or banned.
 echo.
-findstr /r /c:"^social:" config\config.yaml >/dev/null || (
-  echo.>> config\config.yaml
-  echo social:>> config\config.yaml
-  echo   enabled: true>> config\config.yaml
-  echo   max_pages_per_run: 3>> config\config.yaml
-  echo   scrolls: 4>> config\config.yaml
-)
+"%PY%" -c "import pathlib,re;p=pathlib.Path('config/config.yaml');s=p.read_text(encoding='utf-8');s=s if re.search(r'(?m)^social:',s) else s.rstrip()+'\n\nsocial:\n  enabled: true\n  max_pages_per_run: 3\n  scrolls: 4\n';p.write_text(s,encoding='utf-8')"
 echo Step 1: a Chrome window opens (Job Hunter's own Chrome). Optional but recommended: add your password
 echo         manager there first (Chrome Web Store: Bitwarden or 1Password) so it fills logins for you.
 echo         Then sign in to LinkedIn (and to instagram.com in a new tab) yourself.
 echo         Then come back to this window and press Enter.
 "%PY%" -m jobhunter social --login
 echo Step 2: setting up the scheduled task (every 3 hours)...
-schtasks /create /f /sc hourly /mo 3 /tn "Job Hunter social" /tr "\"%~dp0social-check.bat\"" >/dev/null && echo Done.
+schtasks /create /f /sc hourly /mo 3 /tn "Job Hunter social" /tr "%~dp0social-check.bat" && echo Done.
 echo.
 echo To stop it: run  schtasks /delete /tn "Job Hunter social" /f   or set  enabled: false  under social: in config.yaml.
 pause
