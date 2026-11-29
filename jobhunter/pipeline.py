@@ -196,6 +196,12 @@ def skip_known_jobs(store: Store, jobs: list[dict], reapply_after_days: int = 18
             reposts.append(dict(job, applied_on=a.get("applied_at") or "", status=a["status"]))
             continue
         open_copy = [m for m in matches if m["status"] in ("new", "prepared")]
+        if open_copy and len(open_copy[0].get("description") or "") < 100 <= len(job.get("description") or "") \
+                and open_copy[0]["status"] == "new":
+            # the copy we had was only a short summary (englishjobs.de, alert email): keep this full ad instead
+            store.update(open_copy[0]["uid"], status="skipped",
+                         excluded_reason=f"same job as {job['uid'][:8]} ({job.get('source')}, full ad)")
+            open_copy = []
         if open_copy:
             store.update(job["uid"], status="skipped",
                          excluded_reason=f"same job as {open_copy[0]['uid'][:8]} ({open_copy[0]['source']})")

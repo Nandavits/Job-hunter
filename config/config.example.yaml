@@ -129,6 +129,11 @@ search:
   skip_jobs_without_ad_text: false
 
 sources:
+  # English Jobs Germany (englishjobs.de): English-speaking jobs, searched with the job agency search words.
+  englishjobs:
+    enabled: true
+    pages: 2            # result pages per search word (20 jobs each, newest first)
+
   # Arbeitnow (arbeitnow.com): free public API, Germany, many English-speaking jobs.
   arbeitnow:
     enabled: true

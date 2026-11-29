@@ -8,7 +8,7 @@ from typing import Callable
 from bs4 import BeautifulSoup
 
 from ..models import Job
-from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts
+from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs
 from .base import get, log, make_session
 
 PAGE_SOURCES = {"personio", "greenhouse", "lever", "ashby"}   # Workday/SmartRecruiters read details themselves
@@ -117,6 +117,13 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
             jobs.extend(found)
         except Exception as exc:
             log.warning("Arbeitnow failed: %s", exc)
+
+    ej = sources.get("englishjobs") or {}
+    if ej.get("enabled", True):
+        try:
+            jobs.extend(englishjobs.fetch(session, ej, list(ej.get("queries") or words)))
+        except Exception as exc:
+            log.warning("englishjobs.de failed: %s", exc)
 
     amz = sources.get("amazon") or {}
     if amz.get("enabled"):

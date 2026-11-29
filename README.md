@@ -49,6 +49,7 @@ The job titles it searches for come from **your** CV data (`profile.yaml`), see 
 |---|---|---|
 | [Bundesagentur für Arbeit – Jobsuche](https://www.arbeitsagentur.de/jobsuche/) | Jobs from all of Germany (also what "Make it in Germany" shows) | Public job-search API, with your job titles |
 | [Arbeitnow](https://www.arbeitnow.com) | English-speaking jobs in Germany | Public API |
+| [English Jobs Germany](https://englishjobs.de) | English-speaking jobs in Germany from many job sites, searched with your job titles (newest first). Only the short summary is read; open the full ad from the dashboard | Public search pages |
 | [Data Berlin](https://databerlin.net) | About 1,000 Berlin data and AI jobs, with the employer's apply link | Public web pages |
 | [Amazon jobs](https://www.amazon.jobs) | Amazon and AWS jobs in Germany | Amazon's public job search |
 | Company careers pages on Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Workday, SAP SuccessFactors, Recruitee, Teamtailor | The companies in `config.yaml`, plus every company Job Hunter finds by itself (below) | Public job-board feeds |

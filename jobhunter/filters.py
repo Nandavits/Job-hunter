@@ -236,6 +236,8 @@ GRADUATE_TECH = re.compile(r"\b(data|daten|analytics?|analyst|it|tech|technology
                            r"machine learning|ml)\b", re.I)
 
 
+# Sources that only give a short summary; the full ad is opened from the dashboard (not dropped as 'no ad text').
+SHORT_AD_SOURCES = {"englishjobs"}
 GRADUATE_MAX_AGE = 120    # graduate programmes are advertised for months: older ads still count
 
 
@@ -507,7 +509,8 @@ def evaluate(job: Job, cfg: dict) -> Job:
 
     job.score = score_job(job, cfg)
     has_description = len(job.description) > 200
-    if not has_description and cfg.get("skip_jobs_without_ad_text"):
+    if not has_description and cfg.get("skip_jobs_without_ad_text") \
+            and not (job.extra.get("short_ad") or job.source in SHORT_AD_SOURCES):
         job.excluded_reason = "no ad text to check skills and experience"
     elif has_description and job.score < cfg.get("min_score", 0):
         job.excluded_reason = f"low match score ({job.score})"
