@@ -1,0 +1,54 @@
+{
+ "name": "Job Hunter monitor – error alert",
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "0cab3dc6-2e10-44b8-9701-951f76d9c2ce",
+   "name": "When the monitor fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "YOUR_GMAIL_ADDRESS",
+    "toEmail": "YOUR_GMAIL_ADDRESS",
+    "subject": "=n8n problem: {{ $json.workflow.name }} failed",
+    "emailFormat": "text",
+    "text": "=The n8n workflow \"{{ $json.workflow.name }}\" stopped with an error.\n\nStep: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nTime: {{ $now.toFormat('dd.MM.yyyy HH:mm') }}\n\nDetails: {{ $json.execution.url }}\n(open it on your laptop; n8n runs at http://localhost:5678)\n\nJob Hunter itself keeps running; only these monitor emails are affected. Send Claude this email if it repeats.",
+    "options": {}
+   },
+   "id": "10c2e2a7-d4c0-41d5-9fe0-8d9933231b8d",
+   "name": "Email me the error",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    260,
+    300
+   ]
+  }
+ ],
+ "connections": {
+  "When the monitor fails": {
+   "main": [
+    [
+     {
+      "node": "Email me the error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Europe/Berlin"
+ },
+ "pinData": {},
+ "id": "jobhuntererror01"
+}

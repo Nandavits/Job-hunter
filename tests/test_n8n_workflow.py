@@ -34,3 +34,9 @@ def test_n8n_only_starts_when_asked_and_reads_data_read_only():
     assert n8n["profiles"] == ["n8n"]
     assert "./data:/jobhunter-data:ro" in n8n["volumes"]
     assert all(p.startswith("127.0.0.1:") for p in n8n["ports"])
+
+
+def test_error_alert_workflow():
+    wf = json.loads((ROOT / "n8n" / "job-hunter-error-alert.json").read_text(encoding="utf-8"))
+    assert [n["type"] for n in wf["nodes"]] == ["n8n-nodes-base.errorTrigger", "n8n-nodes-base.emailSend"]
+    assert "YOUR_GMAIL_ADDRESS" in json.dumps(wf)
