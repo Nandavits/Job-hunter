@@ -64,6 +64,10 @@ services:
       TZ: Europe/Berlin
       NODE_FUNCTION_ALLOW_BUILTIN: fs        # the workflow reads Job Hunter's status files
       N8N_SECURE_COOKIE: "false"             # plain http on this computer only
+      N8N_DIAGNOSTICS_ENABLED: "false"       # privacy: no usage data sent to n8n
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"   # workflows cannot read n8n's own settings or secrets
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
     ports:
       - "127.0.0.1:5678:5678"                # only this computer
     volumes:

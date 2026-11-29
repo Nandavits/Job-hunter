@@ -345,3 +345,16 @@ there is news. You add your Gmail SMTP login in n8n yourself (a password manager
 Logins: Job Hunter never types passwords. Sign in yourself once in Job Hunter's Chrome window; a password manager
 such as Bitwarden or 1Password (install its extension in that window) can fill logins for you.
 
+## Security and your data
+
+- Everything that serves a page (dashboard 8095, database 5433, Jako 8765, n8n 5678) only answers on this
+  laptop (127.0.0.1); other computers on the same Wi-Fi cannot reach it.
+- `firewall-lock.bat` (right-click, Run as administrator) turns the Windows Firewall on for all networks and also
+  blocks those ports, and Docker's remote ports, from other computers: a second lock in case a setting changes.
+- `security-check.bat` shows (and changes nothing): firewall on/off, which Job Hunter ports are open to whom, disk
+  encryption, and that `.env`, `profile.yaml` and `data/` are kept out of GitHub.
+- `backup.bat` saves your jobs database and your settings/CV data into `backups/` (not uploaded); copy that folder
+  to a USB stick or an encrypted cloud folder.
+- Keys and passwords live only in `.env` on your laptop and in your password manager; Job Hunter never types a
+  password, and n8n workflows cannot read n8n's own secrets. n8n sends no usage data.
+

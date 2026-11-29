@@ -21,3 +21,4 @@ logs/
 # your CV for the job you are applying to right now
 _UPLOAD/
 n8n/*.local.json
+backups/
