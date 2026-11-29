@@ -52,3 +52,18 @@ def test_englishjobs_links_are_not_opened_automatically():
     except Exception:
         pass
     assert S.opened                              # you asked: it is opened
+
+
+BADGE_PAGE = b"""<div class="job js-job" id="0fc34f926efd8cc0"><div class="p-3">
+<a href="/clickout/0fc34f926efd8cc0" class="js-joblink"><h3>Trainee - Central IT (m/f/d)</h3></a>
+<ul><li>Apply now!</li><li>DDV Mediengruppe</li><li>Verl</li><li>October 26</li></ul></div></div>"""
+
+
+def test_badges_are_not_read_as_company():
+    job = englishjobs.parse(BADGE_PAGE, today=dt.date(2026, 11, 29))[0]
+    assert (job.company, job.location, job.posted_at) == ("DDV Mediengruppe", "Verl, Germany", "2026-10-26")
+
+
+def test_a_badge_company_counts_as_the_same_job():
+    from jobhunter.dedupe import same_job
+    assert same_job("Apply now!", "Trainee - Central IT (m/f/d)", "DDV Mediengruppe", "Trainee - Central IT (m/f/d)")

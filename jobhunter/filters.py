@@ -231,21 +231,30 @@ GERMAN_TITLES = {
 GRADUATE = re.compile(r"\b(graduate|grad|trainee|traineeship|trainee-?programm\w*|absolvent(?:in|en|innen)?|"
                       r"berufseinsteiger(?:in)?|einstiegsprogramm|direkteinstieg|entry[- ]level|young professionals?|"
                       r"dbgrad\w*)\b", re.I)
-GRADUATE_TECH = re.compile(r"\b(data|daten|analytics?|analyst|it|tech|technology|technologie|digital\w*|ai|ki|"
-                           r"software|engineering|informatik|bi|business intelligence|cloud|cyber\w*|quant\w*|"
-                           r"machine learning|ml)\b", re.I)
+GRADUATE_TECH = re.compile(r"\b(data|daten|analytics?|analyst|it|ai|ki|software|engineering|informatik|bi|"
+                           r"business intelligence|cloud|cyber\w*|quant\w*|machine learning|ml)\b", re.I)
+GRADUATE_TECH_WEAK = re.compile(r"\b(tech|technology|technologie|digital\w*)\b", re.I)    # also used for sales roles
+GRADUATE_OFF = re.compile(r"\b(sales|vertrieb\w*|marketing|hr|human resources|personal\w*|recruit\w*|procurement|"
+                          r"einkauf|purchasing|legal|recht|communications?|kommunikation|vertriebs\w*)\b", re.I)
 
 
 # Sources that only give a short summary; the full ad is opened from the dashboard (not dropped as 'no ad text').
 SHORT_AD_SOURCES = {"englishjobs"}
-GRADUATE_MAX_AGE = 120    # graduate programmes are advertised for months: older ads still count
+GRADUATE_MAX_AGE = 60     # graduate programmes are advertised for weeks: older ads still count
 
 
 def is_graduate_programme(title: str, cfg: dict | None = None) -> bool:
-    """A graduate / trainee programme about data or IT (and graduate_roles switched on, when cfg is given)."""
+    """A graduate / trainee programme about data or IT (and graduate_roles switched on, when cfg is given).
+    "Digital" or "Technology" alone is not enough when the title also names sales, marketing, HR ..."""
     if cfg is not None and not cfg.get("graduate_roles"):
         return False
-    return bool(GRADUATE.search(title or "")) and bool(GRADUATE_TECH.search(title or ""))
+    t = title or ""
+    if not GRADUATE.search(t):
+        return False
+    if GRADUATE_TECH.search(t):
+        return not (GRADUATE_OFF.search(t) and not re.search(r"\b(data|daten|analytics?|analyst|software|"
+                                                               r"informatik)\b", t, re.I))
+    return bool(GRADUATE_TECH_WEAK.search(t)) and not GRADUATE_OFF.search(t)
 
 
 def title_matches(job: Job, cfg: dict) -> str:

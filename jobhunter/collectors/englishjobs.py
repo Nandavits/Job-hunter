@@ -22,6 +22,10 @@ MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "
                                       "september", "october", "november", "december"], 1)}
 
 
+BADGES = re.compile(r"^(apply now!?|jetzt bewerben!?|easy apply|quick apply|featured|sponsored|top job|new|neu|"
+                    r"hot|urgent|promoted)$", re.I)
+
+
 def _slug(query: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", query.lower()).strip("-")
 
@@ -59,8 +63,11 @@ def parse(html, today: dt.date | None = None) -> list[Job]:
         if not link or not title:
             continue
         facts = [li.get_text(" ", strip=True) for li in card.select("ul li")]
-        remote = any("remote" in f.lower() for f in facts[3:])
-        company, location, posted = (facts + ["", "", ""])[:3]
+        facts = [f for f in facts if f and not BADGES.match(f)]          # "Apply now!", "Featured" ...
+        remote = any("remote" in f.lower() for f in facts)
+        posted = next((f for f in facts if _date(f, today)), "")
+        rest = [f for f in facts if f != posted and "remote" not in f.lower()]
+        company, location = (rest + ["", ""])[:2]
         summary = ""
         for el in card.find_all(["p", "div"]):
             text = el.get_text(" ", strip=True)

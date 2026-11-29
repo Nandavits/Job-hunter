@@ -51,7 +51,13 @@ def normalize_title(title: str) -> str:
     return " ".join(text.split())
 
 
+NOT_A_COMPANY = re.compile(r"^\s*(apply now|jetzt bewerben|easy apply|featured|sponsored|confidential|"
+                           r"vertraulich|anonymous|company)\W*$", re.I)
+
+
 def same_company(a: str, b: str) -> bool:
+    if NOT_A_COMPANY.match(a or "") or NOT_A_COMPANY.match(b or ""):  # a badge read as the company name
+        return True
     na, nb = normalize_company(a), normalize_company(b)
     if not na or not nb:
         return False

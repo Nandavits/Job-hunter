@@ -196,9 +196,9 @@ def test_graduate_programme_ads_may_be_months_old():
     from jobhunter.filters import job_too_old
     from jobhunter.models import Job
     cfg = {"max_job_age_days": 7, "graduate_roles": True}
-    old_grad = Job(source="x", external_id="1", company="Deutsche Bank", url="u", posted_at="2026-09-04",
+    old_grad = Job(source="x", external_id="1", company="Deutsche Bank", url="u", posted_at="2026-10-20",
                    title="Graduate Programme 2027 – Technology, Data & Innovation")
-    old_job = Job(source="x", external_id="2", company="X", url="u", posted_at="2026-09-04", title="Data Analyst")
+    old_job = Job(source="x", external_id="2", company="X", url="u", posted_at="2026-10-20", title="Data Analyst")
     import datetime as dt
     today = dt.date(2026, 11, 27)
     import jobhunter.dates as d
@@ -210,7 +210,14 @@ def test_graduate_programme_ads_may_be_months_old():
         assert job_too_old(old_grad, {**cfg, "graduate_roles": False}).startswith("posted")
     finally:
         d.age_days = orig
-    assert _since("Trainee Data", {"published_since_days": 7}) == 100
+    assert _since("Trainee Data", {"published_since_days": 7}) == 60
+    too_old = Job(source="x", external_id="3", company="Y", url="u", posted_at="2026-09-04",
+                  title="Graduate Programme Data")
+    d.age_days = lambda s: (today - dt.date.fromisoformat(s[:10])).days if s else None
+    try:
+        assert job_too_old(too_old, cfg).startswith("posted")          # over 60 days
+    finally:
+        d.age_days = orig
     assert _since("Data Analyst", {"published_since_days": 7}) == 7
 
 
@@ -231,3 +238,16 @@ def test_scout_list_entries_are_checked_before_use(monkeypatch, tmp_path):
     monkeypatch.setattr(bigcompanies, "CHECK_PER_RUN", 10_000)
     monkeypatch.setattr(bigcompanies, "answers", lambda s, c: c["slug"] == "acmedata")
     assert "Acme Data" in {c["name"] for c in bigcompanies.boards(session=object())}
+
+
+def test_sales_and_hr_programmes_do_not_count_as_data_or_it():
+    from jobhunter.filters import is_graduate_programme
+    cfg = {"graduate_roles": True}
+    assert not is_graduate_programme("Shape your future - Join the Siemens Graduate Program Germany, "
+                                     "Digital Industries - Automation, Sales", cfg)
+    assert not is_graduate_programme("Trainee Digital Marketing (m/w/d)", cfg)
+    assert not is_graduate_programme("Graduate Programme HR Technology", cfg)
+    assert is_graduate_programme("Trainee - Central IT (m/f/d)", cfg)
+    assert is_graduate_programme("Graduate Programme - Technology, Data & Innovation", cfg)
+    assert is_graduate_programme("Trainee Sales Data Analytics", cfg)               # data job in a sales team
+    assert is_graduate_programme("Digital Trainee Programme 2027", cfg)
