@@ -320,3 +320,14 @@ search engines show). Sites running on a job system Job Hunter can read (Greenho
 SmartRecruiters, Workday, SuccessFactors, Teamtailor, Recruitee) are added to `sources/boards.json`; Job Hunter
 downloads that list once a day, tests each site and reads the ones that answer. Other sites are suggested to you.
 The scout never logs in anywhere and never reads Instagram or LinkedIn directly.
+
+## Social reader (optional, your own risk)
+
+`social-setup.bat` switches on a reader that looks through LinkedIn and Instagram posts for job sites every
+3 hours, in Job Hunter's own Chrome profile where you sign in yourself once. It only reads: no likes, posts,
+messages, connections or follows, a few pages per run with long pauses, and it stops at any login wall or
+security check. Careers pages it finds on job systems Job Hunter reads are searched from the next run; other
+job sites are listed on the dashboard's Charts page. No names or profiles of people are stored.
+LinkedIn and Instagram do not allow automated reading and may restrict or ban an account that does it.
+Stop it with `schtasks /delete /tn "Job Hunter social" /f` or `social: enabled: false`.
+

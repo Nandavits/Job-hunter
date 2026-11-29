@@ -6,4 +6,7 @@
 <div class="tile"><b>{{ d.employers }}</b>companies hiring IT / data people in Germany ({{ d.looked_up }} careers pages looked up so far)</div></div>
 <div class="card"><h2>Applications per week</h2>{{ week_svg|safe }}</div>
 <div class="card"><h2>Open jobs per country</h2>{{ country_svg|safe }}</div>
-<div class="card"><h2>Jobs found per source, last 30 days</h2>{{ source_svg|safe }}</div>{% endblock %}
+<div class="card"><h2>Jobs found per source, last 30 days</h2>{{ source_svg|safe }}</div>
+{% if d.social %}<div class="card"><h2>Job sites seen in LinkedIn / Instagram posts</h2>
+<p class="muted">Careers pages on job systems Job Hunter reads were added to the search automatically. The others are job sites people mention: tell Claude which ones to add.</p>
+<table><tr><th>Site</th><th>Seen</th><th>Where</th><th>First seen</th></tr>{% for r in d.social %}<tr><td><a href="{{ r.example|link }}" target="_blank" rel="noopener">{{ r.site }}</a></td><td>{{ r.seen }}</td><td>{{ r.where }}</td><td>{{ r.first }}</td></tr>{% endfor %}</table></div>{% endif %}{% endblock %}

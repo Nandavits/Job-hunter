@@ -579,6 +579,21 @@ def cmd_schedule(args, settings):
         time.sleep(args.check_every * 60)
 
 
+def cmd_social(args, settings=None) -> None:
+    settings = settings or load_settings()
+    cfg = settings.config.get("social") or {}
+    if not cfg.get("enabled") and not args.login:
+        print("The social reader is off. To switch it on, add to config.yaml:\n  social:\n    enabled: true\n"
+              "LinkedIn and Instagram may restrict or ban accounts that are read automatically.")
+        return
+    from .social import run
+    report = run(cfg, login=args.login)
+    if not args.login:
+        print(f"Read {report['pages']} pages: {report['links']} job links, {report['companies_added']} careers "
+              f"pages added, {report['new_sites']} new job sites." + (f" Stopped: {report['stopped']}"
+                                                                   if report['stopped'] else ""))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="jobhunter", description="Find, filter and prepare job applications.")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -656,6 +671,9 @@ def main(argv=None):
     p.set_defaults(func=cmd_ai_check)
     sub.add_parser("use-cv-search", help="search for jobs that fit your CV, not the titles in config.yaml"
                    ).set_defaults(func=cmd_use_cv_search)
+    p = sub.add_parser("social", help="read LinkedIn/Instagram posts for job sites (if switched on in config.yaml)")
+    p.add_argument("--login", action="store_true", help="open LinkedIn so you can sign in yourself (once)")
+    p.set_defaults(func=cmd_social)
     p = sub.add_parser("dashboard", help="your jobs, applications and charts in the browser")
     p.add_argument("--port", type=int, default=8095)
     p.add_argument("--no-browser", action="store_true")

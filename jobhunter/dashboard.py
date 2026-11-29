@@ -352,6 +352,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         from . import employers
         data["employers"] = len(employers.load().get("firms", {}))
         data["looked_up"] = len(discovery.load().get("_tried", {}))
+        from .social import finds
+        data["social"] = finds()[:40]
         return view(request, "charts.html", d=data, week_svg=bar_chart(data["per_week"]),
                     source_svg=bar_chart(data["by_source"]), country_svg=bar_chart(data["by_country"]))
 

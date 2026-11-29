@@ -258,3 +258,13 @@ application_replies:
   enabled: true
   days_back: 14
 
+# Social reader (off by default): reads LinkedIn / Instagram posts for job sites in YOUR Chrome profile,
+# read-only and slow, stops at any security check. LinkedIn and Instagram do not allow automated reading and
+# may restrict or ban your account. Set it up with social-setup.bat (you sign in yourself once).
+social:
+  enabled: false
+  max_pages_per_run: 3     # search / hashtag pages per run (runs every 3 hours)
+  scrolls: 4               # scrolls per page
+  # pages:                 # your own LinkedIn search or Instagram hashtag pages (default: data jobs Germany)
+  #   - https://www.linkedin.com/search/results/content/?keywords=data%20jobs%20germany
+
