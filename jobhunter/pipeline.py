@@ -52,7 +52,8 @@ def backfill_descriptions(store: Store, limit: int = 60, session=None) -> int:
     copy_descriptions_from_twins(store)
     rows = [r for r in store.list(limit=100_000)
             if r["status"] in ("new", "prepared") and len(r["description"] or "") < 100 and r["url"]
-            and "glassdoor." not in r["url"]][:limit]       # Glassdoor pages can't be read; career.py handles them
+            and "glassdoor." not in r["url"]                # Glassdoor pages can't be read; career.py handles them
+            and r.get("source") != "englishjobs"][:limit]   # opened only when you click "Read and check"
     if not rows:
         return 0
     session = session or make_session()

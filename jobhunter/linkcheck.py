@@ -104,6 +104,10 @@ def ad_state(session, url: str) -> str | None:
         url = f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{m.group(1)}"
     elif not url.startswith("http") or "glassdoor." in url:
         return None
+    else:
+        from .collectors import NO_AUTO_READ
+        if NO_AUTO_READ.search(url):                # the site asks robots not to open these links
+            return None
     try:
         r = session.get(url, headers={"Accept": "text/html"}, timeout=15)
     except Exception as exc:

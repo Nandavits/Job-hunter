@@ -198,7 +198,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             else:
                 from .collectors import description_for
                 from .collectors.base import make_session
-                text = description_for(make_session(), job["url"])
+                text = description_for(make_session(), job["url"], by_you=True)
         except Exception as exc:
             log.debug("Could not read the ad %s: %s", job.get("url"), exc)
             return None

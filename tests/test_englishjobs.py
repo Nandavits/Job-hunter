@@ -34,3 +34,21 @@ def test_short_ads_are_not_dropped_for_missing_ad_text():
     cfg = {"title_keywords": ["data analyst"], "skip_jobs_without_ad_text": True, "anywhere_in_germany": True,
            "locations": ["germany"], "min_score": 70}
     assert apply_filters(job, cfg).excluded_reason == ""
+
+
+def test_englishjobs_links_are_not_opened_automatically():
+    from jobhunter.collectors import description_for
+
+    class S:
+        opened = []
+
+        def get(self, url, **kw):
+            S.opened.append(url)
+            raise RuntimeError("no network in tests")
+    assert description_for(S(), "https://englishjobs.de/clickout/abc") == ""
+    assert S.opened == []
+    try:
+        description_for(S(), "https://englishjobs.de/clickout/abc", by_you=True)
+    except Exception:
+        pass
+    assert S.opened                              # you asked: it is opened

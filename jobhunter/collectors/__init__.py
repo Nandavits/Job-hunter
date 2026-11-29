@@ -32,8 +32,15 @@ def description_from_page(html: str) -> str:
 LINKEDIN_JOB = re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?#]*-)?(\d{6,})", re.I)
 
 
-def description_for(session, url: str) -> str:
-    """Read the full ad text from a job's public page. LinkedIn: its public (logged-out) job view."""
+# Links sites ask robots not to follow (englishjobs.de/clickout): only opened when YOU ask in the dashboard.
+NO_AUTO_READ = re.compile(r"englishjobs\.de/(clickout|subredirect|clickredirect)", re.I)
+
+
+def description_for(session, url: str, by_you: bool = False) -> str:
+    """Read the full ad text from a job's public page. LinkedIn: its public (logged-out) job view.
+    by_you=True: you asked for it (dashboard button); otherwise sites that forbid automatic reading are skipped."""
+    if not by_you and NO_AUTO_READ.search(url or ""):
+        return ""
     m = LINKEDIN_JOB.search(url or "")
     if m:
         time.sleep(1.5)                                    # be gentle: a few pages per run only
