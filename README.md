@@ -301,3 +301,13 @@ laptop and Docker are running.
 
 Calendar (optional): Google Calendar → Settings → your calendar → "Secret address in iCal format" →
 `GOOGLE_CALENDAR_ICS_URL` in `.env`.
+
+## Humanizer
+
+Every cover letter is rewritten once more before it is saved, so it reads like you wrote it: plain words, mixed
+sentence lengths, no typical AI phrases ("passionate", "leverage", "furthermore", em dashes ...). It keeps every
+fact and adds none: a rewrite that brings in a new name or number is thrown away. Put a few paragraphs you wrote
+yourself into `profile.yaml` as `writing_sample:` and letters copy your voice. The dashboard's **Humanizer** page
+does the same for any text you paste (form answers, emails, LinkedIn messages). Without an AI key a rule-based
+version is used. Switch it off with `tailoring: humanize: false`. Read each letter and change a sentence or two
+yourself before sending: no tool can promise that text will never be recognised as AI-assisted.

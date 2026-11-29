@@ -323,6 +323,24 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             r["days"] = age_days(str(r.get("applied_at") or "")) if r.get("applied_at") else None
         return view(request, "tracker.html", rows=rows, statuses=STATUSES)
 
+    @app.get("/humanizer", response_class=HTMLResponse)
+    def humanizer_page(request: Request):
+        profile = getattr(settings, "profile", None) or {}
+        return view(request, "humanizer.html", page="humanizer", text="", result="", flagged=[],
+                    has_key=bool(getattr(settings, "env", None) and settings.env("ANTHROPIC_API_KEY")),
+                    has_sample=bool(profile.get("writing_sample")))
+
+    @app.post("/humanizer", response_class=HTMLResponse)
+    def humanizer_run(request: Request, text: str = Form(""), token_: str = Form("", alias="token")):
+        check(token_)
+        from .humanize import humanize, problems
+        profile = getattr(settings, "profile", None) or {}
+        key = settings.env("ANTHROPIC_API_KEY") if getattr(settings, "env", None) else ""
+        result = humanize(text[:12000], profile, api_key=key,
+                          model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5") if key else "")
+        return view(request, "humanizer.html", page="humanizer", text=text, result=result, flagged=problems(result),
+                    has_key=bool(key), has_sample=bool(profile.get("writing_sample")))
+
     @app.get("/charts", response_class=HTMLResponse)
     def charts(request: Request):
         data = charts_data(store.list(limit=100_000, include_skipped=True), search)

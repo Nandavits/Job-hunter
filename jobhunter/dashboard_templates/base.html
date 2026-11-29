@@ -24,7 +24,7 @@ pre.ad{white-space:pre-wrap;font:inherit;max-height:460px;overflow:auto;backgrou
 .note{background:#1d1a10;border:1px solid #4a3f17;padding:10px 12px;border-radius:8px;margin:10px 0}
 </style></head><body>
 <header><span class="brand">JOB HUNTER</span>
-<nav><a href="/" class="{{ 'on' if page=='jobs' }}">Jobs ({{ open_count }})</a><a href="/tracker" class="{{ 'on' if page=='tracker' }}">Applications ({{ applied_count }})</a><a href="/charts" class="{{ 'on' if page=='charts' }}">Charts</a></nav>
+<nav><a href="/" class="{{ 'on' if page=='jobs' }}">Jobs ({{ open_count }})</a><a href="/tracker" class="{{ 'on' if page=='tracker' }}">Applications ({{ applied_count }})</a><a href="/charts" class="{{ 'on' if page=='charts' }}">Charts</a><a href="/humanizer" class="{{ 'on' if page=='humanizer' }}">Humanizer</a></nav>
 <span class="{{ 'warnrun' if last_run and last_run.warn else 'muted' }}" style="margin-left:auto" title="The job search runs in Docker every 30 minutes">{{ last_run.text if last_run else '' }}</span>
 <span class="muted" style="margin-left:1.2em">Only on this computer · Job Hunter never submits for you · version {{ version }}</span></header>
 <main>{% if ai_warning %}<div class="note" style="border-color:#8a3b1f;background:#2a1510">⚠ {{ ai_warning }}</div>{% endif %}{% block body %}{% endblock %}</main><script src="/static/copy.js"></script></body></html>

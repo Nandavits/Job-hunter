@@ -302,6 +302,11 @@ def prepare_job(settings: Settings, store: Store, job: dict) -> dict:
     profile = profile_for_job(settings.profile, job)
     t = tailor(profile, job, api_key=settings.env("ANTHROPIC_API_KEY"),
                model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
+    if settings.config.get("tailoring", {}).get("humanize", True):     # make the letter sound like you wrote it
+        from .humanize import humanize_paragraphs
+        t.letter_paragraphs = humanize_paragraphs(t.letter_paragraphs, profile,
+                                                  api_key=settings.env("ANTHROPIC_API_KEY"),
+                                                  model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
     docs = make_documents(profile, t, job, OUTPUT_DIR,
                           make_pdf=settings.config.get("tailoring", {}).get("make_pdf", True))
     Path(docs["folder"], "tailoring.json").write_text(json.dumps({

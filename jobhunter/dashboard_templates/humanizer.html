@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Humanizer</h2>
+<p class="muted">Paste any text (a cover letter, a form answer, an email, a LinkedIn message). It comes back in plain, personal language: same facts, nothing added, typical AI wording removed{% if has_sample %}, in the voice of your writing sample{% endif %}. {% if not has_key %}No AI key in .env: the rule-based version is used.{% endif %}</p>
+<form method="post" action="/humanizer"><input type="hidden" name="token" value="{{ token }}">
+<textarea name="text" rows="12" style="width:100%" placeholder="Paste your text here">{{ text }}</textarea>
+<div class="row" style="margin-top:8px"><button>Humanize</button></div></form></div>
+{% if result %}<div class="card"><h2>Result</h2>
+{% if flagged %}<div class="note">Still sounds machine-made in places: {{ flagged|join(', ') }}. Change those words yourself.</div>{% endif %}
+<pre class="ad" id="humanized">{{ result }}</pre>
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('humanized').innerText)">Copy</button>
+<p class="muted">Read it once and change a sentence or two in your own words before you send it.</p></div>{% endif %}
+{% endblock %}

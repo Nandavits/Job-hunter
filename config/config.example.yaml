@@ -237,6 +237,9 @@ tailoring:
   top_n: 5
   # Make PDFs with LibreOffice (if installed) in addition to .docx
   make_pdf: true
+  # Humanizer: rewrite every cover letter once more so it reads like you wrote it (same facts, plain words).
+  # Add a writing_sample to profile.yaml to make it copy your own voice.
+  humanize: true
 
 digest:
   email: true        # send the daily digest to GMAIL_ADDRESS
