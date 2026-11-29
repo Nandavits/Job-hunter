@@ -51,3 +51,14 @@ def test_dashboard_shows_the_warning(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'j.db'}")
     page = TestClient(create_app(store=Store(f"sqlite:///{tmp_path / 'j.db'}"))).get("/").text
     assert "no credit left" in page
+
+
+def test_jobs_in_india_get_the_salary_in_indian_terms():
+    from jobhunter.autofill import local_answers
+    profile = {"answers": {"salary_expectation": "55,000 - 60,000 EUR per year",
+                           "salary_expectation_india": "16 - 20 LPA"}}
+    values = {"salary_expectation": "55,000 - 60,000 EUR per year"}
+    assert local_answers(values, {"location": "Bengaluru, Karnataka, India"}, profile)["salary_expectation"] \
+        == "16 - 20 LPA"
+    assert local_answers(values, {"location": "Berlin, Germany"}, profile)["salary_expectation"] \
+        == "55,000 - 60,000 EUR per year"

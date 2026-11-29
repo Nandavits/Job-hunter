@@ -79,7 +79,7 @@ def config():
 
 @pytest.fixture
 def profile():
-    return yaml.safe_load((ROOT / "config" / "profile.example.yaml").read_text())
+    return yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
 
 
 @pytest.fixture

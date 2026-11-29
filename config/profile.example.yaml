@@ -16,160 +16,56 @@ relocation: Open to relocating anywhere in Germany
 # The jobs you want. Job Hunter searches for these (and similar titles from your experience/degree).
 # target_titles: [Data Scientist, QA Automation Engineer]
 
-default_title: Data & Analytics Engineer
-default_summary: Data engineer with production experience building analytics infrastructure for a German healthcare billing
-  platform. Strong in SQL and PostgreSQL, data modelling with dbt, pipeline orchestration with Apache Airflow and Docker,
-  workflow automation with n8n, and dashboard development in Apache Superset. Experienced in diagnosing data-quality issues
-  across ETL pipelines. Completing an M.Sc. in Data Science and seeking a full-time role in data or analytics engineering.
+default_title: Data Analyst
+default_summary: Data analyst with hands-on experience in SQL, Python and dashboarding. Built reporting for a mid-sized
+  retailer and automated recurring analyses. Completing a master's degree and looking for a full-time data role.
 # Add  graduate_cv: false  to a job below to leave it out of CVs for graduate / trainee programmes only.
 experience:
-- title: Working Student, AI Engineering
-  company: Example Company
-  location: Heidelberg, Germany
-  dates: May 2026 – Present
+- title: Working Student, Data Analytics
+  company: Example Retail GmbH
+  location: Berlin, Germany
+  dates: Mar 2026 – Present
   bullets:
-  - text: Own the analytics layer of curaFee, a production medical fee-accounting platform serving radiology practices across
-      two German regional physician associations.
-    tags:
-    - ownership
-    - healthcare
-  - text: Build and maintain dbt models on PostgreSQL powering Apache Superset dashboards used by internal consultants for
-      revenue, case-volume and physician-level performance analysis.
-    tags:
-    - dbt
-    - postgres
-    - superset
-    - bi
-    - modelling
-  - text: Develop and schedule Apache Airflow DAGs to orchestrate data ingestion and transformation, running the pipeline
-      stack in Docker containers for reproducible development.
-    tags:
-    - airflow
-    - docker
-    - orchestration
-    - ingestion
-    - pipelines
-  - text: Built n8n workflows to automate recurring data and reporting tasks, reducing manual effort for the team.
-    tags:
-    - n8n
-    - automation
-  - text: Consolidated a fragmented Metabase reporting suite into a governed set of reusable datasets, eliminating duplicated
-      business logic and correcting inverted calculations that had produced incorrect year-on-year figures.
-    tags:
-    - metabase
-    - bi
-    - data quality
-    - governance
-  - text: Uncovered a data gap spanning 14 consecutive quarters (three and a half years) by profiling pipeline coverage in SQL, tracing
-      the root cause through the Python PDF-parsing codebase to a silent fallback that wrote unattributable records.
-    tags:
-    - sql
-    - python
-    - data quality
-    - monitoring
-    - debugging
-  - text: Detected and resolved a revenue overstatement caused by an unfiltered payer-type dimension, reconciling dashboard
-      output against the authoritative billing statements.
-    tags:
-    - data quality
-    - finance
-    - reconciliation
-  - text: Profile and tune query performance with EXPLAIN ANALYZE, redesigning dataset structure to keep dashboard load times
-      acceptable on multi-CTE aggregations.
-    tags:
-    - sql
-    - postgres
-    - performance
-  - text: Partner with business stakeholders to translate reporting requirements into data models and flag data limitations
-      early.
-    tags:
-    - stakeholders
-    - communication
-- title: Junior Data Analyst
-  company: Example Analytics Ltd
-  location: Bangalore, India
-  dates: Sep 2022 – Dec 2023
+  - text: Build SQL models and Power BI dashboards for weekly sales and stock reporting used by 20 store managers.
+    tags: [sql, power bi, reporting]
+  - text: Automated a monthly Excel report with Python (pandas), cutting preparation time from two days to one hour.
+    tags: [python, pandas, automation]
+  - text: Checked data quality between the shop system and the warehouse database and fixed recurring mismatches.
+    tags: [data quality]
+- title: Junior Analyst
+  company: Example Services Ltd
+  location: City, Country
+  dates: Jan 2023 – Dec 2023
   bullets:
-  - text: Cleaned and prepared 1M+ consumption records, ensuring data integrity; applied machine learning models (Python,
-      scikit-learn) to detect unusual consumption patterns with 85% accuracy.
-    tags:
-    - python
-    - machine learning
-    - data cleaning
-  - text: Designed and implemented interactive dashboards in Power BI and Tableau, uncovering key trends in user behaviour,
-      operations and performance.
-    tags:
-    - power bi
-    - tableau
-    - bi
-  - text: Standardised weekly and quarterly reporting processes, reducing turnaround time; collaborated with product, marketing
-      and technology teams to translate data into actionable insights.
-    tags:
-    - reporting
-    - stakeholders
+  - text: Cleaned and analysed customer data in SQL and Excel and presented findings to the sales team.
+    tags: [sql, excel, stakeholders]
 skills:
-  Languages:
-  - SQL (advanced)
-  - Python
-  Data Engineering:
-  - dbt
-  - Apache Airflow
-  - Docker
-  - ETL/ELT pipelines
-  Automation:
-  - n8n (workflow automation
-  - API integrations)
-  Databases:
-  - PostgreSQL
-  - MySQL
-  BI & Visualisation:
-  - Apache Superset
-  - Power BI
-  - Tableau
-  - Metabase
-  Python Libraries:
-  - Pandas
-  - NumPy
-  - scikit-learn
-  - Matplotlib
-  - Seaborn
-  Tools:
-  - Git
-  - Gitea
-  - VS Code
-  - Excel
-  - MS Office
-  Areas:
-  - Data modelling
-  - ETL and pipeline analysis
-  - query optimisation
-  - dashboard development
-  - data quality assurance
+  Languages: [SQL, Python]
+  BI & Visualisation: [Power BI, Tableau]
+  Python Libraries: [Pandas, NumPy, scikit-learn]
+  Databases: [PostgreSQL]
+  Tools: [Git, Excel]
 projects:
-- name: curaFee Analytics Platform
-  stack: dbt, Airflow, Docker, PostgreSQL, Apache Superset
-  bullet: 'End-to-end analytics layer for a medical fee-accounting platform: dbt models and Airflow pipelines on PostgreSQL,
-    Superset dashboards, and figures validated against official physician-association billing statements.'
-- name: Fraud Detection in Water Consumption
-  stack: Python, Data Mining
-  bullet: Built a fraud-detection system for government utility clients, covering data cleaning, model development and reporting,
-    improving billing accuracy.
+- name: Sales Forecast
+  stack: Python, scikit-learn
+  bullet: Forecast weekly sales for 30 products with a gradient-boosting model as part of the master's course.
 education:
 - degree: M.Sc. Data Science
-  school: IU International University of Applied Sciences, Berlin
-  dates: Apr 2024 – Present
-- degree: B.Tech. Computer Science and Engineering
-  school: Vaagdevi Institute of Technology and Science, India
-  dates: Jul 2018 – Aug 2022
+  school: Example University, Berlin
+  dates: Oct 2024 – Sep 2026 (expected)
+- degree: B.Sc. Computer Science
+  school: Example University
+  dates: 2019 – 2023
 languages:
 - English (Fluent)
-- German (A2, currently learning)
-- Telugu (Native)
+- German (B1)
 certifications:
-- MySQL for Data Analytics and Business Intelligence (Udemy)
-- Web Technologies (JSpiders)
+- Example certificate (Provider)
 answers:
   salary_expectation: ''
+  # jobs in India get these instead (Indian terms), e.g. "12 - 15 LPA" / "30 days notice":
+  salary_expectation_india: ''
+  earliest_start_date_india: ''
   earliest_start_date: ''
   work_authorization: ''
   requires_sponsorship: ''

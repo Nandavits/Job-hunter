@@ -3,7 +3,7 @@ from pathlib import Path
 from jobhunter.checksettings import check_text
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE = (ROOT / "config" / "profile.example.yaml").read_text(encoding="utf-8")
+EXAMPLE = (ROOT / "tests" / "fixtures" / "profile.yaml").read_text(encoding="utf-8")
 
 
 def _report(text, name="profile.yaml"):

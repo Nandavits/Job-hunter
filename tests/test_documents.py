@@ -8,7 +8,7 @@ def test_cv_photo_top_right_when_profile_names_one(tmp_path):
     from jobhunter.documents import build_cv, photo_path
     from jobhunter.tailor import Tailoring
     Image.new("RGB", (350, 450), (200, 200, 200)).save(tmp_path / "me.jpg")
-    prof = yaml.safe_load((ROOT / "config" / "profile.example.yaml").read_text())
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
     t = Tailoring(title="Data Engineer", summary="s", bullet_order={}, skills_order=list(prof["skills"]),
                   letter_paragraphs=["a"])
     assert photo_path(prof) is None

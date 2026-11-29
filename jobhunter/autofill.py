@@ -473,9 +473,24 @@ ANSWER_SHEET_KEYS = ["first_name", "last_name", "email", "phone", "city", "stree
                      "english_level", "years_experience", "relocation_answer", "work_model", "how_did_you_hear"]
 
 
+INDIA = re.compile(r"\bindia\b|bengaluru|bangalore|hyderabad|chennai|pune|mumbai|delhi|gurugram|gurgaon|noida|"
+                   r"kolkata|ahmedabad|kochi|coimbatore|\bIN\b", re.I)
+
+
+def local_answers(values: dict, job: dict, profile: dict) -> dict:
+    """Answers that depend on the job's country. Jobs in India: salary in Indian terms (answers.salary_expectation_india,
+    e.g. "16 - 20 LPA") and notice period / start date for India if given (answers.earliest_start_date_india)."""
+    answers = profile.get("answers") or {}
+    if INDIA.search(f"{job.get('location') or ''}"):
+        for key in ("salary_expectation", "earliest_start_date", "relocation_answer"):
+            if answers.get(f"{key}_india"):
+                values = {**values, key: str(answers[f"{key}_india"])}
+    return values
+
+
 def answer_sheet(job: dict, profile: dict) -> str:
     """Plain list of your answers, to copy by hand when a form can't be filled automatically."""
-    values = value_map(profile)
+    values = local_answers(value_map(profile), job, profile)
     lines = [f"Answers for {job.get('company')} - {job.get('title')}", "=" * 60]
     for key in ANSWER_SHEET_KEYS:
         if values.get(key):
@@ -488,7 +503,7 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
     from playwright.sync_api import sync_playwright
 
     url = target_url(job)
-    values = value_map(profile, letter_plain_text(job, profile, letter_paragraphs))
+    values = local_answers(value_map(profile, letter_plain_text(job, profile, letter_paragraphs)), job, profile)
     drafts = draft_answers(profile, letter_paragraphs)
     cv_file = docs.get("cv_pdf") or docs.get("cv_docx")
     letter_file = docs.get("letter_pdf") or docs.get("letter_docx")
