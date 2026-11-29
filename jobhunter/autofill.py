@@ -451,6 +451,7 @@ def _open_browser(pw, headless: bool):
         try:
             kwargs = {"channel": channel} if channel else {}
             context = pw.chromium.launch_persistent_context(str(profile_dir), headless=False, no_viewport=True,
+                                                            ignore_default_args=["--disable-extensions"],  # your password manager
                                                             **kwargs)
             page = context.new_page()                  # a fresh tab; Chrome may close its own start tab
             for extra in context.pages:
