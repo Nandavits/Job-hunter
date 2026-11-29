@@ -1,4 +1,110 @@
 {
   "about": "Job sites found by the job-site scout agent. Job Hunter downloads this list from GitHub on each run, tests every entry and reads the ones that answer. Each entry: name, ats (greenhouse, lever, ashby, personio, smartrecruiters, workday, successfactors, teamtailor, recruitee), and slug / host (+ tenant and site for workday). Add 'found' (date) and 'why' for the record.",
-  "boards": []
+  "boards": [
+    {
+      "name": "Superchat",
+      "ats": "greenhouse",
+      "slug": "superchat",
+      "found": "2026-11-29",
+      "why": "Berlin start-up, Data Engineer opening (EU Greenhouse board)"
+    },
+    {
+      "name": "Wunderflats",
+      "ats": "greenhouse",
+      "slug": "wunderflats",
+      "found": "2026-11-29",
+      "why": "Berlin, Analytics Engineer opening"
+    },
+    {
+      "name": "Zenjob",
+      "ats": "greenhouse",
+      "slug": "zenjob",
+      "found": "2026-11-29",
+      "why": "Berlin, Senior Data Analyst opening"
+    },
+    {
+      "name": "elvah",
+      "ats": "greenhouse",
+      "slug": "elvahgmbh",
+      "found": "2026-11-29",
+      "why": "Berlin e-mobility start-up, Data Engineer opening"
+    },
+    {
+      "name": "FINN",
+      "ats": "lever",
+      "slug": "finn",
+      "found": "2026-11-29",
+      "why": "Munich car-subscription scale-up, Data Analyst roles"
+    },
+    {
+      "name": "The Information Lab (Data School)",
+      "ats": "lever",
+      "slug": "theinformationlab",
+      "found": "2026-11-29",
+      "why": "Paid Data School trainee programme (Tableau/Alteryx consultant), Hamburg/Germany, career changers welcome"
+    },
+    {
+      "name": "Gemma Analytics",
+      "ats": "personio",
+      "slug": "gemma",
+      "found": "2026-11-29",
+      "why": "Berlin data consultancy, Analytics Engineer roles"
+    },
+    {
+      "name": "statworx",
+      "ats": "personio",
+      "slug": "statworx",
+      "found": "2026-11-29",
+      "why": "Frankfurt data/AI consultancy, trainee and junior data roles"
+    },
+    {
+      "name": "Lobster DATA",
+      "ats": "personio",
+      "slug": "lobster-data-gmbh",
+      "found": "2026-11-29",
+      "why": "Munich-area data integration software, Product Analytics Engineer"
+    },
+    {
+      "name": "Cardmarket",
+      "ats": "personio",
+      "slug": "cardmarket",
+      "found": "2026-11-29",
+      "why": "Berlin, Junior Data Engineer opening"
+    },
+    {
+      "name": "Usercentrics",
+      "ats": "personio",
+      "slug": "usercentrics-gmbh",
+      "found": "2026-11-29",
+      "why": "Munich scale-up, Analytics Engineer roles"
+    },
+    {
+      "name": "EGYM",
+      "ats": "personio",
+      "slug": "egym",
+      "found": "2026-11-29",
+      "why": "Munich/Berlin, Analytics Engineer roles"
+    },
+    {
+      "name": "Circus",
+      "ats": "personio",
+      "slug": "circus",
+      "found": "2026-11-29",
+      "why": "Munich/Berlin/Hamburg, Analytics Engineer roles"
+    },
+    {
+      "name": "everdrop",
+      "ats": "recruitee",
+      "slug": "everdrop",
+      "found": "2026-11-29",
+      "why": "Munich e-commerce, Data Analyst / Analytics Engineer"
+    },
+    {
+      "name": "Scalable Capital",
+      "ats": "smartrecruiters",
+      "slug": "scalablegmbh",
+      "found": "2026-11-29",
+      "why": "Munich/Berlin fintech, Data Engineer roles and a Data/AI graduate programme"
+    }
+  ]
 }

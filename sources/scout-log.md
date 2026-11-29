@@ -1,0 +1,16 @@
+# Job-site scout log
+
+## 2026-11-29
+
+**Searched:** Greenhouse/Lever/Ashby/Personio/Teamtailor boards with data, analytics engineer and junior data roles in Berlin, Munich, Hamburg; "best job sites Germany English speaking"; "Traineeprogramm Data Analytics 2026"; graduate programmes Germany data; Reddit-style "where to find data jobs Berlin".
+
+**Added to boards.json (15):** Superchat, Wunderflats, Zenjob, elvah (Greenhouse); FINN, The Information Lab / Data School (Lever); Gemma Analytics, statworx, Lobster DATA, Cardmarket, Usercentrics, EGYM, Circus (Personio); everdrop (Recruitee); Scalable Capital (SmartRecruiters). Each checked via a live job page in Germany; the JSON APIs could not be fetched from the scout's sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** MOIA (Greenhouse board has no open jobs now), Online Birds (onlinebirdsgmbh, page could not be checked), Wemolo (Lever EU, only non-data roles seen), Holidu, AMBOSS, About You, Taxfix, Funnel (own careers sites, ATS not identified yet).
+
+**Suggested (need a custom reader or email alert):**
+- builtin.com/jobs/eu/germany – Built In Germany, many English data jobs from start-ups; has alerts.
+- wearedevelopers.com/jobs – English tech jobs incl. data; has job alerts.
+- startup.jobs, join.com, seedtable.com, heyjobs.co – start-up aggregators, many English data roles.
+- jobs.e-fellows.net – graduate/trainee programmes (DE/EN); has job alerts.
+- Company trainee pages: Deloitte "Trainee Cloud & Data / AI & Data" (job.deloitte.com), DKB Traineeprogramm, Bertelsmann Data Science trainee, Mercedes-Benz trainee data analyst (already covered via SF_DOMAINS).
