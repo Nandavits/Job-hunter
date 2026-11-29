@@ -14,3 +14,17 @@
 - startup.jobs, join.com, seedtable.com, heyjobs.co – start-up aggregators, many English data roles.
 - jobs.e-fellows.net – graduate/trainee programmes (DE/EN); has job alerts.
 - Company trainee pages: Deloitte "Trainee Cloud & Data / AI & Data" (job.deloitte.com), DKB Traineeprogramm, Bertelsmann Data Science trainee, Mercedes-Benz trainee data analyst (already covered via SF_DOMAINS).
+
+## 2026-11-29 (second run)
+
+**Searched:** Ashby/Teamtailor/Greenhouse/Lever/Personio/Recruitee boards with data, analytics engineer, BI and junior data analyst roles in Munich, Hamburg, Frankfurt, Cologne, Berlin; Reddit/blog posts on best job boards in Germany; "Jobbörse Data Science Absolventen".
+
+**Added to boards.json (10):** Appinio, smava (Greenhouse); Checkmk, adsquare, Eraneos, Cloover, MRGE, Jung von Matt, ctrl-qs (Personio); ABOUT YOU (SmartRecruiters). Each seen with a live data job in Germany (smava's board was rate-limited when checked; Job Hunter's own test decides).
+
+**Looked at, not added:** FREE NOW (Greenhouse freenow: no data roles now), MOIA (could not be checked again), Aiven (Berlin Senior Analytics Engineer, but ATS slug not confirmed), Statista, ecoplanet, Leapsome (ATS not identified yet).
+
+**Suggested:**
+- jooble (de.jooble.org) – big aggregator, graduate data analytics searches; email alerts.
+- hokify.de / jobs.instaffo.com – Instaffo matches tech profiles (incl. data) with companies; profile-based, no open feed.
+- aijobs.net / ai-jobs.net – English AI/data jobs, many in Munich/Berlin; has RSS/newsletter.
+- climatebase.org – climate-tech jobs incl. data/product analyst in Germany; email alerts.
