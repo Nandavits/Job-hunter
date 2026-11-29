@@ -56,6 +56,9 @@ education:
 - degree: B.Sc. Computer Science
   school: Example University
   dates: 2019 – 2023
+# Optional: a few paragraphs YOU wrote yourself (an email, a LinkedIn post). Letters then sound like you.
+# writing_sample: |
+#   Hi Anna, thanks for the call today. I looked at the data you sent ...
 languages:
 - English (Fluent)
 - German (B1)

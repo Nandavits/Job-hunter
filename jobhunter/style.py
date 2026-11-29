@@ -16,6 +16,15 @@ STYLE_RULES = """Writing style (very important):
   "strong background", "align(s) with my", "resonates with me", "I would welcome the opportunity",
   "look forward to the opportunity", "make a meaningful impact", "drive impact", "valuable asset",
   "hit the ground running", "wear many hats", "deeply", "truly", "incredibly".
+- Also avoid: furthermore, moreover, additionally, comprehensive, meticulous, invaluable, pivotal, showcase,
+  honed, navigate, "a testament to", intricate, "in today's", "not only ... but also", "commitment to excellence",
+  "I am excited to apply", "with great interest".
+- Sound like a person, not a template: mix short and longer sentences, start sentences in different ways,
+  name one concrete thing from this ad (a product, team, tool or task) and say plainly why it fits.
+  Do not end paragraphs with a summary sentence that repeats what was just said.
+- If the profile has a writing_sample (text the candidate wrote themselves), match its voice: how long the
+  sentences are, the everyday words it uses, how directly it says things. Do not copy its spelling or
+  grammar mistakes, and do not copy its content.
 - No dashes as punctuation (no "—" or "–"); use a full stop or a comma instead.
 - No rhetorical questions, no exclamation marks, no lists of three adjectives."""
 
@@ -24,7 +33,10 @@ BANNED = re.compile(
     r"dynamic|fast-paced|thrive\w*|cutting-edge|innovative|seamless\w*|robust|holistic|journey|landscape|"
     r"ever-evolving|realm|tapestry|delv\w*|embark\w*|foster\w*|empower\w*|unlock\w*|game-changer|world-class|"
     r"perfect fit|ideal candidate|unique blend|track record|strong background|resonates? with|valuable asset|"
-    r"meaningful impact|drive impact|hit the ground running|wear many hats|deeply|truly|incredibly)\b|"
+    r"meaningful impact|drive impact|hit the ground running|wear many hats|deeply|truly|incredibly|"
+    r"furthermore|moreover|additionally|comprehensive|meticulous\w*|invaluable|pivotal|showcas\w*|honed|"
+    r"navigat\w*|testament to|intricate|commitment to excellence|with great interest)\b|"
+    r"in today's|not only\b.{1,60}\bbut also|"
     r"I am writing to|I am confident that|great fit|aligns? (?:perfectly |well )?with my|"
     r"welcome the opportunity|look forward to the opportunity", re.I)
 

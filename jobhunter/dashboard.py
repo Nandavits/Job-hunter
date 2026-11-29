@@ -209,7 +209,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         rescore_open_jobs(store, search)
         return store.get(job["uid"])
 
-    ads_busy = {"running": False, "done": 0}
+    ads_busy = {"running": False, "done": 0, "checking": False}
 
     @app.post("/read-ads")
     def read_missing_ads(token_: str = Form("", alias="token")):
@@ -222,13 +222,21 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             def work():
                 import time
                 try:
-                    for row in todo[:80]:
+                    for row in todo[:150]:
                         if read_ad(row):
                             ads_busy["done"] += 1
                         if not fetcher:
-                            time.sleep(1.5)               # be gentle with LinkedIn
+                            time.sleep(1.5)               # be gentle with the job sites
+                    # now the ads are known: the AI checks each against your skills and experience and hides
+                    # the ones that don't fit (title, years, German and location were checked while reading)
+                    if ads_busy["done"] and getattr(settings, "env", None) and settings.env("ANTHROPIC_API_KEY"):
+                        ads_busy["checking"] = True
+                        from .aicheck import apply_to_open_jobs
+                        apply_to_open_jobs(store, settings, limit=150)
+                except Exception as exc:
+                    log.warning("Reading ads failed: %s", exc)
                 finally:
-                    ads_busy["running"] = False
+                    ads_busy.update(running=False, checking=False)
             threading.Thread(target=work, daemon=True).start()
         return RedirectResponse("/?reading=1", status_code=303)
 

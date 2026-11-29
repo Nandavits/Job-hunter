@@ -275,7 +275,7 @@ def test_jobs_without_ad_text_get_their_ad_read(tmp_path):
     class P(S):
         search = {"skills": {"sql": 3, "python": 2, "dbt": 3, "airflow": 2}}
     c = TestClient(create_app(P(), store, launcher=print, checker=lambda j: None, fetcher=lambda url: ad))
-    assert "Read their ads now" in c.get("/").text
+    assert "Read and check their ads now" in c.get("/").text
     page = c.get(f"/job/{job.uid}").text                    # opening the job reads its ad
     assert "No ad text yet" not in page and "dbt" in page
     assert store.get(job.uid)["description"].startswith("English speaking team")

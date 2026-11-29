@@ -62,3 +62,13 @@ def test_jobs_in_india_get_the_salary_in_indian_terms():
         == "16 - 20 LPA"
     assert local_answers(values, {"location": "Berlin, Germany"}, profile)["salary_expectation"] \
         == "55,000 - 60,000 EUR per year"
+
+
+def test_more_ai_typical_phrases_are_caught():
+    from jobhunter.style import problems
+    text = ("Furthermore, I have honed my skills. It is a testament to my work. "
+            "In today's world I not only build pipelines but also dashboards.")
+    found = problems(text)
+    assert {"furthermore", "honed", "testament to", "in today's"} <= set(found)
+    assert any(f.startswith("not only") for f in found)
+    assert problems("I built dbt models on PostgreSQL for the sales team.") == []
