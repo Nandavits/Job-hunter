@@ -1,0 +1,4 @@
+{
+  "about": "Job sites found by the job-site scout agent. Job Hunter downloads this list from GitHub on each run, tests every entry and reads the ones that answer. Each entry: name, ats (greenhouse, lever, ashby, personio, smartrecruiters, workday, successfactors, teamtailor, recruitee), and slug / host (+ tenant and site for workday). Add 'found' (date) and 'why' for the record.",
+  "boards": []
+}

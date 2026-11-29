@@ -311,3 +311,12 @@ yourself into `profile.yaml` as `writing_sample:` and letters copy your voice. T
 does the same for any text you paste (form answers, emails, LinkedIn messages). Without an AI key a rule-based
 version is used. Switch it off with `tailoring: humanize: false`. Read each letter and change a sentence or two
 yourself before sending: no tool can promise that text will never be recognised as AI-assisted.
+
+## Job-site scout
+
+A scheduled agent searches the web every 6 hours for job sites in Germany that Job Hunter does not read yet
+(job boards, company careers sites, graduate programmes, and job sites people recommend in public posts that
+search engines show). Sites running on a job system Job Hunter can read (Greenhouse, Lever, Ashby, Personio,
+SmartRecruiters, Workday, SuccessFactors, Teamtailor, Recruitee) are added to `sources/boards.json`; Job Hunter
+downloads that list once a day, tests each site and reads the ones that answer. Other sites are suggested to you.
+The scout never logs in anywhere and never reads Instagram or LinkedIn directly.

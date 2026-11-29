@@ -212,3 +212,22 @@ def test_graduate_programme_ads_may_be_months_old():
         d.age_days = orig
     assert _since("Trainee Data", {"published_since_days": 7}) == 100
     assert _since("Data Analyst", {"published_since_days": 7}) == 7
+
+
+def test_scout_list_entries_are_checked_before_use(monkeypatch, tmp_path):
+    import json
+    from jobhunter import bigcompanies
+    (tmp_path / "scout-boards.json").write_text(json.dumps({"boards": [
+        {"name": "Acme Data", "ats": "greenhouse", "slug": "acmedata"},
+        {"name": "Bad", "ats": "shell", "slug": "x"},                         # unknown job system
+        {"name": "Evil", "ats": "lever", "slug": "../../etc"},                 # odd slug
+        {"name": "Big AG", "ats": "workday", "host": "bigag.wd3.myworkdayjobs.com", "tenant": "bigag",
+         "site": "Careers"},
+        {"name": "No site", "ats": "workday", "host": "x.wd3.myworkdayjobs.com"},
+    ]}), encoding="utf-8")
+    found = bigcompanies.scout_boards()
+    assert [(c["name"], c["ats"], c["slug"]) for c in found] == [("Acme Data", "greenhouse", "acmedata"),
+                                                                ("Big AG", "workday", "bigag/Careers")]
+    monkeypatch.setattr(bigcompanies, "CHECK_PER_RUN", 10_000)
+    monkeypatch.setattr(bigcompanies, "answers", lambda s, c: c["slug"] == "acmedata")
+    assert "Acme Data" in {c["name"] for c in bigcompanies.boards(session=object())}

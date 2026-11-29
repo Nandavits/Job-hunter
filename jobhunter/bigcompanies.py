@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -149,12 +150,72 @@ SMARTRECRUITERS = [("Primark", "Primark"), ("Visa", "Visa"), ("IKEA", "IKEA"), (
                    ("Ubisoft", "Ubisoft"), ("McDonald's", "McDonalds"), ("Wolt", "Wolt"), ("Avery Dennison", "AveryDennison")]
 
 
-def candidates() -> list[dict]:
+# Sites the job-site scout agent found (sources/boards.json in the GitHub repo). Downloaded once a day, checked
+# entry by entry, then tested like every candidate above before they are used.
+SCOUT_URL = "https://raw.githubusercontent.com/Nandavits/Job-hunter/main/sources/boards.json"
+SCOUT_ATS = {"greenhouse", "lever", "ashby", "personio", "smartrecruiters", "workday", "successfactors",
+             "teamtailor", "recruitee"}
+_SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$")
+
+
+def _valid(entry: dict) -> dict | None:
+    """Only well-formed entries for job systems Job Hunter can read; nothing else from the list is used."""
+    if not isinstance(entry, dict) or entry.get("ats") not in SCOUT_ATS:
+        return None
+    name = str(entry.get("name") or "").strip()[:80]
+    out = {"name": name, "ats": entry["ats"]}
+    for key in ("slug", "host", "tenant", "site", "region"):
+        value = str(entry.get(key) or "").strip()
+        if value:
+            if not _SAFE.match(value) or ".." in value:
+                return None
+            out[key] = value
+    if not name or not (out.get("slug") or out.get("host")):
+        return None
+    if out["ats"] == "workday" and not all(out.get(k) for k in ("host", "tenant", "site")):
+        return None
+    if out["ats"] in ("workday", "successfactors") and not str(out.get("host", "")).endswith(
+            (".com", ".de", ".eu", ".net", ".org", ".careers", ".jobs", ".io", ".group")):
+        return None
+    out.setdefault("slug", out.get("host", ""))
+    if out["ats"] == "workday":
+        out["slug"] = f"{out['tenant']}/{out['site']}"
+    return out
+
+
+def scout_boards(session=None) -> list[dict]:
+    """The scout agent's list: local copy (data/scout-boards.json) refreshed from GitHub once a day."""
+    local = (Path(FILE).parent if FILE else DATA_DIR) / "scout-boards.json"
+    data = None
+    try:
+        fresh = local.is_file() and dt.datetime.fromtimestamp(local.stat().st_mtime) > dt.datetime.now() - dt.timedelta(hours=20)
+    except OSError:
+        fresh = False
+    if session is not None and not fresh:
+        try:
+            resp = session.get(SCOUT_URL, timeout=15)
+            if resp.status_code == 200:
+                data = resp.json()
+                local.parent.mkdir(parents=True, exist_ok=True)
+                local.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+        except Exception as exc:
+            log.info("Scout list not downloaded (%s), using the saved copy", exc)
+    if data is None:
+        try:
+            data = json.loads(local.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+    entries = data.get("boards") if isinstance(data, dict) else []
+    return [e for e in (_valid(x) for x in (entries or [])[:500]) if e]
+
+
+def candidates(session=None) -> list[dict]:
     out = []
     for name, domains in SF_DOMAINS.items():
         out += [_sf(name, f"{p}.{d}") for d in domains for p in SF_PREFIXES]
     out += [_wd(name, host, site) for name, host, site in WORKDAY]
     out += [_sr(name, slug) for name, slug in SMARTRECRUITERS]
+    out += scout_boards(session)
     big = {(c["ats"], c["slug"].lower()) for c in BIG}
     return [c for c in out if (c["ats"], c["slug"].lower()) not in big]
 
@@ -200,6 +261,9 @@ def answers(session, c: dict) -> bool:
                                params={"country": "de", "limit": 1}, timeout=12)
             content = (resp.json() or {}).get("content") or [] if resp.status_code == 200 else []
             return bool(content) and _same_company(c["name"], (content[0].get("company") or {}).get("name", ""))
+        if c["ats"] in SCOUT_ATS:                          # boards read in full: does it list jobs?
+            from .collectors import ats
+            return len(ats.fetch_company(session, {**c, "queries": ["data"], "max_details": 0})) > 0
     except Exception:
         return False
     return False
@@ -211,7 +275,7 @@ def boards(session=None, check: bool = True) -> list[dict]:
     today = dt.date.today()
     todo = []
     working_names = {data[k]["name"] for k in data if data[k].get("ok")}
-    for c in candidates():
+    for c in candidates(session):
         state = data.get(_key(c))
         if c["name"] in working_names and not (state and state.get("ok")):
             continue                                   # this company's site is already found
