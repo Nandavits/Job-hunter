@@ -42,3 +42,18 @@
 - campusjaeger.de / workingstudentjobs.de / jobmensa.de – working-student and graduate data jobs; email alerts.
 - get-in-it.de – graduate IT jobs (DE); job alerts.
 - Deutsche Bundesbank IT trainee and RWE IT trainee programmes – own career sites.
+
+## 2026-11-30 (second run)
+
+**Searched:** Ashby boards in Berlin and Munich; Teamtailor and Recruitee boards with data roles; Personio boards with working-student BI/data roles in Leipzig, Stuttgart, Düsseldorf, Munich and Frankfurt; data consultancies (b.telligent, Alexander Thamm, inovex, synvert); Berlin games and healthtech companies with data analyst roles; Cologne/Düsseldorf start-ups; "Data Analytics Traineeprogramm 2027"; expat posts on the best job portals in Germany.
+
+**Added to boards.json (11):** MOIA, Getsafe, Wooga, Online Birds, Tripledot Studios (Greenhouse); Kolibri Games (Lever); FELD M, ONE DATA, OMMAX, synvert, JustPlay (Personio). Each checked by opening a live data job page in Germany (board APIs cannot be reached from the scout's sandbox, so Job Hunter's own test decides). MOIA and Online Birds had been looked at before; their EU Greenhouse boards now have data jobs.
+
+**Looked at, not added:** Swift Games (Teamtailor swiftgames: the data job is closed, location unclear), Thoughtworks (own careers site), Alexander Thamm [at] (own careers site alexanderthamm.com), inovex (jobs seen only on the job agency), MEIERHOFER (Leipzig working-student data job, ATS not found), Statista (Ashby slug "statista" not confirmed by search), Personio itself (own careers site), Trusted Shops (own careers site).
+
+**Suggested:**
+- studyflix.de/jobs – graduate/trainee and working-student jobs incl. data science (DE); job alerts.
+- talents.studysmarter.de – student and graduate jobs incl. junior data engineer (DE); profile-based.
+- altjobs.startup-insider.com / jobs.startup-insider.com – start-up job board, junior data analyst roles; newsletter.
+- jobsbyculture.com – Munich/Berlin tech jobs incl. data engineer; English.
+- VC portfolio job boards (jobs.earlybird.com, jobs.b2venture.vc, portfoliojobs.partechpartners.com) – start-up data jobs in Germany; Getro-based pages, alerts available.
