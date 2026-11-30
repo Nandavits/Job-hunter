@@ -315,6 +315,48 @@
       "slug": "tripledotstudios",
       "found": "2026-11-30",
       "why": "Games studio, Data Analyst / Product Scientist opening in Berlin (EU Greenhouse board)"
+    },
+    {
+      "name": "FREE NOW",
+      "ats": "greenhouse",
+      "slug": "freenow",
+      "found": "2026-11-30",
+      "why": "Mobility app, (Senior) Data Analyst opening in Berlin/Hamburg (Greenhouse board)"
+    },
+    {
+      "name": "think-cell",
+      "ats": "greenhouse",
+      "slug": "think-cell",
+      "found": "2026-11-30",
+      "why": "Berlin software company, Data Scientist and Data Analyst openings (EU Greenhouse board)"
+    },
+    {
+      "name": "heyData",
+      "ats": "teamtailor",
+      "slug": "heydata",
+      "found": "2026-11-30",
+      "why": "Berlin data-privacy start-up, Team Lead Data Analytics opening (Teamtailor)"
+    },
+    {
+      "name": "denkwerk",
+      "ats": "personio",
+      "slug": "denkwerk-gmbh",
+      "found": "2026-11-30",
+      "why": "Digital agency, Data Analyst - Online Marketing opening in Berlin (Personio)"
+    },
+    {
+      "name": "Enter (baupal)",
+      "ats": "personio",
+      "slug": "baupal-gmbh",
+      "found": "2026-11-30",
+      "why": "Berlin energy-renovation start-up Enter, Senior Data Analyst opening (Personio board baupal-gmbh)"
+    },
+    {
+      "name": "Bettermile",
+      "ats": "personio",
+      "slug": "gls-ecl",
+      "found": "2026-11-30",
+      "why": "Berlin logistics-software company, Working Student Data Analyst and Data Engineer openings (Personio board gls-ecl)"
     }
   ]
 }

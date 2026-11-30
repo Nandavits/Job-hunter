@@ -57,3 +57,17 @@
 - altjobs.startup-insider.com / jobs.startup-insider.com – start-up job board, junior data analyst roles; newsletter.
 - jobsbyculture.com – Munich/Berlin tech jobs incl. data engineer; English.
 - VC portfolio job boards (jobs.earlybird.com, jobs.b2venture.vc, portfoliojobs.partechpartners.com) – start-up data jobs in Germany; Getro-based pages, alerts available.
+
+## 2026-11-30 (third run)
+
+**Searched:** Ashby boards with data roles in Berlin and Munich; EU-Greenhouse analytics-engineer roles in Hamburg/Munich; Personio data-engineer roles in Frankfurt, Cologne, Hamburg; Teamtailor and Recruitee data-analyst boards; Lever and Personio working-student data/analytics roles; Workday data-analyst roles in Hamburg/Düsseldorf/Frankfurt; "Trainee Data Analytics 2027"; expat/Reddit-style posts on the best job portals in Germany.
+
+**Added to boards.json (6):** FREE NOW, think-cell (Greenhouse); heyData (Teamtailor); denkwerk, Enter (board baupal-gmbh), Bettermile (board gls-ecl) (Personio). Each checked by opening a live data job page in Germany. FREE NOW had been skipped before; its board now has a (Senior) Data Analyst in Berlin.
+
+**Looked at, not added:** Tourlane (careers site reads a Greenhouse feed through its own proxy, board slug not shown), think-cell's second board "thinkcellsoftware" (same jobs as "think-cell"), Project A (Greenhouse projectaservicesgmbhcokg, page could not be opened), limehome (Munich data scientist roles, ATS not found), Porsche Digital (covered via Porsche/MHP).
+
+**Suggested:**
+- jobs.coatue.com / jobs.hvcapital.com / portfolio.joinef.com / jobs.techstars.com – more VC portfolio boards (Getro-type) with Berlin/Munich data and working-student roles.
+- app.welcometothejungle.com (ex Otta) – English start-up jobs incl. data in Berlin; job alerts.
+- jobteaser.com – graduate/working-student roles incl. BMW and Forvis Mazars data analytics; alerts.
+- englishjobs.de is already read; arbeitnow already read.
