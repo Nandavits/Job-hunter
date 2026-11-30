@@ -71,3 +71,17 @@
 - app.welcometothejungle.com (ex Otta) – English start-up jobs incl. data in Berlin; job alerts.
 - jobteaser.com – graduate/working-student roles incl. BMW and Forvis Mazars data analytics; alerts.
 - englishjobs.de is already read; arbeitnow already read.
+
+## 2026-11-30 (fourth run)
+
+**Searched:** Ashby boards in Berlin/Munich (none with data roles found this time); EU-Greenhouse and EU-Lever data roles in Berlin and Munich; fintech data engineer roles on Lever/Personio; Personio working-student data roles in Hamburg and junior data analyst roles in Frankfurt; Cologne/Düsseldorf BI roles; Leipzig/Dresden data roles; Munich insurtech/healthtech; "Trainee Data Analytics 2027" and graduate programmes; Reddit/expat posts on job sites for non-German speakers; "Jobbörse Data Science Tipps".
+
+**Added to boards.json (9):** Isar Aerospace (Greenhouse); Unzer (Lever EU); Ratepay, Contorion, HomeToGo, Smoobu, Contabo, Personio (Personio); Shopware (Recruitee). Each seen with a live data job page in Germany in search results (board APIs cannot be reached from the scout's sandbox, so Job Hunter's own test decides). Personio had been skipped before as an "own careers site"; its jobs are also on personio.jobs.personio.de.
+
+**Looked at, not added:** Raisin (already in config example; now also on raisin.jobs.personio.de, but its EU Greenhouse board is live too), Billie (jobs only seen on VC/Welcome to the Jungle pages, ATS not found), Taktile (ATS not found), Picnic (own site jobs.picnic.app; graduate analytics programme already reaches Job Hunter via Arbeitnow), Charles (EU Greenhouse "charles", data roles not confirmed), fulfillmenttools (d.vinci, not supported), Biesterfeld (Personio slug not confirmed), adjoe (= AppLike, already added), SmartRecruiters itself (job location not confirmed).
+
+**Suggested:**
+- jobvector.de – German STEM/data job board (Data Analytics, Datenanalyse); job alerts.
+- hnhiring.com – Hacker News "Who is hiring" filtered to Berlin, English tech/data jobs; monthly, public pages.
+- jobrise.io – aggregator that reads Personio and other ATS boards in Germany, incl. working-student data roles.
+- jobs.picnic.app – Picnic "Future Leaders Graduate Program – Analytics" (Hamburg/Düsseldorf), own careers site.

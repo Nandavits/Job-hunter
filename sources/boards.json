@@ -357,6 +357,69 @@
       "slug": "gls-ecl",
       "found": "2026-11-30",
       "why": "Berlin logistics-software company, Working Student Data Analyst and Data Engineer openings (Personio board gls-ecl)"
+    },
+    {
+      "name": "Isar Aerospace",
+      "ats": "greenhouse",
+      "slug": "isaraerospace",
+      "found": "2026-11-30",
+      "why": "Munich-area space company, Data Engineer (Data Platform) openings in Ottobrunn/Parsdorf (EU Greenhouse board)"
+    },
+    {
+      "name": "Unzer",
+      "ats": "lever",
+      "slug": "unzer",
+      "found": "2026-11-30",
+      "why": "Berlin/Munich payments company, (Senior) Data Analyst and Data Engineer openings (EU Lever board)"
+    },
+    {
+      "name": "Ratepay",
+      "ats": "personio",
+      "slug": "ratepay",
+      "found": "2026-11-30",
+      "why": "Berlin fintech, Analytics Engineer, Data Engineer and Data Scientist openings (Personio)"
+    },
+    {
+      "name": "Shopware",
+      "ats": "recruitee",
+      "slug": "shopwareag",
+      "found": "2026-11-30",
+      "why": "E-commerce software (Schöppingen/remote Germany), Junior Data Engineer BI team and Senior Data Analyst openings (Recruitee)"
+    },
+    {
+      "name": "Contorion",
+      "ats": "personio",
+      "slug": "contorion",
+      "found": "2026-11-30",
+      "why": "Berlin B2B e-commerce, BI Analyst, Marketing Analyst and Data Scientist openings (Personio)"
+    },
+    {
+      "name": "HomeToGo",
+      "ats": "personio",
+      "slug": "hometogo",
+      "found": "2026-11-30",
+      "why": "Berlin travel marketplace, Data Analyst, CRM Analyst and Data Platform Engineer openings (Personio)"
+    },
+    {
+      "name": "Smoobu",
+      "ats": "personio",
+      "slug": "smoobu",
+      "found": "2026-11-30",
+      "why": "Berlin vacation-rental software (HomeToGo group), Analytics Engineer opening (Personio)"
+    },
+    {
+      "name": "Contabo",
+      "ats": "personio",
+      "slug": "contabo",
+      "found": "2026-11-30",
+      "why": "Munich cloud hosting company, Senior Analytics Engineer and Marketing Analytics openings (Personio)"
+    },
+    {
+      "name": "Personio",
+      "ats": "personio",
+      "slug": "personio",
+      "found": "2026-11-30",
+      "why": "Munich/Berlin HR software, Associate Analyst Revenue & AI and other analytics openings (own Personio board)"
     }
   ]
 }
