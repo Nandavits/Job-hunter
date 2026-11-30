@@ -28,3 +28,17 @@
 - hokify.de / jobs.instaffo.com – Instaffo matches tech profiles (incl. data) with companies; profile-based, no open feed.
 - aijobs.net / ai-jobs.net – English AI/data jobs, many in Munich/Berlin; has RSS/newsletter.
 - climatebase.org – climate-tech jobs incl. data/product analyst in Germany; email alerts.
+
+## 2026-11-30
+
+**Searched:** Ashby/Lever/Teamtailor/Recruitee/EU-Greenhouse boards with data analyst, analytics engineer and data engineer roles in Berlin, Munich, Hamburg, Cologne, Frankfurt; working-student data/BI roles on Personio; "Traineeprogramm Data & Analytics 2027"; English-language posts on the best job sites in Germany.
+
+**Added to boards.json (9):** Intercom, Aiven (Greenhouse); reeeliance, KNIME, Aroundhome, MILES Mobility, cheex (Personio); Applike Group / justDice (Lever); Wellster Healthtech Group (Recruitee). Each seen with a live data job page in search results; board APIs could not be fetched from the scout's sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Statista (ATS not found, jobs only seen on aggregators), Constructor (Munich data roles, ATS not identified), Leapsome (ATS not identified), Almedia (Ashby slug not confirmed), Artefact (Greenhouse artefactlinkedin, Germany jobs not confirmed), Trusted Shops (own careers site), Netlight (own careers site), Clariness (join.com only).
+
+**Suggested:**
+- devjobs.de (en.devjobs.de) – IT jobs incl. data, many English ads; job alerts.
+- campusjaeger.de / workingstudentjobs.de / jobmensa.de – working-student and graduate data jobs; email alerts.
+- get-in-it.de – graduate IT jobs (DE); job alerts.
+- Deutsche Bundesbank IT trainee and RWE IT trainee programmes – own career sites.

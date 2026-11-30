@@ -175,6 +175,69 @@
       "slug": "smavagmbh",
       "found": "2026-11-29",
       "why": "Berlin fintech; BI roles seen in search (board page rate-limited when checked)"
+    },
+    {
+      "name": "Intercom",
+      "ats": "greenhouse",
+      "slug": "intercom",
+      "found": "2026-11-30",
+      "why": "Senior Analytics Engineer in Berlin (Greenhouse board)"
+    },
+    {
+      "name": "Aiven",
+      "ats": "greenhouse",
+      "slug": "aiven36",
+      "found": "2026-11-30",
+      "why": "Berlin office, Senior Analytics Engineer / Data Engineer roles (EU Greenhouse board)"
+    },
+    {
+      "name": "reeeliance",
+      "ats": "personio",
+      "slug": "reeeliance",
+      "found": "2026-11-30",
+      "why": "Hamburg data consultancy, Junior Data Engineer opening"
+    },
+    {
+      "name": "KNIME",
+      "ats": "personio",
+      "slug": "knime",
+      "found": "2026-11-30",
+      "why": "Working Student Data Analytics / Data & Business Analyst in Berlin or Konstanz"
+    },
+    {
+      "name": "Aroundhome",
+      "ats": "personio",
+      "slug": "aroundhome",
+      "found": "2026-11-30",
+      "why": "Berlin, Senior Data Analyst opening"
+    },
+    {
+      "name": "Applike Group / justDice",
+      "ats": "lever",
+      "slug": "applike",
+      "found": "2026-11-30",
+      "why": "Hamburg, Data Analyst (Python) opening"
+    },
+    {
+      "name": "Wellster Healthtech Group",
+      "ats": "recruitee",
+      "slug": "wellsterhealthtechgroup",
+      "found": "2026-11-30",
+      "why": "Munich health-tech, Analytics Engineer opening"
+    },
+    {
+      "name": "MILES Mobility",
+      "ats": "personio",
+      "slug": "miles-mobility",
+      "found": "2026-11-30",
+      "why": "Berlin car sharing, Analytics Engineer opening"
+    },
+    {
+      "name": "cheex",
+      "ats": "personio",
+      "slug": "cheex",
+      "found": "2026-11-30",
+      "why": "Business Intelligence Working Student opening"
     }
   ]
 }
