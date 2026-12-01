@@ -99,3 +99,18 @@
 - climatetechlist.com / greenish.careers – climate-tech job boards with data analyst and working-student roles in Germany; alerts/newsletter.
 - tub.stellenticket.de / stellenticket.htw-berlin.de – Berlin university job boards (TU, HTW) with working-student data roles; public pages.
 - talent.uvcpartners.com / jobs.accel.com – more VC portfolio boards (Getro-type) with Munich/Berlin data roles (Flix, sennder).
+
+## 2026-12-01 (second run)
+
+**Searched:** EU/US-Greenhouse data analyst roles in Hamburg; Personio data-engineer roles in Stuttgart/Karlsruhe and working-student data roles in Nuremberg/Dresden/Hamburg; Ashby analytics-engineer roles in Berlin and working-student data roles in Munich; Lever, SmartRecruiters, Recruitee, Teamtailor and Workday data-analyst roles in Germany; Personio BI analyst roles in Hamburg/Cologne/Berlin; climate-tech data engineers in Berlin; junior data engineer roles in Berlin; Reddit/expat posts on job sites for data engineers in Germany; "Jobportal Tipps Data Analyst Einstieg Werkstudent".
+
+**Added to boards.json (7):** ecoG, 4screen, yoummday (Personio); Giesecke+Devrient (SuccessFactors careers.gi-de.com); Climatiq (SmartRecruiters); DCMN (Teamtailor); Blinkist (Greenhouse go1blinkist). Each seen with a data job page in Germany in search results (board feeds cannot be reached from the scout's sandbox, so Job Hunter's own test decides).
+
+**Looked at, not added:** Almedia and Leapsome (again: ATS not identified), klim (Personio "klim", only an old Data Engineer ad seen), "climate" Personio board (company behind it unclear), CEEZER (Personio, no data role open now), Experteer (Munich working-student data analyst, own careers pages), Kittl (Berlin data engineer, seen only on a VC board), Wikimedia Deutschland and Digital Charging Solutions (softgarden, not supported), AMBOSS (again: own careers site).
+
+**Suggested:**
+- builtin.com/jobs/eu/germany – Built In Europe: large English tech/data job lists per German city (Berlin, Munich, Hamburg, Cologne); job alerts.
+- wearedevelopers.com/en/jobs – developer and data jobs in Germany, many English; job alerts.
+- heyjobs.co – German job board with many data analyst/engineer listings incl. junior; job alerts.
+- jobportal.community.tum.de – TUM job portal with Munich working-student data roles; public pages.
+- softgarden career sites (*.career.softgarden.de) – used by Wikimedia Deutschland, Digital Charging Solutions and many Mittelstand employers; would need a new reader.

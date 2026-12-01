@@ -484,6 +484,55 @@
       "slug": "agilerobotsse",
       "found": "2026-12-01",
       "why": "Munich robotics, Robotics Data Engineer (EU Greenhouse board)"
+    },
+    {
+      "name": "ecoG",
+      "ats": "personio",
+      "slug": "ecog",
+      "found": "2026-12-01",
+      "why": "Munich EV-charging software, Working Student Data Analytics"
+    },
+    {
+      "name": "4screen",
+      "ats": "personio",
+      "slug": "4screen",
+      "found": "2026-12-01",
+      "why": "Munich in-car marketing start-up, Analytics & Data Science Working Student"
+    },
+    {
+      "name": "Giesecke+Devrient",
+      "ats": "successfactors",
+      "host": "careers.gi-de.com",
+      "found": "2026-12-01",
+      "why": "Munich security tech group, Data Analytics Specialist / Data Excellence / Power BI working-student roles (SAP career site)"
+    },
+    {
+      "name": "Climatiq",
+      "ats": "smartrecruiters",
+      "slug": "Climatiq",
+      "found": "2026-12-01",
+      "why": "Berlin climate-tech API, Data Engineer and Carbon Emission Analyst roles"
+    },
+    {
+      "name": "DCMN",
+      "ats": "teamtailor",
+      "slug": "dcmngmbh-1591109853",
+      "found": "2026-12-01",
+      "why": "Berlin marketing-tech company, Junior (AI) Data Engineer"
+    },
+    {
+      "name": "yoummday",
+      "ats": "personio",
+      "slug": "yoummday-gmbh",
+      "found": "2026-12-01",
+      "why": "German call-centre platform, Data Engineer / Data Architect / Data & Analytics PM"
+    },
+    {
+      "name": "Blinkist",
+      "ats": "greenhouse",
+      "slug": "go1blinkist",
+      "found": "2026-12-01",
+      "why": "Berlin learning app (Go1), Data Analyst Marketing & CRM, Data & Analytics roles"
     }
   ]
 }
