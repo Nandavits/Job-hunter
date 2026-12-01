@@ -606,15 +606,16 @@ def cmd_social(args, settings=None) -> None:
         print("The social reader is off. To switch it on, add to config.yaml:\n  social:\n    enabled: true\n"
               "LinkedIn and Instagram may restrict or ban accounts that are read automatically.")
         return
-    from .social import DEFAULT_PAGES, run
+    from .social import run
     titles = list(settings.search.get("title_keywords") or [])
     region = str(settings.search.get("region") or "germany").lower()
     if not cfg.get("pages"):
-        # LinkedIn posts for "hiring <your job titles>" first: real people posting real openings
-        country = "india" if region == "india" else "germany"
-        hiring = [f"https://www.linkedin.com/search/results/content/?keywords=hiring%20{t.replace(' ', '%20')}"
-                  f"%20{country}&sortBy=%22date_posted%22" for t in titles[:2]]
-        cfg = {**cfg, "pages": hiring + [p for p in DEFAULT_PAGES if p not in hiring]}
+        # LinkedIn posts for "hiring <title>": each run takes the NEXT titles, so every title is searched
+        # during the day while each run still opens only a few pages
+        from .social import hiring_pages
+        # config.yaml social: post_titles: [...] to choose them; default: your first 6 search titles
+        post_titles = list(cfg.get("post_titles") or titles[:6])
+        cfg = {**cfg, "pages": hiring_pages(post_titles, region, int(cfg.get("max_pages_per_run", 3)))}
     report = run({**cfg, "_titles": titles, "_region": region}, login=args.login)
     if report.get("stopped"):
         from .alerts import problem

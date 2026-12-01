@@ -51,6 +51,28 @@ BLOCKED = re.compile(r"/checkpoint/|/challenge|captcha|/login|/uas/|accounts/log
                      r"verify (it'?s|that it'?s) you|security check|unusual activity", re.I)
 
 
+def hiring_pages(titles: list[str], region: str = "germany", per_run: int = 3) -> list[str]:
+    """LinkedIn post searches for 'hiring <title> <country>', rotating through ALL titles: each run takes the next
+    `per_run` titles (remembered in data/social-rotation.json). No titles -> the default pages."""
+    titles = [t for t in dict.fromkeys(t.strip() for t in titles) if t]
+    if not titles:
+        return list(DEFAULT_PAGES)
+    state = DATA_DIR / "social-rotation.json"
+    try:
+        start = int(json.loads(state.read_text(encoding="utf-8")).get("next", 0)) % len(titles)
+    except (OSError, ValueError, AttributeError):
+        start = 0
+    take = [titles[(start + i) % len(titles)] for i in range(min(per_run, len(titles)))]
+    try:
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps({"next": (start + len(take)) % len(titles)}), encoding="utf-8")
+    except OSError:
+        pass
+    country = "india" if region == "india" else "germany"
+    return [f"https://www.linkedin.com/search/results/content/?keywords=hiring%20{t.replace(' ', '%20')}"
+            f"%20{country}&sortBy=%22date_posted%22" for t in take]
+
+
 def _real_url(url: str) -> str:
     """Unwrap tracking redirects (linkedin.com/redir/..., l.instagram.com/?u=...)."""
     try:

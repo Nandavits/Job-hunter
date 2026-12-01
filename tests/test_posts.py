@@ -90,3 +90,13 @@ def test_job_page_shows_post_and_poster(tmp_path, monkeypatch, settings):
     html = client.get(f"/job/{job.uid}").text
     assert "From a LinkedIn hiring post" in html and "Looks genuine" in html
     assert "https://www.linkedin.com/in/anna-schmidt-123" in html and "never follows" in html
+
+
+def test_every_title_is_searched_in_turn(tmp_path, monkeypatch):
+    from jobhunter import social
+    monkeypatch.setattr(social, "DATA_DIR", tmp_path)
+    titles = ["data analyst", "data engineer", "bi developer", "analytics engineer", "data scientist"]
+    runs = [social.hiring_pages(titles, "germany", 3) for _ in range(2)]
+    searched = [u.split("keywords=hiring%20")[1].split("%20germany")[0].replace("%20", " ") for r in runs for u in r]
+    assert searched == ["data analyst", "data engineer", "bi developer", "analytics engineer", "data scientist",
+                        "data analyst"]
