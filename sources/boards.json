@@ -589,6 +589,34 @@
       "slug": "ruhrdot-gmbh",
       "found": "2026-12-01",
       "why": "Essen data consultancy, Data Platform Engineer / Databricks Data Engineer roles"
+    },
+    {
+      "name": "Caspar Health (GOREHA)",
+      "ats": "personio",
+      "slug": "goreha",
+      "found": "2026-12-01",
+      "why": "Berlin healthtech, (Senior) Data / Product Analyst and Analytics roles"
+    },
+    {
+      "name": "mama health",
+      "ats": "personio",
+      "slug": "mamahealth",
+      "found": "2026-12-01",
+      "why": "Berlin healthtech, Data & Business Analyst (on-site Berlin)"
+    },
+    {
+      "name": "DrAnsay",
+      "ats": "recruitee",
+      "slug": "dransay",
+      "found": "2026-12-01",
+      "why": "Berlin/remote telemedicine, Senior Data Analyst"
+    },
+    {
+      "name": "Doctolib",
+      "ats": "greenhouse",
+      "slug": "doctolib",
+      "found": "2026-12-01",
+      "why": "Health platform with Berlin office; data/BI roles posted on its Greenhouse board (incl. German-language ads)"
     }
   ]
 }

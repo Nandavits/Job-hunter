@@ -128,3 +128,16 @@
 - KWS "Growing with data" graduate programme (kws.com) – data trainee programme, own career site.
 - workable.com (apply.workable.com/<company>) – used by Getolo and other Berlin start-ups; would need a new reader (public JSON widget API exists).
 - join.com – many Berlin start-up data roles (NDI, Verwaltungssprung, Eberlein Kunz); would need a new reader.
+
+## 2026-12-01 (fourth run)
+
+**Searched:** Ashby data engineers in Berlin (again none); EU-Greenhouse data analysts in Berlin healthtech; Lever analytics engineers in Germany; Teamtailor/SmartRecruiters working-student data roles; Personio data analysts in Hannover/Bremen/Bonn and Mannheim/Heidelberg/Karlsruhe; Greenhouse data engineers in Hamburg/Cologne; Workday graduate data analyst roles; Reddit/expat posts on data job sites; "Jobbörsen Quereinsteiger Data Analyst".
+
+**Added to boards.json (4):** Caspar Health (Personio goreha), mama health (Personio mamahealth), DrAnsay (Recruitee dransay) – each with a live Berlin data analyst page opened; Doctolib (Greenhouse doctolib) – Berlin office, data/BI roles seen on the board (board API not reachable from the sandbox, so Job Hunter's own test decides).
+
+**Looked at, not added:** Jochen Schweizer mydays Group (SmartRecruiters JochenSchweizermydaysGroup, Munich; only an expired Technical Web Analyst ad could be opened), Finanzguru (EU Greenhouse finanzgurubydwinsgmbh, page could not be opened), q.beyond (own careers site karriere.qbeyond.de), Funnel (again: own domain), ZweiDigital/twomynds/PALTRON (join.com only).
+
+**Suggested:**
+- workwise.io – German job board with junior/Quereinsteiger data analyst lists; job alerts.
+- jobs.alooba.com – data-only job board with German listings (Caspar Health, mydays); alerts.
+- aijobs.net – AI/data job aggregator with many German working-student data roles; RSS/alerts.
