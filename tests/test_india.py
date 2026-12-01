@@ -86,3 +86,26 @@ def test_student_profile_passes_the_settings_check():
     from jobhunter.checksettings import check_text
     ok, _ = check_text((FIX / "profile_india_student.yaml").read_text(encoding="utf-8"))
     assert ok
+
+
+def test_indian_company_websites_are_guessed_with_indian_domains(monkeypatch):
+    from jobhunter import career
+    assert career.company_websites("Zoho", career.INDIA_TLDS) == [
+        "https://www.zoho.com", "https://www.zoho.in", "https://www.zoho.co.in"]
+    called = []
+    monkeypatch.setattr(career, "from_known_boards", lambda s, c, t: ("", ""))
+    monkeypatch.setattr(career, "from_job_agency", lambda s, c, t: called.append("agency") or ("", ""))
+    monkeypatch.setattr(career, "find_on_company_boards", lambda s, c, t: ("", ""))
+    monkeypatch.setattr(career, "from_company_website",
+                        lambda s, c, t, tlds=career.SITE_TLDS: called.append(tlds) or ("", ""))
+    career.find_career_link(None, {"company": "Zoho", "title": "ML Intern", "location": "Chennai",
+                                   "url": "https://internshala.com/x"})
+    assert called == [career.INDIA_TLDS]                     # no German job agency for an Indian job
+
+
+@pytest.mark.parametrize("url", ["https://www.naukri.com/job-listings-x", "https://internshala.com/internship/detail/x",
+                                 "https://www.foundit.in/job/x", "https://unstop.com/x", "https://cutshort.io/job/x",
+                                 "https://www.instahyre.com/job-1", "https://www.hirist.tech/j/x"])
+def test_indian_job_sites_are_not_company_pages(url):
+    from jobhunter.career import good_link
+    assert not good_link(url)
