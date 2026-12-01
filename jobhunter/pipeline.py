@@ -52,12 +52,12 @@ def backfill_descriptions(store: Store, limit: int = 60, session=None) -> int:
     copy_descriptions_from_twins(store)
     rows = [r for r in store.list(limit=100_000)
             if r["status"] in ("new", "prepared") and len(r["description"] or "") < 100 and r["url"]
-            and "glassdoor." not in r["url"]                # Glassdoor pages can't be read; career.py handles them
-            and r.get("source") != "englishjobs"][:limit]   # opened only when you click "Read and check"
+            and "glassdoor." not in r["url"]][:limit]       # Glassdoor pages can't be read; career.py handles them
     if not rows:
         return 0
+    from .fullad import from_job_agency
     session = session or make_session()
-    done = 0
+    done = agency = 0
     for row in rows:
         extra = {}
         try:
@@ -71,7 +71,14 @@ def backfill_descriptions(store: Store, limit: int = 60, session=None) -> int:
             else:
                 text = description_for(session, row["url"])
         except Exception:
-            continue
+            text = ""
+        if len(text) < 100 and agency < 30:            # page blocked (englishjobs.de, job boards): same job at the
+            agency += 1                                # job agency, whose public search may be read
+            try:
+                text = from_job_agency(session, row)
+            except Exception:
+                text = ""
+            time.sleep(0.5)
         if len(text) >= 100:
             store.update(row["uid"], description=text, **extra)
             done += 1
@@ -122,6 +129,7 @@ def rescore_open_jobs(store: Store, search: dict) -> int:
     """Recompute the match score of jobs you have not applied to yet (scoring can improve over time)."""
     reopen_by_years(store, search)
     reopen_unhidden(store, search)
+    from .aicheck import has_check
     from .filters import evaluate, location_matches, score_job
     from .models import Job
     changed = 0
@@ -177,6 +185,8 @@ def rescore_open_jobs(store: Store, search: dict) -> int:
             continue
         score = score_job(job, search)
         matched = ",".join(job.matched_skills)
+        if has_check(row["uid"]):          # the AI read the whole ad: keep its score (no flipping 100 <-> 85)
+            continue
         if score != row["score"] or matched != (row.get("matched_skills") or ""):   # your skills may have changed
             store.update(row["uid"], score=score, matched_skills=matched)
             changed += 1
@@ -301,18 +311,42 @@ def prepare_job(settings: Settings, store: Store, job: dict) -> dict:
     if not settings.env("ANTHROPIC_API_KEY"):
         log.info("No Claude API key here: %s gets the template cover letter", job.get("company"))
     profile = profile_for_job(settings.profile, job)
+    from .tailor import doc_language
+    language = doc_language(job, settings.config)             # German ad -> German CV and letter
     t = tailor(profile, job, api_key=settings.env("ANTHROPIC_API_KEY"),
-               model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
+               model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"), language=language)
+    if language == "de":
+        log.info("%s: German ad, so the CV and cover letter are in German", job.get("company"))
     if settings.config.get("tailoring", {}).get("humanize", True):     # make the letter sound like you wrote it
         from .humanize import humanize_paragraphs
         t.letter_paragraphs = humanize_paragraphs(t.letter_paragraphs, profile,
                                                   api_key=settings.env("ANTHROPIC_API_KEY"),
                                                   model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
-    docs = make_documents(profile, t, job, OUTPUT_DIR,
-                          make_pdf=settings.config.get("tailoring", {}).get("make_pdf", True))
+    make_pdf = settings.config.get("tailoring", {}).get("make_pdf", True)
+    english = {}
+    if language == "de":
+        # German ad: German Lebenslauf + Anschreiben to send, and an English CV + letter beside them
+        try:
+            t_en = tailor(profile, job, api_key=settings.env("ANTHROPIC_API_KEY"),
+                          model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"), language="en")
+            if settings.config.get("tailoring", {}).get("humanize", True):
+                from .humanize import humanize_paragraphs
+                t_en.letter_paragraphs = humanize_paragraphs(t_en.letter_paragraphs, profile,
+                                                             api_key=settings.env("ANTHROPIC_API_KEY"),
+                                                             model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
+            english = make_documents(profile, t_en, job, OUTPUT_DIR, make_pdf=make_pdf)
+        except Exception as exc:
+            log.warning("English copy of the documents for %s failed: %s", job.get("company"), exc)
+    docs = make_documents(profile, t, job, OUTPUT_DIR, make_pdf=make_pdf)
+    for key in ("cv_docx", "cv_pdf", "letter_docx", "letter_pdf"):
+        if english.get(key):
+            docs[f"{key}_en"] = english[key]
     Path(docs["folder"], "tailoring.json").write_text(json.dumps({
         "title": t.title, "summary": t.summary, "letter": t.letter_paragraphs,
         "fit_notes": t.fit_notes, "gaps": t.gaps, "engine": t.engine, "doc_version": DOC_VERSION,
+        "language": t.language,
+        "english_copy": {k: Path(v).name for k, v in docs.items() if k.endswith("_en")},
+        "german_texts": len(getattr(t, "texts", {}) or {}),
         "ad_skills_you_have_all_on_cv": t.skill_priority,
         "ad_skills_you_lack_not_added": (job.get("extra") or {}).get("missing_skills", []),
     }, indent=2), encoding="utf-8")

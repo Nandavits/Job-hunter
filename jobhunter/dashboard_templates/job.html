@@ -18,7 +18,7 @@
 {% if request.query_params.get('myself') %}<div class="note">The application opened in Chrome and the <b>_UPLOAD</b> folder opened next to it with this job's CV and cover letter. Upload them from there, copy your answers below, submit, then set the status to "applied".</div>{% endif %}
 {% if request.query_params.get('files') %}<div class="note">Your CV, cover letter and answers are in the <b>_UPLOAD</b> folder (it just opened). In the site's upload window pick that folder once; next time it opens there by itself.</div>{% endif %}
 {% if upload_for %}<p class="muted">_UPLOAD folder now holds the CV + letter for: <b>{{ upload_for }}</b>{% if upload_for != (j.company ~ ' - ' ~ j.title) %} &mdash; press the button below to put this job's files there{% endif %}.</p>{% endif %}
-{% if j.cv_path %}<div class="row" style="margin-top:12px"><span>Documents: <a href="/file/{{ j.uid }}/cv">CV</a> · <a href="/file/{{ j.uid }}/letter">Cover letter</a></span>
+{% if j.cv_path %}<div class="row" style="margin-top:12px">{% set de = (j.cv_path or "").replace("\\", "/").split("/")[-1].startswith("Lebenslauf") %}<span>Documents: <a href="/file/{{ j.uid }}/cv">{{ "Lebenslauf (German)" if de else "CV" }}</a> · <a href="/file/{{ j.uid }}/letter">{{ "Anschreiben (German)" if de else "Cover letter" }}</a>{% if de %} · <a href="/file/{{ j.uid }}/cv_en">English CV</a> · <a href="/file/{{ j.uid }}/letter_en">English letter</a>{% endif %}</span>
 <form method="post" action="/job/{{ j.uid }}/files"><input type="hidden" name="token" value="{{ token }}"><button class="ghost">Put CV + letter in the _UPLOAD folder</button></form></div>{% endif %}
 {% if j.notes %}<p class="muted" style="white-space:pre-line">{{ j.notes }}</p>{% endif %}</div>
 {% if kit.answers %}<div class="card"><h2>Filling the form by hand</h2>
@@ -27,4 +27,10 @@
 <td style="width:80px"><button class="ghost" data-copy="a{{ loop.index }}">Copy</button></td></tr>{% endfor %}</table>
 {% if kit.letter %}<h2 style="margin-top:16px">Cover letter text <button class="ghost" data-copy="letter">Copy</button></h2>
 <pre class="ad" id="letter">{{ kit.letter }}</pre>{% endif %}</div>{% endif %}
-<div class="card"><h2>The ad</h2><pre class="ad">{{ j.description or 'No ad text yet: open the ad.' }}</pre></div>{% endblock %}
+<div class="card"><h2>The ad</h2>{% if (j.description or '')|length >= 300 %}<pre class="ad">{{ j.description }}</pre>
+{% else %}{% if j.description %}<pre class="ad">{{ j.description }}</pre>{% endif %}
+<p class="muted">Job Hunter could not read this ad: the site does not allow automatic reading, and the same job was not found where reading is allowed.
+Open the ad, copy its text (Ctrl+A, Ctrl+C) and paste it here: the job is then scored and checked like any other.</p>
+<form method="post" action="/job/{{ j.uid }}/ad"><input type="hidden" name="token" value="{{ token }}">
+<textarea name="text" rows="8" style="width:100%" placeholder="Paste the whole ad text here"></textarea>
+<button>Check this ad</button></form>{% endif %}</div>{% endblock %}

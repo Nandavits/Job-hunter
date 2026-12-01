@@ -7,6 +7,7 @@ rule-based fallback produces a decent (more generic) version, so the pipeline al
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import logging
 import re
 from dataclasses import dataclass, field
@@ -247,20 +248,6 @@ TAILORING_TOOL = {
 }
 
 
-TAILORING_TOOL_DE = {**TAILORING_TOOL, "input_schema": {
-    **TAILORING_TOOL["input_schema"],
-    "properties": {**TAILORING_TOOL["input_schema"]["properties"], "translations": {
-        "type": "object", "description": "German texts for the CV",
-        "properties": {
-            "bullets": {"type": "object", "description": '"<exp index>.<bullet index>" -> German bullet',
-                        "additionalProperties": {"type": "string"}},
-            "projects": {"type": "object", "description": "project name -> German bullet",
-                         "additionalProperties": {"type": "string"}},
-            "skill_groups": {"type": "object", "description": "English category name -> German name",
-                             "additionalProperties": {"type": "string"}}}}},
-    "required": TAILORING_TOOL["input_schema"]["required"] + ["translations"]}}
-
-
 def _profile_for_prompt(profile: dict) -> dict:
     p = {k: v for k, v in profile.items() if k not in ("personal", "answers")}
     p["city"] = profile.get("personal", {}).get("city", "")
@@ -334,36 +321,105 @@ LANGUAGE: The job ad is German, so write title, summary and cover_letter in prof
 (the letter in first person, addressing the company formally; no greeting or sign-off lines; paragraph 1 must
 start with a lowercase word because it follows "Sehr geehrte Damen und Herren,"). Paragraph 4: the candidate's city
 and their real German level from the profile's languages (never claim more), and that they look forward to an
-interview. Also fill "translations" with German versions of EVERY experience bullet ("<exp index>.<bullet index>"),
-every project bullet (by project name) and every skills category name (by its English name). Translations keep
-every fact, number, company and tool name exactly; tool names stay in English (dbt, Airflow, SQL, Power BI ...).
+interview.
 """
 
 
 def _numbers(text: str) -> list[str]:
-    return sorted(re.findall(r"\d+(?:[.,]\d+)?", text or ""))
+    """The digits in a text (1,000 / 1.000 and 3.5 / 3,5 count as the same)."""
+    return sorted(re.findall(r"\d+", text or ""))
 
 
-def _german_texts(data: dict, profile: dict) -> dict:
-    """German bullet / project / skill-group texts from the model, kept only if every number survived."""
-    tr = data.get("translations") or {}
-    bullets = {}
-    for key, text in (tr.get("bullets") or {}).items():
-        try:
-            i, k = (int(x) for x in str(key).split("."))
-            original = profile["experience"][i]["bullets"][k]["text"]
-        except (ValueError, IndexError, KeyError):
-            continue
-        if isinstance(text, str) and text.strip() and _numbers(text) == _numbers(original):
-            bullets[f"{i}.{k}"] = tidy(text.strip())
-    projects = {}
+def cv_texts(profile: dict) -> dict:
+    """Every English text of the CV that a German CV needs in German, by id."""
+    out = {}
+    for i, exp in enumerate(profile.get("experience") or []):
+        out[f"title.{i}"] = exp.get("title", "")
+        for k, b in enumerate(exp.get("bullets") or []):
+            out[f"bullet.{i}.{k}"] = b["text"] if isinstance(b, dict) else str(b)
     for proj in profile.get("projects") or []:
-        text = (tr.get("projects") or {}).get(proj.get("name", ""))
-        if isinstance(text, str) and text.strip() and _numbers(text) == _numbers(proj.get("bullet", "")):
-            projects[proj["name"]] = tidy(text.strip())
-    groups = {c: str(t).strip()[:40] for c, t in (tr.get("skill_groups") or {}).items()
-              if c in profile.get("skills", {}) and str(t).strip()}
-    return {"bullets": bullets, "projects": projects, "skill_groups": groups}
+        out[f"project.{proj.get('name', '')}"] = proj.get("bullet", "")
+        for k, extra in enumerate(proj.get("more") or []):
+            out[f"project_more.{proj.get('name', '')}.{k}"] = str(extra)
+    for cat in profile.get("skills") or {}:
+        out[f"skill_group.{cat}"] = cat
+    for i, edu in enumerate(profile.get("education") or []):
+        out[f"degree.{i}"] = edu.get("degree", "")
+        if edu.get("details"):
+            out[f"edu_details.{i}"] = str(edu["details"])
+        if edu.get("grade"):
+            out[f"grade.{i}"] = str(edu["grade"])
+    for i, item in enumerate(profile.get("achievements") or []):
+        out[f"achievement.{i}"] = str(item)
+    for i, item in enumerate(profile.get("certifications") or []):
+        out[f"certification.{i}"] = str(item)
+    return {k: v for k, v in out.items() if str(v).strip()}
+
+
+TRANSLATE_TOOL = {
+    "name": "save_translations",
+    "description": "Save the German versions of the CV texts.",
+    "input_schema": {"type": "object", "properties": {"translations": {
+        "type": "array", "items": {"type": "object", "properties": {
+            "id": {"type": "string"}, "german": {"type": "string"}}, "required": ["id", "german"]}}},
+        "required": ["translations"]},
+}
+
+TRANSLATE_PROMPT = """Translate CV texts from English into natural, professional German as used in a German Lebenslauf.
+Rules: keep every fact, number, percentage, company, product, university and tool name exactly (tool names stay in
+English: dbt, Airflow, SQL, Power BI, Python ...). Bullet points: short German CV style ("Aufbau von ...",
+"Entwicklung ..." or verb in past/present tense), no "ich". Job titles: the usual German title, keep English titles
+that are common in Germany (Data Engineer stays Data Engineer; Working Student -> Werkstudent). Degree names: the
+German name with the field (M.Sc. Data Science stays; Bachelor of Technology -> Bachelor of Technology (B.Tech.)).
+Return EVERY id exactly once with the save_translations tool."""
+
+TRANSLATION_CACHE = Path("data") / "cv-translations-de.json"
+
+
+def _load_cache() -> dict:
+    try:
+        return json.loads(TRANSLATION_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def german_cv_texts(profile: dict, client=None, model: str = "claude-sonnet-5-5", api_key: str = "") -> dict:
+    """German version of every CV text ({id: German}). Each English text is translated once and remembered
+    (data/cv-translations-de.json); a translation that lost or changed a number is not used."""
+    english = cv_texts(profile)
+    cache = _load_cache()
+    todo = {k: v for k, v in english.items() if v not in cache}
+    if todo and (client or api_key):
+        try:
+            if client is None:
+                from .llm import make_client
+                client = make_client(api_key)
+            items = list(todo.items())
+            for start in range(0, len(items), 40):           # long CVs in parts
+                part = dict(items[start:start + 40])
+                msg = client.messages.create(
+                    model=model, max_tokens=6000, system=TRANSLATE_PROMPT, tools=[TRANSLATE_TOOL],
+                    tool_choice={"type": "auto"},
+                    messages=[{"role": "user", "content": json.dumps(part, ensure_ascii=False, indent=1)}])
+                data = next((dict(b.input) for b in msg.content if getattr(b, "type", "") == "tool_use"), None)
+                if data is None:
+                    try:
+                        data = _extract_json("".join(getattr(b, "text", "") for b in msg.content))
+                    except ValueError:
+                        data = {}
+                rows = data.get("translations") or []
+                if isinstance(rows, dict):                        # {"id": "German"} also accepted
+                    rows = [{"id": k, "german": v} for k, v in rows.items()]
+                for row in rows:
+                    key, german = str(row.get("id", "")), row.get("german")
+                    if key in part and isinstance(german, str) and german.strip() and \
+                            _numbers(german) == _numbers(part[key]):
+                        cache[part[key]] = tidy(german.strip())
+            TRANSLATION_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            TRANSLATION_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception as exc:                                  # no translation: those texts stay English
+            log.warning("German CV translation failed: %s", exc)
+    return {k: cache[v] for k, v in english.items() if v in cache}
 
 
 def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-sonnet-5-5",
@@ -384,8 +440,8 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
             system = SYSTEM_PROMPT.replace("in English, no greeting", "no greeting") + \
                 (GERMAN_RULES if language == "de" else "")
-            msg = client.messages.create(model=model, max_tokens=6000 if language == "de" else 2500,
-                                         system=system, tools=[TAILORING_TOOL_DE if language == "de" else TAILORING_TOOL],
+            msg = client.messages.create(model=model, max_tokens=2500,
+                                         system=system, tools=[TAILORING_TOOL],
                                          tool_choice={"type": "auto"},   # forcing a tool is not supported by every model
                                          messages=messages)
             data = next((dict(b.input) for b in msg.content if getattr(b, "type", "") == "tool_use"), None)
@@ -401,7 +457,6 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             result = _validate(data, profile, base)
             if language == "de":
                 result.language = "de"
-                result.texts = _german_texts(data, profile)
             found = problems(" ".join([result.summary, *result.letter_paragraphs]))
             if result.engine != "claude":
                 found = found + ["(the cover_letter field was missing: return all 4 paragraphs)"]
@@ -417,6 +472,8 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                   if any(getattr(b, "type", "") == "tool_use" for b in msg.content) else
                   [{"role": "user", "content": "Rewrite without these phrases: " + ", ".join(found)}]),
             ]
+        if language == "de":
+            result.texts = german_cv_texts(profile, client=client, model=model)
         result.summary = tidy(result.summary)
         result.letter_paragraphs = [tidy(p) for p in result.letter_paragraphs]
         return result

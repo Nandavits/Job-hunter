@@ -11,6 +11,7 @@ from urllib.parse import quote
 
 import datetime as dt
 import logging
+import re
 import secrets
 import subprocess
 import sys
@@ -125,6 +126,17 @@ def charts_data(rows: list[dict], cfg: dict, today: dt.date | None = None) -> di
     }
 
 
+def english_copy(german: Path | None) -> Path | None:
+    """Lebenslauf_X.pdf -> CV_X.pdf in the same folder (made for German ads), if it is there."""
+    if not german:
+        return None
+    for de, en in (("Lebenslauf_", "CV_"), ("Anschreiben_", "Cover_Letter_")):
+        if german.name.startswith(de):
+            other = german.with_name(en + german.name[len(de):])
+            return other if other.exists() else None
+    return None
+
+
 def local_file(raw: str) -> Path | None:
     """Documents made inside Docker are stored as /app/output/...; find them in this folder's output/."""
     if not raw:
@@ -160,7 +172,7 @@ def _prepare(settings, store, job):
 
 
 def create_app(settings: Settings | None = None, store: Store | None = None, launcher=None, opener=None,
-               checker=None, browser=None, preparer=None, fetcher=None):
+               checker=None, browser=None, preparer=None, fetcher=None, finder=None):
     settings = settings or load_settings()
     store = store or Store(settings.database_url)
     search = settings.search
@@ -186,12 +198,56 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                 return False
         return None
 
-    def needs_ad(job: dict) -> bool:
+    # Ads that could not be read (the site blocks reading): remembered for 7 days, so the "Read and check"
+    # button does not keep coming back for them.
+    def unreadable_file():
+        from . import config
+        return config.DATA_DIR / "unreadable-ads.json"
+
+    def unreadable() -> dict:
+        import json
+        try:
+            data = json.loads(unreadable_file().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        cutoff = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+        return {k: v for k, v in data.items() if v >= cutoff}
+
+    def mark_unreadable(uids: list[str]) -> None:
+        import json
+        if not uids:
+            return
+        data = unreadable()
+        data.update({u: dt.date.today().isoformat() for u in uids})
+        try:
+            unreadable_file().parent.mkdir(parents=True, exist_ok=True)
+            unreadable_file().write_text(json.dumps(data), encoding="utf-8")
+        except OSError:
+            pass
+
+    def needs_ad(job: dict, skip: dict | None = None) -> bool:
         return (job.get("status") in OPEN and len(job.get("description") or "") < 100
-                and (job.get("url") or "").startswith("http") and "glassdoor." not in job.get("url", ""))
+                and (job.get("url") or "").startswith("http") and "glassdoor." not in job.get("url", "")
+                and job.get("uid") not in (skip if skip is not None else unreadable()))
+
+    def find_elsewhere(job: dict) -> str:
+        """The same job where reading is allowed: a stored copy, or the job agency's public search."""
+        try:
+            if finder:
+                return finder(job) or ""
+            if fetcher:                                 # tests: no network
+                return ""
+            from .collectors.base import make_session
+            from .fullad import find_full_ad
+            return find_full_ad(store, make_session(), job)
+        except Exception as exc:
+            log.debug("No copy of %s found elsewhere: %s", job.get("url"), exc)
+            return ""
 
     def read_ad(job: dict) -> dict | None:
-        """Fetch the ad text of one job and score it properly. Returns the updated job, or None."""
+        """Fetch the ad text of one job and score it properly. Returns the updated job, or None.
+        If its own page cannot be read (the site blocks reading), the same job is looked up where reading is allowed."""
+        text = ""
         try:
             if fetcher:
                 text = fetcher(job["url"])
@@ -201,7 +257,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                 text = description_for(make_session(), job["url"], by_you=True)
         except Exception as exc:
             log.debug("Could not read the ad %s: %s", job.get("url"), exc)
-            return None
+        if len(text or "") < 100:
+            text = find_elsewhere(job)
         if len(text or "") < 100:
             return None
         from .pipeline import rescore_open_jobs
@@ -209,22 +266,27 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         rescore_open_jobs(store, search)
         return store.get(job["uid"])
 
-    ads_busy = {"running": False, "done": 0, "checking": False}
+    ads_busy = {"running": False, "done": 0, "checking": False, "failed": 0, "finished": False}
 
     @app.post("/read-ads")
     def read_missing_ads(token_: str = Form("", alias="token")):
         """Fetch the ad text for every open job that has none, in the background."""
         check(token_)
         if not ads_busy["running"]:
-            ads_busy.update(running=True, done=0)
-            todo = [r for s_ in OPEN for r in store.list(status=s_, limit=5000) if needs_ad(r)]
+            ads_busy.update(running=True, done=0, failed=0, finished=False)
+            skip = unreadable()
+            todo = [r for s_ in OPEN for r in store.list(status=s_, limit=5000) if needs_ad(r, skip)]
 
             def work():
                 import time
+                failed = []
                 try:
                     for row in todo[:150]:
                         if read_ad(row):
                             ads_busy["done"] += 1
+                        else:
+                            failed.append(row["uid"])
+                            ads_busy["failed"] = len(failed)
                         if not fetcher:
                             time.sleep(1.5)               # be gentle with the job sites
                     # now the ads are known: the AI checks each against your skills and experience and hides
@@ -236,7 +298,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                 except Exception as exc:
                     log.warning("Reading ads failed: %s", exc)
                 finally:
-                    ads_busy.update(running=False, checking=False)
+                    mark_unreadable(failed)
+                    ads_busy.update(running=False, checking=False, finished=True)
             threading.Thread(target=work, daemon=True).start()
         return RedirectResponse("/?reading=1", status_code=303)
 
@@ -269,6 +332,11 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         except (OSError, IndexError):
             ctx["upload_for"] = ""
         counts = store.stats()
+        try:
+            from .formfill_ai import pending as _pending
+            ctx.setdefault("questions_open", len(_pending()))
+        except Exception:
+            ctx.setdefault("questions_open", 0)
         ctx.update(token=token, counts=counts, version=_version_label(), last_run=_last_run(), ai_warning=_ai_warning(), open_count=sum(counts.get(s, 0) for s in OPEN),
                    applied_count=sum(counts.get(s, 0) for s in APPLIED))
         return pages.TemplateResponse(request, name, ctx)
@@ -312,7 +380,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             rows = [r for r in rows if r["country"] == country]
         rows.sort(key=lambda r: str(r.get("posted_at") or ""), reverse=True)     # newest first ...
         rows.sort(key=lambda r: -(r.get("score") or 0))                          # ... within each score
-        no_ad = sum(1 for r in rows if needs_ad(r))
+        skip = unreadable()
+        no_ad = sum(1 for r in rows if needs_ad(r, skip))
         return view(request, "jobs.html", rows=rows[:300], no_ad=no_ad, ads_busy=ads_busy, status=status, country=country, countries=countries,
                     min_score=min_score, q=q, statuses=STATUSES, age=age, age_choices=AGE_LABELS, lang=lang)
 
@@ -323,6 +392,25 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         for r in rows:
             r["days"] = age_days(str(r.get("applied_at") or "")) if r.get("applied_at") else None
         return view(request, "tracker.html", rows=rows, statuses=STATUSES)
+
+    @app.get("/questions", response_class=HTMLResponse)
+    def questions_page(request: Request, saved: str = ""):
+        """Form questions Job Hunter could not answer from your profile: answer once, used on every form."""
+        from .formfill_ai import load
+        entries = sorted(({**v, "key": k} for k, v in load().items()),
+                         key=lambda e: (bool(e.get("answer")), e.get("asked", "")), reverse=False)
+        return view(request, "questions.html", page="questions", entries=entries, saved=saved)
+
+    @app.post("/questions")
+    def questions_save(request: Request, key: str = Form(...), answer: str = Form(""),
+                       token_: str = Form("", alias="token")):
+        check(token_)
+        from .formfill_ai import load, save_answer
+        entry = load().get(key)
+        if not entry:
+            raise HTTPException(status_code=404, detail="Question not found")
+        save_answer(entry["question"], answer[:3000])
+        return RedirectResponse("/questions?saved=1", status_code=303)
 
     @app.get("/humanizer", response_class=HTMLResponse)
     def humanizer_page(request: Request):
@@ -388,6 +476,27 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             raise HTTPException(status_code=409, detail=f"Close the file in Word first ({exc}).") from None
         (opener or open_folder)(folder)
         return RedirectResponse(f"/job/{job['uid']}?files=1", status_code=303)
+
+    @app.post("/job/{uid}/ad")
+    def paste_ad(uid: str, text: str = Form(""), token_: str = Form("", alias="token")):
+        """You pasted the ad text yourself (for ads whose page Job Hunter may not read): score and check it."""
+        check(token_)
+        job = store.get(uid)
+        text = re.sub(r"[ \t]+", " ", (text or "")).strip()[:20000]
+        if not job or len(text) < 100:
+            raise HTTPException(status_code=400, detail="Paste the whole ad text (at least a few sentences).")
+        from .pipeline import rescore_open_jobs
+        store.update(uid, description=text)
+        rescore_open_jobs(store, settings.search)
+        if getattr(settings, "env", None) and settings.env("ANTHROPIC_API_KEY") and not fetcher:
+            def ai():
+                try:
+                    from .aicheck import apply_to_open_jobs
+                    apply_to_open_jobs(store, settings, limit=5)
+                except Exception as exc:
+                    log.warning("AI check of the pasted ad failed: %s", exc)
+            threading.Thread(target=ai, daemon=True).start()
+        return RedirectResponse(f"/job/{uid}", status_code=303)
 
     @app.post("/job/{uid}/status")
     def set_status(uid: str, status: str = Form(...), token_: str = Form("", alias="token"), back: str = Form("/")):
@@ -459,6 +568,17 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         if still_open(job) is False:
             store.update(job["uid"], status="skipped", excluded_reason="job closed (ad says it no longer accepts applications)")
             return RedirectResponse(f"/job/{job['uid']}?closed=1", status_code=303)
+        if not fetcher:                                 # job board ad: open the company's own form instead
+            from .pipeline import employer_link, needs_employer_link
+            if needs_employer_link(job):
+                try:
+                    from .collectors.base import make_session
+                    link = employer_link(make_session(), job)
+                except Exception:
+                    link = ""
+                if link:
+                    store.update(job["uid"], apply_url=link)
+                    job = store.get(job["uid"])
         cv = local_file(job.get("cv_path") or "")
         if not cv:                                      # no CV yet: write it now (takes about a minute)
             try:
@@ -482,7 +602,9 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
     @app.get("/file/{uid}/{kind}")
     def file(uid: str, kind: str):
         job = store.get(uid)
-        path = local_file((job or {}).get({"cv": "cv_path", "letter": "letter_path"}.get(kind, ""), "") or "")
+        path = local_file((job or {}).get({"cv": "cv_path", "letter": "letter_path"}.get(kind.replace("_en", ""), ""), "") or "")
+        if path and kind.endswith("_en"):              # the English copy next to a German Lebenslauf/Anschreiben
+            path = english_copy(path)
         if not path:
             raise HTTPException(status_code=404, detail="File not found")
         return FileResponse(path, filename=path.name)
