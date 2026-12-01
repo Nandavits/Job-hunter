@@ -114,3 +114,17 @@
 - heyjobs.co – German job board with many data analyst/engineer listings incl. junior; job alerts.
 - jobportal.community.tum.de – TUM job portal with Munich working-student data roles; public pages.
 - softgarden career sites (*.career.softgarden.de) – used by Wikimedia Deutschland, Digital Charging Solutions and many Mittelstand employers; would need a new reader.
+
+## 2026-12-01 (third run)
+
+**Searched:** Ashby data-analyst roles in Berlin and data/analytics-engineer roles in Munich (again none on Ashby); EU-Greenhouse analytics-engineer roles in Munich; Personio working-student data roles in Berlin and junior data roles in Hamburg/Munich/Stuttgart; Teamtailor data engineers and working students; Lever data engineers in Hamburg; Recruitee data analysts in Cologne/Düsseldorf/Hamburg; Workday and SmartRecruiters data analysts in Germany; data engineers in Leipzig/Dresden/Nuremberg; Berlin product-analyst roles; "Traineeprogramm Data Analytics 2027" and graduate programmes; Reddit/expat posts and German "Jobbörse Data Science" recommendations.
+
+**Added to boards.json (8):** Staffbase, Artefact Germany (board karriereseite) (Greenhouse); Resourcify (Teamtailor); Trusted Shops (Recruitee trustedshops); Scope Group (SuccessFactors careers.scopegroup.com); eorbit, EDURINO, ruhrdot (Personio). Each seen with a data job or graduate data programme in Germany in search results (board feeds cannot be reached from the scout's sandbox, so Job Hunter's own test decides). Trusted Shops had been skipped before as an "own careers site"; it runs on Recruitee.
+
+**Looked at, not added:** Funnel (Hamburg Data Engineer, Teamtailor on own domain jobs.funnel.io, slug not confirmed), Ramp106 (Hamburg Data/Analytics Engineer and working-student data roles, ATS not found), sinnkontor/Tegtmeier (Hamburg working-student data science, ATS not found), Charles (EU Greenhouse, data roles still not confirmed), exaktera (Personio, role unclear), orderYOYO (Teamtailor, data roles remote/UK-DK), NDI/Verwaltungssprung and Eberlein Kunz (join.com only), Getolo (Workable, not supported), Oliver Wyman Berlin data analytics (own site).
+
+**Suggested:**
+- efinancialcareers.de – finance/consulting data jobs and graduate programmes (e.g. "Graduate Program Data & Analytics", Oliver Wyman Data & Analytics Berlin); job alerts.
+- KWS "Growing with data" graduate programme (kws.com) – data trainee programme, own career site.
+- workable.com (apply.workable.com/<company>) – used by Getolo and other Berlin start-ups; would need a new reader (public JSON widget API exists).
+- join.com – many Berlin start-up data roles (NDI, Verwaltungssprung, Eberlein Kunz); would need a new reader.

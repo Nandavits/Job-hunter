@@ -533,6 +533,62 @@
       "slug": "go1blinkist",
       "found": "2026-12-01",
       "why": "Berlin learning app (Go1), Data Analyst Marketing & CRM, Data & Analytics roles"
+    },
+    {
+      "name": "Staffbase",
+      "ats": "greenhouse",
+      "slug": "staffbase",
+      "found": "2026-12-01",
+      "why": "Chemnitz/Berlin scale-up, Senior Data Engineer and Staff Engineer Data & Analytics roles"
+    },
+    {
+      "name": "Resourcify",
+      "ats": "teamtailor",
+      "slug": "resourcify",
+      "found": "2026-12-01",
+      "why": "Hamburg circular-economy start-up, Senior Data Engineer opening"
+    },
+    {
+      "name": "Trusted Shops",
+      "ats": "recruitee",
+      "slug": "trustedshops",
+      "found": "2026-12-01",
+      "why": "Cologne e-commerce trust company, Business Data Analyst; Data & Analytics job category"
+    },
+    {
+      "name": "Artefact Germany",
+      "ats": "greenhouse",
+      "slug": "karriereseite",
+      "found": "2026-12-01",
+      "why": "Data & AI consultancy, German board (Berlin/Munich/Düsseldorf data consulting roles)"
+    },
+    {
+      "name": "Scope Group",
+      "ats": "successfactors",
+      "host": "careers.scopegroup.com",
+      "found": "2026-12-01",
+      "why": "Berlin/Frankfurt rating agency, Graduate Trainee Technology, Data & AI Transformation (SAP career site)"
+    },
+    {
+      "name": "eorbit",
+      "ats": "personio",
+      "slug": "eorbit-gmbh",
+      "found": "2026-12-01",
+      "why": "Leipzig, Data Engineer / Senior Data Engineer roles"
+    },
+    {
+      "name": "EDURINO",
+      "ats": "personio",
+      "slug": "edurino",
+      "found": "2026-12-01",
+      "why": "Munich edtech, Data Engineer (GCP, PySpark)"
+    },
+    {
+      "name": "ruhrdot",
+      "ats": "personio",
+      "slug": "ruhrdot-gmbh",
+      "found": "2026-12-01",
+      "why": "Essen data consultancy, Data Platform Engineer / Databricks Data Engineer roles"
     }
   ]
 }
