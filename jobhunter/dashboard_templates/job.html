@@ -21,6 +21,14 @@
 {% if j.cv_path %}<div class="row" style="margin-top:12px">{% set de = (j.cv_path or "").replace("\\", "/").split("/")[-1].startswith("Lebenslauf") %}<span>Documents: <a href="/file/{{ j.uid }}/cv">{{ "Lebenslauf (German)" if de else "CV" }}</a> · <a href="/file/{{ j.uid }}/letter">{{ "Anschreiben (German)" if de else "Cover letter" }}</a>{% if de %} · <a href="/file/{{ j.uid }}/cv_en">English CV</a> · <a href="/file/{{ j.uid }}/letter_en">English letter</a>{% endif %}</span>
 <form method="post" action="/job/{{ j.uid }}/files"><input type="hidden" name="token" value="{{ token }}"><button class="ghost">Put CV + letter in the _UPLOAD folder</button></form></div>{% endif %}
 {% if j.notes %}<p class="muted" style="white-space:pre-line">{{ j.notes }}</p>{% endif %}</div>
+{% if post %}<div class="card"><h2>From a LinkedIn hiring post</h2>
+<p><b style="color:{{ '#1a7f37' if post.verdict == 'looks genuine' else '#9a6700' }}">{{ post.verdict|capitalize }}</b>
+{% for r in post.reasons %}<br>· {{ r }}{% endfor %}</p>
+<p>Posted by <b>{{ post.poster or 'someone' }}</b>{% if post.poster_headline %} ({{ post.poster_headline }}){% endif %}.
+{% if post.poster_url %}<a href="{{ post.poster_url }}" target="_blank" rel="noopener">Open their profile</a> (follow or message them there yourself) ·{% endif %}
+{% if post.post_url %}<a href="{{ post.post_url }}" target="_blank" rel="noopener">Open the post</a>{% endif %}
+{% if post.apply_url %} · <a href="{{ post.apply_url }}" target="_blank" rel="noopener">Apply link in the post</a>{% endif %}</p>
+<p class="muted">Job Hunter never follows, likes or messages anyone for you.</p></div>{% endif %}
 {% if kit.answers %}<div class="card"><h2>Filling the form by hand</h2>
 <p class="muted">Click Copy, then paste into the form.</p><table>
 {% for label, value in kit.answers %}<tr><td class="muted" style="width:200px">{{ label }}</td><td id="a{{ loop.index }}">{{ value }}</td>

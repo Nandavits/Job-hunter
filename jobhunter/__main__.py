@@ -606,8 +606,16 @@ def cmd_social(args, settings=None) -> None:
         print("The social reader is off. To switch it on, add to config.yaml:\n  social:\n    enabled: true\n"
               "LinkedIn and Instagram may restrict or ban accounts that are read automatically.")
         return
-    from .social import run
-    report = run(cfg, login=args.login)
+    from .social import DEFAULT_PAGES, run
+    titles = list(settings.search.get("title_keywords") or [])
+    region = str(settings.search.get("region") or "germany").lower()
+    if not cfg.get("pages"):
+        # LinkedIn posts for "hiring <your job titles>" first: real people posting real openings
+        country = "india" if region == "india" else "germany"
+        hiring = [f"https://www.linkedin.com/search/results/content/?keywords=hiring%20{t.replace(' ', '%20')}"
+                  f"%20{country}&sortBy=%22date_posted%22" for t in titles[:2]]
+        cfg = {**cfg, "pages": hiring + [p for p in DEFAULT_PAGES if p not in hiring]}
+    report = run({**cfg, "_titles": titles, "_region": region}, login=args.login)
     if report.get("stopped"):
         from .alerts import problem
         problem("social-stopped", "The social reader stopped at a login or security check",
@@ -615,7 +623,8 @@ def cmd_social(args, settings=None) -> None:
                 "or answer the check yourself; your password manager (Bitwarden / 1Password) can fill it in.")
     if not args.login:
         print(f"Read {report['pages']} pages: {report['links']} job links, {report['companies_added']} careers "
-              f"pages added, {report['new_sites']} new job sites." + (f" Stopped: {report['stopped']}"
+              f"pages added, {report['new_sites']} new job sites, {report.get('post_jobs', 0)} jobs from hiring "
+              f"posts ({report.get('fake_posts', 0)} fake posts skipped)." + (f" Stopped: {report['stopped']}"
                                                                    if report['stopped'] else ""))
 
 

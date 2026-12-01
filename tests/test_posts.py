@@ -1,0 +1,92 @@
+import pytest
+
+from jobhunter import posts
+from jobhunter.filters import evaluate
+
+RECRUITER = {
+    "urn": "urn:li:activity:7400000000000000001", "author": "Anna Schmidt",
+    "headline": "Senior Talent Acquisition Partner at Zalando | Tech Hiring",
+    "author_url": "https://www.linkedin.com/in/anna-schmidt-123?miniProfileUrn=x",
+    "text": "We're hiring! 🚀 Our Payments team in Berlin is looking for a Senior Data Analyst (m/w/d) and a "
+            "Data Engineer. SQL, Python, dbt. Apply here: https://jobs.zalando.com/de/jobs/12345 …see more",
+    "links": ["https://www.linkedin.com/in/anna-schmidt-123", "https://jobs.zalando.com/de/jobs/12345"],
+}
+COMPANY_PAGE = {
+    "urn": "urn:li:activity:7400000000000000002", "author": "Acme Analytics GmbH", "headline": "Software · 200 followers",
+    "author_url": "https://www.linkedin.com/company/acme-analytics/",
+    "text": "#hiring Werkstudent Data Analytics (m/w/d) in München. Bewirb dich jetzt!",
+    "links": ["https://acme-analytics.jobs.personio.de/job/998"],
+}
+FEE = {
+    "urn": "urn:li:activity:7400000000000000003", "author": "Job Updates", "headline": "Helping you get hired",
+    "author_url": "https://www.linkedin.com/in/jobupdates", "links": [],
+    "text": "Urgent hiring Data Analyst, work from home, no interview! Pay a small registration fee of 50 EUR. "
+            "Contact on WhatsApp +49 151 000000",
+}
+BAIT = {
+    "urn": "urn:li:activity:7400000000000000004", "author": "Career Guru", "headline": "Career coach",
+    "author_url": "https://www.linkedin.com/in/guru", "links": [],
+    "text": "Hiring Data Analyst in Germany! Comment 'interested' and drop your CV in the comments. Mail hr.jobs@gmail.com",
+}
+NOT_HIRING = {"urn": "urn:li:activity:7400000000000000005", "author": "X", "headline": "Data Analyst at Foo",
+              "author_url": "https://www.linkedin.com/in/x", "links": [],
+              "text": "5 SQL tricks every data analyst should know"}
+
+
+def test_recruiter_post_gives_genuine_jobs():
+    jobs = posts.parse(RECRUITER, ["data analyst", "data engineer"])
+    assert [j["title"] for j in jobs] == ["Senior Data Analyst (m/w/d)", "Data Engineer"]
+    j = jobs[0]
+    assert j["company"] == "Zalando" and j["location"] == "Berlin, Germany"
+    assert j["apply_url"] == "https://jobs.zalando.com/de/jobs/12345"
+    assert j["verdict"] == "looks genuine"
+    assert any("works at Zalando" in r for r in j["reasons"])
+    assert j["poster_url"] == "https://www.linkedin.com/in/anna-schmidt-123"
+    assert j["post_url"] == "https://www.linkedin.com/feed/update/urn:li:activity:7400000000000000001/"
+
+
+def test_company_page_post():
+    [j] = posts.parse(COMPANY_PAGE, ["data analyst"])
+    assert j["title"] == "Werkstudent Data Analytics (m/w/d)" and j["company"] == "Acme Analytics GmbH"
+    assert j["location"].startswith("München") and j["verdict"] == "looks genuine"
+
+
+@pytest.mark.parametrize("post,verdict", [(FEE, "likely fake"), (BAIT, "check carefully")])
+def test_suspicious_posts(post, verdict):
+    [j] = posts.parse(post, ["data analyst"])
+    assert j["verdict"] == verdict, j["reasons"]
+
+
+def test_not_a_hiring_post():
+    assert posts.parse(NOT_HIRING, ["data analyst"]) == []
+
+
+def test_fake_posts_are_never_saved_and_others_become_normal_jobs(tmp_path, monkeypatch, settings):
+    monkeypatch.setattr(posts, "DATA_DIR", tmp_path)
+    counts = posts.save([RECRUITER, COMPANY_PAGE, FEE, BAIT, NOT_HIRING], ["data analyst", "data engineer"])
+    assert counts == {"posts": 5, "jobs": 4, "fake": 1, "new": 4}
+    jobs = posts.recent_jobs()
+    assert {j.title for j in jobs} == {"Senior Data Analyst (m/w/d)", "Data Engineer",
+                                       "Werkstudent Data Analytics (m/w/d)", "Data Analyst"}
+    job = next(j for j in jobs if j.company == "Zalando" and "Senior" in j.title)
+    assert job.source == "linkedin-post" and job.url == "https://jobs.zalando.com/de/jobs/12345"
+    assert posts.info(job.uid)["verdict"] == "looks genuine"
+    evaluate(job, settings.search)                     # goes through the normal filters like every job
+    assert job.score >= 0
+    # seen again later: still one job, not a duplicate
+    assert posts.save([RECRUITER], ["data analyst", "data engineer"])["new"] == 0
+
+
+def test_job_page_shows_post_and_poster(tmp_path, monkeypatch, settings):
+    from fastapi.testclient import TestClient
+    from jobhunter.dashboard import create_app
+    from jobhunter.storage import Store
+    monkeypatch.setattr(posts, "DATA_DIR", tmp_path)
+    posts.save([RECRUITER], ["data analyst"])
+    job = posts.recent_jobs()[0]
+    store = Store(f"sqlite:///{tmp_path / 'j.db'}")
+    store.save([job])
+    client = TestClient(create_app(store=store, settings=settings, fetcher=lambda u: ""))
+    html = client.get(f"/job/{job.uid}").text
+    assert "From a LinkedIn hiring post" in html and "Looks genuine" in html
+    assert "https://www.linkedin.com/in/anna-schmidt-123" in html and "never follows" in html

@@ -455,8 +455,12 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             fetched = read_ad(job)
             if fetched:
                 job = fetched
+        post = None
+        if job.get("source") == "linkedin-post":
+            from .posts import info as post_info
+            post = post_info(uid)
         return view(request, "job.html", j=enrich(job), statuses=STATUSES,
-                    earlier=store.applied_versions(job), kit=manual_kit(job, settings))
+                    earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post)
 
     @app.post("/job/{uid}/files")
     def files_to_upload_folder(uid: str, token_: str = Form("", alias="token")):

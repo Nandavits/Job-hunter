@@ -5,15 +5,17 @@ do not allow automated reading and may restrict or ban an account that does it. 
 read-only and slow:
   - it runs in your own Chrome profile (data/browser-profile), where YOU signed in once (`social-login`);
     Job Hunter never types a password,
-  - it only opens the search / hashtag pages listed in config.yaml, scrolls a few times with human-like pauses,
-    and reads the links in what is shown; it never likes, comments, posts, messages, connects or follows,
+  - it only opens the search / hashtag pages listed in config.yaml (default: LinkedIn posts for "hiring <your job
+    titles>"), scrolls a few times with human-like pauses, and reads what is shown; it never likes, comments,
+    posts, messages, connects or follows (the dashboard shows you the poster's profile to follow yourself),
   - it stops at once on a login wall or security check (captcha, "verify it's you"); you solve those yourself,
   - at most a few pages every few hours (Windows scheduled task from social-setup.bat).
 
 What it does with the links: links to careers pages on job systems Job Hunter reads (Greenhouse, Lever,
 Personio, Workday, SuccessFactors ...) are added to the company list and searched on the next run. Other job
 sites and careers pages go to data/social-finds.json and are shown on the dashboard's Charts page.
-No names or profiles of the people who posted are stored.
+Hiring posts themselves become jobs (posts.py: role, company, apply link and a fake-job check); for those
+the poster's name, headline and profile link are kept on your laptop so you can contact them.
 """
 from __future__ import annotations
 
@@ -121,6 +123,7 @@ def run(cfg: dict, login: bool = False) -> dict:
     from playwright.sync_api import sync_playwright
 
     from .autofill import _open_browser
+    from .posts import POSTS_JS
     pages = list(cfg.get("pages") or DEFAULT_PAGES)
     scrolls = max(1, min(int(cfg.get("scrolls", 4)), 8))
     report = {"pages": 0, "links": 0, "companies_added": 0, "new_sites": 0, "stopped": ""}
@@ -142,23 +145,36 @@ def run(cfg: dict, login: bool = False) -> dict:
                     break
                 links: list[str] = []
                 text = ""
+                posts: dict[str, dict] = {}
                 for _ in range(scrolls):
                     page.mouse.wheel(0, random.randint(900, 1600))
                     _pause(3, 8)
                     links = page.eval_on_selector_all("a[href]", "els => els.map(e => e.href)")
                     text = page.inner_text("body")
+                    if "linkedin.com" in url:
+                        try:
+                            for post in page.evaluate(POSTS_JS):
+                                posts[post["urn"]] = post
+                        except Exception as exc:
+                            log.debug("Could not read posts: %s", exc)
                 found = job_links(links, text)
                 added, new = save_finds(found, url)
                 report["pages"] += 1
                 report["links"] += len(found)
                 report["companies_added"] += added
                 report["new_sites"] += new
+                if posts:
+                    from .posts import save as save_posts
+                    counts = save_posts(list(posts.values()), cfg.get("_titles") or [], cfg.get("_region") or "germany")
+                    report["post_jobs"] = report.get("post_jobs", 0) + counts["jobs"]
+                    report["fake_posts"] = report.get("fake_posts", 0) + counts["fake"]
                 _pause(20, 60)                                   # long gap between pages, like a person
         finally:
             try:
                 browser.close()
             except Exception:
                 pass
-    log.info("Social reader: %d pages, %d job links, %d careers pages added, %d new job sites", report["pages"],
-             report["links"], report["companies_added"], report["new_sites"])
+    log.info("Social reader: %d pages, %d job links, %d careers pages added, %d new job sites, %d jobs from "
+             "hiring posts (%d fake posts skipped)", report["pages"], report["links"], report["companies_added"],
+             report["new_sites"], report.get("post_jobs", 0), report.get("fake_posts", 0))
     return report

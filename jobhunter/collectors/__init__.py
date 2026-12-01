@@ -177,6 +177,15 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
         except Exception as exc:
             log.warning("Email alerts failed: %s", exc)
 
+    if ((getattr(settings, "config", None) or {}).get("social") or {}).get("enabled"):
+        try:                                     # jobs from LinkedIn hiring posts (read by the social reader)
+            from ..posts import recent_jobs
+            found = recent_jobs()
+            log.info("%-20s %3d jobs", "LinkedIn posts", len(found))
+            jobs.extend(found)
+        except Exception as exc:
+            log.warning("Jobs from LinkedIn posts failed: %s", exc)
+
     if sources.get("discover_companies", True):
         discovery.learn(jobs, configured)          # companies linked from these ads: checked from now on
         # companies with matching ads whose careers page no ad links to: look it up by name
