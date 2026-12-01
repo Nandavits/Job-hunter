@@ -85,3 +85,17 @@
 - hnhiring.com – Hacker News "Who is hiring" filtered to Berlin, English tech/data jobs; monthly, public pages.
 - jobrise.io – aggregator that reads Personio and other ATS boards in Germany, incl. working-student data roles.
 - jobs.picnic.app – Picnic "Future Leaders Graduate Program – Analytics" (Hamburg/Düsseldorf), own careers site.
+
+## 2026-12-01
+
+**Searched:** Ashby boards in Berlin/Munich (again no data roles found); SmartRecruiters, Lever, Teamtailor and Recruitee data-analyst boards in Germany; EU-Greenhouse product/data analyst roles in Berlin and data engineers in Hamburg; Personio BI analyst roles in Cologne/Düsseldorf/Leipzig and working-student data roles in Munich; Berlin/Munich/Düsseldorf scale-ups by name (Sennder, trivago, idealo, Flix, Omio, Mytheresa, Grover, Flaconi, Taxfix, mobile.de/Kleinanzeigen, Statista); climate-tech data roles; "Traineeprogramm Data Analytics 2027"; Reddit/expat posts on job sites for data jobs in Germany; "Jobbörse Data Science Tipps".
+
+**Added to boards.json (9):** Omio (SmartRecruiters Omio1); Grover, Agile Robots (Greenhouse); Flaconi (Lever EU), JustWatch (Lever); METRO Markets, Peter Park, Building Radar (Personio); Intermate Group (Recruitee). Each checked by opening a live job page in Germany (board APIs cannot be reached from the scout's sandbox, so Job Hunter's own test decides).
+
+**Looked at, not added:** Flix (own site flix.careers, Greenhouse-style job IDs but board slug not visible), trivago (careers.trivago.com, Greenhouse-style IDs, slug not visible), idealo (jobs.idealo.com is a Recruitee site on its own domain, subdomain not found), Mytheresa (careers.mytheresa.com, looks like SuccessFactors but /services/rss/job/ not confirmed), Sennder and Taxfix (jobs only seen on VC/aggregator pages), Statista (Analytics Engineer closed, ATS still not found), Project A (Greenhouse page could not be opened again), PRICENOW (join.com only), exmox, Pergolux, pub-tech (only seen on Arbeitnow, which Job Hunter already reads), Crewmeister and Cobrainer (no data role confirmed).
+
+**Suggested:**
+- Flix, trivago, idealo, Mytheresa – strong data employers on own careers sites; worth a one-off check with `python -m jobhunter discover <careers-url>` on the laptop to find their board slugs.
+- climatetechlist.com / greenish.careers – climate-tech job boards with data analyst and working-student roles in Germany; alerts/newsletter.
+- tub.stellenticket.de / stellenticket.htw-berlin.de – Berlin university job boards (TU, HTW) with working-student data roles; public pages.
+- talent.uvcpartners.com / jobs.accel.com – more VC portfolio boards (Getro-type) with Munich/Berlin data roles (Flix, sennder).

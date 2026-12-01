@@ -420,6 +420,70 @@
       "slug": "personio",
       "found": "2026-11-30",
       "why": "Munich/Berlin HR software, Associate Analyst Revenue & AI and other analytics openings (own Personio board)"
+    },
+    {
+      "name": "Omio",
+      "ats": "smartrecruiters",
+      "slug": "Omio1",
+      "found": "2026-12-01",
+      "why": "Berlin travel-tech, Data Analyst, Analytics Engineer and Junior Market Research Analyst roles"
+    },
+    {
+      "name": "Grover",
+      "ats": "greenhouse",
+      "slug": "grover",
+      "found": "2026-12-01",
+      "why": "Berlin tech-rental scale-up, Sr. Product Analyst and data roles"
+    },
+    {
+      "name": "Flaconi",
+      "ats": "lever",
+      "slug": "flaconi",
+      "region": "eu",
+      "found": "2026-12-01",
+      "why": "Berlin beauty e-commerce, Product Analyst, Junior Data Scientist, Data Engineer (EU Lever board)"
+    },
+    {
+      "name": "METRO Markets",
+      "ats": "personio",
+      "slug": "metro-markets-gmbh",
+      "found": "2026-12-01",
+      "why": "Düsseldorf marketplace, Business Intelligence Analyst"
+    },
+    {
+      "name": "Peter Park",
+      "ats": "personio",
+      "slug": "peter-park",
+      "found": "2026-12-01",
+      "why": "Munich parking-tech, Senior Data Engineer / Scientist"
+    },
+    {
+      "name": "Building Radar",
+      "ats": "personio",
+      "slug": "building-radar",
+      "found": "2026-12-01",
+      "why": "Munich, Working Student Data Engineering"
+    },
+    {
+      "name": "Intermate Group",
+      "ats": "recruitee",
+      "slug": "intermategroupgmbh",
+      "found": "2026-12-01",
+      "why": "Berlin/Hamburg/Cologne marketing agency, Data Engineer/Analyst"
+    },
+    {
+      "name": "JustWatch",
+      "ats": "lever",
+      "slug": "justwatch",
+      "found": "2026-12-01",
+      "why": "Berlin streaming guide, Campaign/Growth Analyst roles"
+    },
+    {
+      "name": "Agile Robots",
+      "ats": "greenhouse",
+      "slug": "agilerobotsse",
+      "found": "2026-12-01",
+      "why": "Munich robotics, Robotics Data Engineer (EU Greenhouse board)"
     }
   ]
 }
