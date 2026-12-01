@@ -1,0 +1,72 @@
+# YOUR CV DATA. Replace every value with your own. Keep the spaces at the start of each line exactly like this.
+# Never write anything that is not true: Job Hunter only uses what is here.
+
+student: true                     # CV starts with education and projects
+
+personal:
+  first_name: Ravi
+  last_name: Kumar
+  email: ravi.kumar@example.com
+  phone: "+91 98765 43210"
+  city: Hyderabad
+  country: India
+  linkedin: https://www.linkedin.com/in/your-name
+  github: https://github.com/your-name
+
+default_title: AI/ML Intern
+target_titles: [Machine Learning Intern, AI Intern, Data Science Intern]
+
+default_summary: >-
+  Third-year B.Tech student in Artificial Intelligence and Machine Learning with hands-on projects in
+  Python, scikit-learn and PyTorch. Built and evaluated classification and computer-vision models on real
+  datasets, and comfortable with SQL, Git and Jupyter. Looking for an AI/ML or data science internship.
+
+education:
+  - degree: B.Tech. Artificial Intelligence and Machine Learning
+    school: Example Institute of Technology, Hyderabad
+    dates: Aug 2023 – May 2027 (expected)
+    grade: CGPA 8.4/10
+    details: "Relevant coursework: Machine Learning, Deep Learning, Data Structures, DBMS, Probability and Statistics"
+  - degree: Intermediate (Class 12), MPC
+    school: Example Junior College, Hyderabad
+    dates: 2021 – 2023
+    grade: "92%"
+  - degree: Secondary School Certificate (Class 10)
+    school: Example High School, Hyderabad
+    dates: 2021
+    grade: "CGPA 9.8/10"
+
+# Internships or part-time jobs you already did. Leave as [] if none.
+experience: []
+
+projects:
+  - name: Plant Disease Detection
+    stack: Python, PyTorch, OpenCV
+    bullet: Trained a CNN on 20,000 leaf images to detect 10 plant diseases, reaching 94% validation accuracy.
+  - name: Student Performance Prediction
+    stack: Python, scikit-learn, pandas
+    bullet: Cleaned and analysed a dataset of 5,000 students and compared 4 models to predict final grades.
+
+skills:
+  Programming: [Python, SQL, C]
+  Machine Learning: [scikit-learn, PyTorch, TensorFlow, Deep Learning, Computer Vision, NLP]
+  Data: [pandas, NumPy, Matplotlib, Jupyter]
+  Tools: [Git, GitHub, VS Code, Google Colab]
+
+achievements:
+  - Finalist, college hackathon 2025 (team of 4)
+
+certifications: []
+
+languages: [English (fluent), Telugu (native), Hindi (fluent)]
+
+# Answers for application forms (used when a form asks).
+answers:
+  stipend_expectation: "As per company norms"
+  salary_expectation_india: "As per company norms"
+  notice_period: "Available immediately for the internship period"
+  internship_duration: "2 to 6 months"
+  available_from: "Immediately"
+  willing_to_relocate: "Yes"
+  graduation_year: "2027"
+  how_did_you_hear: "Job alert"

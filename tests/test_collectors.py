@@ -262,7 +262,10 @@ def test_board_alert_email_finds_jobs_and_skips_navigation():
 
 def test_every_new_board_is_in_the_example_senders(config):
     from jobhunter.collectors.email_alerts import BOARD_SENDERS
-    senders = " ".join(config["sources"]["email_alerts"]["senders"])
+    import yaml
+    from pathlib import Path
+    india = yaml.safe_load((Path(__file__).parents[1] / "config" / "config.india.example.yaml").read_text(encoding="utf-8"))
+    senders = " ".join(config["sources"]["email_alerts"]["senders"] + india["sources"]["email_alerts"]["senders"])
     for key in BOARD_SENDERS:
         assert key in senders, key
 

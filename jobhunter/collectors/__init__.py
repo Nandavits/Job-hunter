@@ -94,13 +94,19 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     words = list((sources.get("arbeitsagentur") or {}).get("queries") or [])[:8] or ["data"]
     if (getattr(settings, "search", None) or {}).get("graduate_roles"):
         words += [w for w in ("graduate", "trainee") if w not in words]
+    from .. import region as regions
+    where = regions.region(getattr(settings, "config", {}) or {})
+    if where == "india":                         # India: internship searches, boards filtered to India
+        words = list(sources.get("queries") or regions.INDIA_QUERIES)
+        big = big + [dict(c) for c in regions.INDIA_BOARDS
+                     if (c["ats"], c["slug"].lower()) not in {(b["ats"], b["slug"].lower()) for b in big}]
     taken = {(c.get("ats"), str(c.get("slug") or "").lower()) for c in big}
     found_ones = [c for c in found_ones if (c.get("ats"), str(c.get("slug") or "").lower()) not in taken]
     discovered = {id(c) for c in found_ones}
     for company in configured + big + found_ones:
-        board = company
+        board = regions.board_for_region(company, where)
         if company.get("ats") in SEARCHED_BOARDS and not company.get("queries"):
-            board = {**company, "queries": words}
+            board = {**board, "queries": words}
         try:
             found = ats.fetch_company(session, board)
         except Exception as exc:  # one broken board must not stop the run

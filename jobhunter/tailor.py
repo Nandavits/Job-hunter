@@ -60,6 +60,22 @@ class Tailoring:
     gaps: list[str] = field(default_factory=list)
     engine: str = "fallback"
     skill_priority: list[str] = field(default_factory=list)   # your skills this ad asks for, listed first
+    language: str = "en"                                       # "de": German CV and letter (German ad)
+    texts: dict = field(default_factory=dict)                  # German versions: bullets, projects, skill groups
+
+
+def doc_language(job: dict, cfg: dict | None = None) -> str:
+    """German ad -> German documents, otherwise English. config.yaml: tailoring: document_language: auto|en|de"""
+    choice = str(((cfg or {}).get("tailoring") or {}).get("document_language", "auto")).lower()
+    if choice in ("en", "de"):
+        return choice
+    from .filters import german_title, written_in_german
+    text = job.get("description") or ""
+    if written_in_german(text):
+        return "de"
+    if len(re.findall(r"\w+", text)) < 60 and german_title(job.get("title") or ""):
+        return "de"                       # only a short summary, but a German job title (m/w/d, Mitarbeiter ...)
+    return "en"
 
 
 def skills_in_ad(profile: dict, job_text: str) -> list[str]:
@@ -133,14 +149,34 @@ def fallback(profile: dict, job: dict) -> Tailoring:
     matched = list(dict.fromkeys(m.replace("Apache ", "") for m in matched))[:5] or ["SQL", "dbt", "Airflow"]
     gaps = gaps_for(job_text, profile)
 
-    exp0 = profile["experience"][0]
-    top = [exp0["bullets"][k]["text"] for k in order[0][:3]]
     company = job.get("company") or "your company"
     title = job.get("title") or "this"
     city = profile.get("personal", {}).get("city", "Berlin")
 
     def sentence(text: str) -> str:
         return text[0].lower() + text[1:] if text else text
+
+    if not profile.get("experience"):                 # a student: studies and projects instead of a job
+        edu = (profile.get("education") or [{}])[0]
+        projects = [p for p in profile.get("projects") or [] if p.get("bullet")][:2]
+        paragraphs = [
+            f"I am applying for the {title} at {company}. I am studying {edu.get('degree', '')} at "
+            f"{edu.get('school', '')}, and this internship fits what I am learning: {_join(matched)}.",
+            " ".join(f"In my project {p['name']} ({p.get('stack', '')}), I {sentence(p['bullet']).rstrip('.')}."
+                     for p in projects) or "In my course projects I work with these tools every week.",
+            "I learn new tools quickly, I test my work carefully, and I ask questions early." + (
+                f" {_join(gaps[:3])} would be new to me, and I would like to learn them during the internship."
+                if gaps else ""),
+            f"I am based in {city}. I would be glad to talk about the internship in an interview.",
+        ]
+        return Tailoring(
+            title=_pick_title(job.get("title", ""), profile.get("default_title", "")),
+            summary=profile.get("default_summary", "").strip(), bullet_order=order, skills_order=skills_order,
+            letter_paragraphs=paragraphs, fit_notes=[f"Matched skills: {', '.join(matched)}"], gaps=gaps,
+            skill_priority=skills_in_ad(profile, job_text))
+
+    exp0 = profile["experience"][0]
+    top = [exp0["bullets"][k]["text"] for k in order[0][:3]]
 
     paragraphs = [
         f"I am applying for the {title} position at {company}. My daily work is close to what "
@@ -211,6 +247,20 @@ TAILORING_TOOL = {
 }
 
 
+TAILORING_TOOL_DE = {**TAILORING_TOOL, "input_schema": {
+    **TAILORING_TOOL["input_schema"],
+    "properties": {**TAILORING_TOOL["input_schema"]["properties"], "translations": {
+        "type": "object", "description": "German texts for the CV",
+        "properties": {
+            "bullets": {"type": "object", "description": '"<exp index>.<bullet index>" -> German bullet',
+                        "additionalProperties": {"type": "string"}},
+            "projects": {"type": "object", "description": "project name -> German bullet",
+                         "additionalProperties": {"type": "string"}},
+            "skill_groups": {"type": "object", "description": "English category name -> German name",
+                             "additionalProperties": {"type": "string"}}}}},
+    "required": TAILORING_TOOL["input_schema"]["required"] + ["translations"]}}
+
+
 def _profile_for_prompt(profile: dict) -> dict:
     p = {k: v for k, v in profile.items() if k not in ("personal", "answers")}
     p["city"] = profile.get("personal", {}).get("city", "")
@@ -254,9 +304,71 @@ def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
     )
 
 
-def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-sonnet-5-5",
-           client=None) -> Tailoring:
+def fallback_de(profile: dict, job: dict) -> Tailoring:
+    """German template letter (no AI key): the CV bullets stay in English, the rest is German."""
     base = fallback(profile, job)
+    job_text = f"{job.get('title', '')} {job.get('description', '')}"
+    matched = [s.split(" (")[0].replace("Apache ", "") for cat in profile.get("skills", {}).values()
+               for s in cat if _skill_in(job_text.lower(), s)][:5] or ["SQL", "Python"]
+    exp0 = (profile.get("experience") or [{}])[0]
+    company = job.get("company") or "Ihr Unternehmen"
+    city = profile.get("personal", {}).get("city", "")
+    german = next((l for l in profile.get("languages", []) if re.search(r"german|deutsch", l, re.I)), "")
+    base.letter_paragraphs = [
+        f"mit großem Interesse habe ich Ihre Stellenanzeige als {job.get('title', '')} bei {company} gelesen. "
+        f"Meine tägliche Arbeit passt gut zu dieser Rolle: {_join(matched).replace(' and ', ' und ')}.",
+        f"Derzeit arbeite ich bei {exp0.get('company', '')} als {exp0.get('title', '')}. Dort baue und betreue ich "
+        "Datenmodelle, Pipelines und Dashboards und prüfe Zahlen gegen ihre Quellen, bevor sie bei den "
+        "Fachbereichen ankommen.",
+        "Ich arbeite gründlich, erkläre Ergebnisse verständlich und arbeite mich schnell in neue Werkzeuge ein.",
+        f"Ich lebe in {city}" + (f" und spreche {german.split('(')[0].strip()}" if german else "") +
+        ". Über die Einladung zu einem persönlichen Gespräch freue ich mich.",
+    ]
+    base.language = "de"
+    base.fit_notes = base.fit_notes + ["German letter from the template: no AI key, CV bullets stay in English."]
+    return base
+
+
+GERMAN_RULES = """
+LANGUAGE: The job ad is German, so write title, summary and cover_letter in professional German
+(the letter in first person, addressing the company formally; no greeting or sign-off lines; paragraph 1 must
+start with a lowercase word because it follows "Sehr geehrte Damen und Herren,"). Paragraph 4: the candidate's city
+and their real German level from the profile's languages (never claim more), and that they look forward to an
+interview. Also fill "translations" with German versions of EVERY experience bullet ("<exp index>.<bullet index>"),
+every project bullet (by project name) and every skills category name (by its English name). Translations keep
+every fact, number, company and tool name exactly; tool names stay in English (dbt, Airflow, SQL, Power BI ...).
+"""
+
+
+def _numbers(text: str) -> list[str]:
+    return sorted(re.findall(r"\d+(?:[.,]\d+)?", text or ""))
+
+
+def _german_texts(data: dict, profile: dict) -> dict:
+    """German bullet / project / skill-group texts from the model, kept only if every number survived."""
+    tr = data.get("translations") or {}
+    bullets = {}
+    for key, text in (tr.get("bullets") or {}).items():
+        try:
+            i, k = (int(x) for x in str(key).split("."))
+            original = profile["experience"][i]["bullets"][k]["text"]
+        except (ValueError, IndexError, KeyError):
+            continue
+        if isinstance(text, str) and text.strip() and _numbers(text) == _numbers(original):
+            bullets[f"{i}.{k}"] = tidy(text.strip())
+    projects = {}
+    for proj in profile.get("projects") or []:
+        text = (tr.get("projects") or {}).get(proj.get("name", ""))
+        if isinstance(text, str) and text.strip() and _numbers(text) == _numbers(proj.get("bullet", "")):
+            projects[proj["name"]] = tidy(text.strip())
+    groups = {c: str(t).strip()[:40] for c, t in (tr.get("skill_groups") or {}).items()
+              if c in profile.get("skills", {}) and str(t).strip()}
+    return {"bullets": bullets, "projects": projects, "skill_groups": groups}
+
+
+def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-sonnet-5-5",
+           client=None, language: str = "en") -> Tailoring:
+    base = fallback_de(profile, job) if language == "de" else fallback(profile, job)
     if not (api_key or client):
         return base
     try:
@@ -270,8 +382,10 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                      f"\n</candidate_profile>\n\n<job_ad>\n{ad}\n</job_ad>"}]
         result = None
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
-            msg = client.messages.create(model=model, max_tokens=2500, system=SYSTEM_PROMPT,
-                                         tools=[TAILORING_TOOL],
+            system = SYSTEM_PROMPT.replace("in English, no greeting", "no greeting") + \
+                (GERMAN_RULES if language == "de" else "")
+            msg = client.messages.create(model=model, max_tokens=6000 if language == "de" else 2500,
+                                         system=system, tools=[TAILORING_TOOL_DE if language == "de" else TAILORING_TOOL],
                                          tool_choice={"type": "auto"},   # forcing a tool is not supported by every model
                                          messages=messages)
             data = next((dict(b.input) for b in msg.content if getattr(b, "type", "") == "tool_use"), None)
@@ -285,6 +399,9 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                                            {"role": "user", "content": "Call the save_tailoring tool with the result now."}]
                     continue
             result = _validate(data, profile, base)
+            if language == "de":
+                result.language = "de"
+                result.texts = _german_texts(data, profile)
             found = problems(" ".join([result.summary, *result.letter_paragraphs]))
             if result.engine != "claude":
                 found = found + ["(the cover_letter field was missing: return all 4 paragraphs)"]

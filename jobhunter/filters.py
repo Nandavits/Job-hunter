@@ -265,6 +265,16 @@ def title_matches(job: Job, cfg: dict) -> str:
     keywords = list(cfg.get("title_keywords", []))
     for kw in list(keywords):
         keywords += GERMAN_TITLES.get(str(kw).lower(), [])
+    if cfg.get("internships_only"):                  # students: internships only, any tech / data / AI one
+        from .region import TECH_INTERNSHIP, is_internship
+        if not is_internship(job.title):
+            return "not an internship"
+        if not (TECH_INTERNSHIP.search(job.title) or any(_contains(title, kw) for kw in keywords)):
+            return "title not in target roles"
+        for kw in cfg.get("exclude_title_keywords", []):
+            if _contains(title, kw):
+                return f"title contains '{kw}'"
+        return ""
     graduate = is_graduate_programme(title, cfg)
     if not graduate and not any(_contains(title, kw) for kw in keywords):
         return "title not in target roles"
@@ -278,7 +288,13 @@ def title_matches(job: Job, cfg: dict) -> str:
 COUNTRY_PLACES = {
     "india": r"india|bharat|bangalore|bengaluru|hyderabad|pune|chennai|mumbai|delhi|new delhi|gurgaon|gurugram|"
              r"noida|kolkata|ahmedabad|kochi|cochin|coimbatore|trivandrum|thiruvananthapuram|jaipur|indore|"
-             r"chandigarh|visakhapatnam|vizag|vijayawada|warangal|nagpur|mysore|mysuru|bhubaneswar|lucknow",
+             r"chandigarh|visakhapatnam|vizag|vijayawada|warangal|nagpur|mysore|mysuru|bhubaneswar|lucknow|"
+             r"thrissur|trichur|kozhikode|calicut|kannur|kottayam|palakkad|kollam|alappuzha|ernakulam|malappuram|"
+             r"madurai|trichy|tiruchirappalli|tirupur|vellore|mangalore|mangaluru|hubli|belgaum|"
+             r"surat|vadodara|rajkot|nashik|aurangabad|thane|navi mumbai|faridabad|ghaziabad|kanpur|patna|ranchi|"
+             r"guwahati|bhopal|raipur|dehradun|ludhiana|amritsar|jalandhar|guntur|nellore|tirupati|"
+             r"kerala|tamil nadu|karnataka|maharashtra|telangana|andhra pradesh|gujarat|rajasthan|west bengal|"
+             r"uttar pradesh|madhya pradesh|odisha|haryana|punjab, india",
     "austria": r"austria|österreich|vienna|wien|salzburg|graz|linz|innsbruck",
     "switzerland": r"switzerland|schweiz|zurich|zürich|basel|bern|geneva|genf|lausanne",
     "netherlands": r"netherlands|nederland|holland|amsterdam|rotterdam|utrecht|eindhoven|den haag|the hague",
@@ -308,6 +324,9 @@ def location_matches(job: Job, cfg: dict) -> str:
     loc = (job.location or "").lower()
     if not loc:
         return ""
+    if str(cfg.get("region", "")).lower() == "india":
+        from .region import in_india
+        return "" if in_india(job.location, job.remote) else f"location '{job.location}' (not in India)"
     if _also_country(loc, cfg):
         return ""
     if cfg.get("anywhere_in_germany"):

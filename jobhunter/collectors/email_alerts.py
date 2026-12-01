@@ -32,6 +32,13 @@ CLEAN_URLS = {
 }
 
 
+def indeed_url(link: str, job_id: str) -> str:
+    """The job on the Indeed site of the alert (in.indeed.com for India, de.indeed.com for Germany)."""
+    m = re.search(r"https?://((?:[a-z]{2}\.)?indeed\.(?:com|co\.in|de|co\.uk))", link or "", re.I)
+    host = m.group(1).lower() if m and m.group(1).lower() not in ("indeed.com", "www.indeed.com") else "de.indeed.com"
+    return f"https://{host}/viewjob?jk={job_id}"
+
+
 def _lines(tag) -> list[str]:
     """Text lines of a block; separators ("|") and bare numbers (a salary split over lines) are not lines."""
     text = tag.get_text("\n", strip=True)
@@ -59,6 +66,8 @@ def parse_alert_html(html: str) -> list[Job]:
             key = f"{site}:{job_id}"
             if key not in jobs:
                 url = CLEAN_URLS.get(site, "").format(id=job_id) or href.split("?")[0]
+                if site == "indeed":
+                    url = indeed_url(href, job_id)
                 jobs[key] = Job(source="email", external_id=key, company=company[:120],
                                 title=title[:200], url=url, location=location[:120],
                                 extra={"site": site, "needs_review": True})
@@ -104,7 +113,10 @@ KNOWN_SENDERS = ["jobalerts-noreply@linkedin.com", "jobs-listings@linkedin.com",
                  "mail.xing.com", "glassdoor.com", "jobvector", "yourfirm", "jobware", "goodjobs", "kimeta",
                  "empfehlungsbund", "interamt", "karriere-familienunternehmen", "entrepreneursclub", "joblift",
                  "arbeitnow", "germantechjobs", "berlinstartupjobs", "get-in-it", "welcometothejungle", "otta",
-                 "absolventa"]
+                 "absolventa",
+                 # India
+                 "naukri", "internshala", "foundit", "monsterindia", "unstop", "wellfound", "angellist",
+                 "instahyre", "cutshort", "hirist", "apna.co", "shine.com", "timesjobs", "glassdoor.co.in"]
 
 
 def all_senders(cfg: dict) -> list[str]:
@@ -120,6 +132,10 @@ BOARD_SENDERS = {
     "arbeitnow": "arbeitnow",
     "germantechjobs": "germantechjobs", "berlinstartupjobs": "berlinstartupjobs", "get-in-it": "get-in-it",
     "welcometothejungle": "welcometothejungle", "otta": "welcometothejungle", "absolventa": "absolventa",
+    # India
+    "naukri": "naukri", "internshala": "internshala", "foundit": "foundit", "monsterindia": "foundit",
+    "unstop": "unstop", "wellfound": "wellfound", "angellist": "wellfound", "instahyre": "instahyre",
+    "cutshort": "cutshort", "hirist": "hirist", "apna.co": "apna", "shine.com": "shine", "timesjobs": "timesjobs",
 }
 NOT_A_JOB_LINK = re.compile(
     r"^(alle|weitere|mehr|more|all|show|see|view all|zur übersicht|übersicht|job[ -]?mail|job[ -]?alert|jobagent|"
@@ -131,7 +147,8 @@ NOT_A_JOB_LINK = re.compile(
     r"löschen|delete|verwalten|manage|bearbeiten|edit|abonnier|subscribe|newsletter)", re.I)
 QUICK_APPLY = re.compile(r"^(schnellbewerbung|quick apply|easy apply|top[- ]?job|neu|new)$", re.I)
 JOB_BUTTON = re.compile(r"^(zur (stelle|stellenanzeige|anzeige)|zum job|job ansehen|stelle ansehen|details|"
-                        r"anzeige (ansehen|öffnen)|mehr erfahren|jetzt bewerben|bewerben|view job|apply)\b", re.I)
+                        r"anzeige (ansehen|öffnen)|mehr erfahren|jetzt bewerben|bewerben|view job|apply|"
+                        r"view (&|and) apply|view internship|view details|apply now|know more|check it out)\b", re.I)
 SOCIAL_HOSTS = re.compile(r"facebook\.|instagram\.|twitter\.|x\.com|youtube\.|tiktok\.|linkedin\.com/company|"
                           r"xing\.com/pages|apps\.apple\.|play\.google\.", re.I)
 
@@ -297,7 +314,8 @@ def parse_alert_text(text: str) -> list[Job]:
             clean = CLEAN_URLS.get(site, "")
             job_key = _job_id(site, url, title, company)
             if clean and job_key.split(":", 1)[1].isalnum():
-                url = clean.format(id=job_key.split(":", 1)[1])
+                url = indeed_url(url, job_key.split(":", 1)[1]) if site == "indeed" else \
+                    clean.format(id=job_key.split(":", 1)[1])
             jobs.setdefault(job_key, Job(source="email", external_id=job_key, company=company[:120],
                                          title=title[:200], url=url, location=location[:120],
                                          extra={"site": site, "needs_review": True}))
@@ -319,6 +337,18 @@ def _body_html(msg) -> str:
             payload = part.get_payload(decode=True) or b""
             return payload.decode(part.get_content_charset() or "utf-8", errors="replace")
     return ""
+
+
+# Lines of an alert email that are not jobs (StepStone: "We found these new jobs that match your search",
+# with a match badge like "Good Fit" read as the company).
+NOT_A_JOB_TITLE = re.compile(r"^\s*(we found|we have found|new jobs (that|for)|jobs (that )?match|your job ?alert|"
+                             r"wir haben .* jobs|neue jobs|passende jobs|see all|alle jobs|view all|more jobs)", re.I)
+MATCH_BADGE = re.compile(r"^\s*(good|strong|great|perfect|top|best|excellent)\s+(fit|match)\s*$|"
+                         r"^\s*(pflichtpraktikum|praktikum)\s*:", re.I)
+
+
+def real_job(job: Job) -> bool:
+    return bool(job.title) and not NOT_A_JOB_TITLE.search(job.title) and not MATCH_BADGE.search(job.company or "")
 
 
 def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
@@ -346,7 +376,7 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
                     found = parse_glassdoor_html(html_body) or parse_alert_text(_body_text(msg)) or \
                         parse_alert_html(html_body)
                 sent = normalize_date(msg.get("Date", ""))
-                for job in found:
+                for job in [j for j in found if real_job(j)]:
                     job.extra["email_subject"] = subject
                     job.posted_at = job.posted_at or sent      # alert emails list jobs from the last day
                     jobs.setdefault(job.external_id, job)

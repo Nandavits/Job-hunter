@@ -1,0 +1,116 @@
+# Job Hunter - India edition: AI/ML, data and software INTERNSHIPS in India.
+# Copy to config/config.yaml (the install does this for you).
+
+search:
+  region: india            # jobs in India only (Indian cities, or remote from India)
+  internships_only: true   # only internships (intern, internship, trainee, summer intern ...)
+  from_profile: false      # use the titles and skills below
+
+  # Any tech internship counts (AI, ML, data, software, web, cloud ...). These add extra titles you want:
+  title_keywords:
+    - machine learning
+    - artificial intelligence
+    - data science
+    - data analyst
+    - deep learning
+    - computer vision
+    - nlp
+    - generative ai
+    - software
+    - python developer
+
+  exclude_title_keywords:
+    - unpaid
+    - sales
+    - marketing
+    - business development
+    - hr intern
+    - telecalling
+
+  max_years_experience: 1      # internships are for students: drop ads asking for 2+ years
+  max_job_age_days: 21         # only internships posted in the last 3 weeks
+  german_ads: include          # (not used in India)
+  other_languages: []
+
+  # Skills used for scoring (higher weight = more important to you). Change these to YOUR skills.
+  skills:
+    python: 3
+    machine learning: 3
+    deep learning: 2
+    pytorch: 2
+    tensorflow: 2
+    scikit-learn: 2
+    sql: 2
+    pandas: 2
+    numpy: 1
+    nlp: 1
+    computer vision: 1
+    git: 1
+
+  min_score: 40
+  ai_max_missing: 1            # also show internships where you miss one required skill
+  skip_jobs_without_ad_text: false
+  exclude_companies: []
+
+sources:
+  # Searched on every company job board (internship searches).
+  queries: [intern, internship, machine learning, data science, software engineer]
+
+  big_companies: true          # Bosch, SAP, Siemens, NVIDIA, Intel, Adobe, Salesforce ... filtered to India
+  discover_companies: true     # company job boards found in your alert emails are searched from then on
+  all_it_employers: false      # (German job agency: off)
+
+  englishjobs: {enabled: false}
+  arbeitnow: {enabled: false}
+  amazon: {enabled: false}
+  databerlin: {enabled: false}
+  arbeitsagentur: {enabled: false, queries: [Machine Learning Intern]}
+
+  # Your own list of companies (optional). Example: - {name: Acme, ats: greenhouse, slug: acme}
+  companies: []
+
+  # Job-alert emails in your Gmail: create alerts on these sites with the SAME Gmail address as in .env.
+  email_alerts:
+    enabled: true
+    imap_host: imap.gmail.com
+    folder: INBOX
+    days_back: 3
+    senders:
+      - naukri
+      - internshala
+      - foundit
+      - unstop
+      - wellfound
+      - instahyre
+      - cutshort
+      - hirist
+      - shine.com
+      - timesjobs
+      - apna.co
+      - monsterindia
+      - angellist
+      - jobalerts-noreply@linkedin.com
+      - jobs-listings@linkedin.com
+      - indeed
+      - glassdoor
+
+tailoring:
+  top_n: 5
+  make_pdf: true
+  humanize: true
+  document_language: en        # Indian internships: CV and cover letter in English
+
+digest:
+  email: true
+  attach_documents: false
+  telegram: false
+
+schedule:
+  every_minutes: 30
+
+application_replies:
+  enabled: true
+  days_back: 14
+
+social:
+  enabled: false

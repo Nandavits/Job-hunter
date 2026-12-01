@@ -80,8 +80,12 @@ def check_text(text: str, name: str = "profile.yaml") -> tuple[bool, list[str]]:
         if str(personal.get("first_name", "")).strip().lower() == "jane":
             problems.append("personal still has the example name (Jane Doe): replace it with your own details.")
         exp = data.get("experience")
-        if not isinstance(exp, list) or not exp:
-            problems.append("experience is missing or empty: add at least one job.")
+        student = bool(data.get("student")) and (data.get("education") or data.get("projects"))
+        if exp in (None, []) and student:
+            pass                                   # students: education and projects instead of a job
+        elif not isinstance(exp, list) or not exp:
+            problems.append("experience is missing or empty: add at least one job "
+                            "(students: add  student: true  and your education and projects).")
         else:
             for n, job in enumerate(exp, 1):
                 if not isinstance(job, dict):

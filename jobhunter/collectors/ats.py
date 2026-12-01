@@ -185,7 +185,7 @@ def fetch_smartrecruiters(session, company: dict) -> list[Job]:
     slug, jobs = company["slug"], []
     base = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
     for query in company.get("queries") or ["data"]:
-        resp = get(session, base, params={"q": query, "country": "de", "limit": 100})
+        resp = get(session, base, params={"q": query, "country": company.get("country_code", "de"), "limit": 100})
         if resp is None:
             log.warning("SmartRecruiters board not found: %s (%s)", company["name"], slug)
             return []
@@ -369,7 +369,7 @@ def fetch_teamtailor(session, company: dict) -> list[Job]:
 # Config: {name: BMW Group, ats: successfactors, host: jobs.bmwgroup.com}
 SF_TITLE = re.compile(r"^(.*?)\s*\(([^()]*)\)\s*$")
 RSS_ACCEPT = {"Accept": "application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"}
-SF_COUNTRY_NAMES = {"DE": "Germany", "AT": "Austria", "CH": "Switzerland"}
+SF_COUNTRY_NAMES = {"DE": "Germany", "AT": "Austria", "CH": "Switzerland", "IN": "India"}
 
 
 def parse_successfactors(xml: str | bytes, company: str, host: str, country: str = "DE") -> list[Job]:

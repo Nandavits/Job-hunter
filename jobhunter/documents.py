@@ -149,6 +149,42 @@ def _sharp_photo(photo: Path) -> Path:
         return photo
 
 
+HEADINGS = {
+    "en": {"summary": "PROFESSIONAL SUMMARY", "experience": "PROFESSIONAL EXPERIENCE", "skills": "TECHNICAL SKILLS",
+           "projects": "PROJECTS", "education": "EDUCATION", "languages": "LANGUAGES",
+           "certifications": "CERTIFICATIONS", "cv": "CV", "achievements": "ACHIEVEMENTS"},
+    "de": {"summary": "PROFIL", "experience": "BERUFSERFAHRUNG", "skills": "KENNTNISSE", "projects": "PROJEKTE",
+           "education": "AUSBILDUNG", "languages": "SPRACHEN", "certifications": "ZERTIFIKATE", "cv": "Lebenslauf",
+           "achievements": "ERFOLGE"},
+}
+GERMAN_MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+                 "November", "Dezember"]
+_DE_SHORT = {"jan": "Jan.", "feb": "Feb.", "mar": "März", "apr": "Apr.", "may": "Mai", "jun": "Juni", "jul": "Juli",
+             "aug": "Aug.", "sep": "Sept.", "sept": "Sept.", "oct": "Okt.", "nov": "Nov.", "dec": "Dez."}
+
+
+def german_dates(text: str) -> str:
+    """'Apr 2024 – Dec 2026 (expected)' -> 'Apr. 2024 – Dez. 2026 (voraussichtlich)'."""
+    out = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)[a-z]*\.?(?=\s*\d{4})",
+                 lambda m: _DE_SHORT[m.group(1).lower()], text or "")
+    out = re.sub(r"\b(present|current|today|now)\b", "heute", out, flags=re.I)
+    return re.sub(r"\(expected\)", "(voraussichtlich)", out, flags=re.I)
+
+
+GERMAN_LANGUAGE_WORDS = {"english": "Englisch", "german": "Deutsch", "hindi": "Hindi", "telugu": "Telugu",
+                         "tamil": "Tamil", "malayalam": "Malayalam", "kannada": "Kannada", "french": "Französisch",
+                         "spanish": "Spanisch", "fluent": "fließend", "native": "Muttersprache",
+                         "mother tongue": "Muttersprache", "professional": "verhandlungssicher",
+                         "basic": "Grundkenntnisse", "intermediate": "gute Kenntnisse", "learning": "in Ausbildung"}
+
+
+def german_language_line(entry: str) -> str:
+    out = entry
+    for en, de in GERMAN_LANGUAGE_WORDS.items():
+        out = re.sub(rf"\b{re.escape(en)}\b", de, out, flags=re.I)
+    return out
+
+
 def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> Path:
     w = _Writer(body_pt, (0.88, 0.67, 1.41, 1.41))
     me = profile["personal"]
@@ -178,45 +214,79 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         pic.add_run().add_picture(str(_sharp_photo(photo)), width=Cm(PHOTO_CM))
         w.target = w.doc
 
-    w.heading("PROFESSIONAL SUMMARY")
-    w.para([t.summary], align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+    lang = getattr(t, "language", "en") if getattr(t, "language", "en") in HEADINGS else "en"
+    h, de = HEADINGS[lang], lang == "de"
+    texts = getattr(t, "texts", None) or {}
+    when = german_dates if de else (lambda x: x)
 
-    w.heading("PROFESSIONAL EXPERIENCE")
-    for i, exp in enumerate(profile.get("experience", [])):
-        w.para([(exp["title"], {"bold": True}), f"  |  {exp['company']}, {exp['location']}"],
-               before=4, keep_next=True)
-        w.para([(exp["dates"], {"italic": True, "color": DATE_COLOR})], after=1, keep_next=True)
-        # at most MAX_BULLETS per job: the ones that fit this ad best (recruiters skim, 10 bullets get skipped)
-        for k in list(t.bullet_order.get(i, range(len(exp["bullets"]))))[:int(profile.get("max_bullets", MAX_BULLETS))]:
-            w.bullet(exp["bullets"][k]["text"])
+    def summary():
+        w.heading(h["summary"])
+        w.para([t.summary], align=WD_ALIGN_PARAGRAPH.JUSTIFY)
 
-    w.heading("TECHNICAL SKILLS")
-    skills = profile.get("skills", {})
-    for cat in t.skills_order or list(skills):
-        items = sorted(skills[cat], key=lambda x: x not in t.skill_priority)   # asked-for skills first
-        w.para([(f"{cat}: ", {"bold": True}), ", ".join(items)], after=0.5)
+    def experience():
+        if not profile.get("experience"):
+            return
+        w.heading(h["experience"])
+        for i, exp in enumerate(profile.get("experience", [])):
+            w.para([(exp["title"], {"bold": True}), f"  |  {exp['company']}, {exp['location']}"],
+                   before=4, keep_next=True)
+            w.para([(when(exp["dates"]), {"italic": True, "color": DATE_COLOR})], after=1, keep_next=True)
+            # at most MAX_BULLETS per job: the ones that fit this ad best (recruiters skim, 10 bullets get skipped)
+            for k in list(t.bullet_order.get(i, range(len(exp["bullets"]))))[:int(profile.get("max_bullets", MAX_BULLETS))]:
+                w.bullet((texts.get("bullets") or {}).get(f"{i}.{k}") or exp["bullets"][k]["text"])
 
-    if profile.get("projects"):
-        w.heading("PROJECTS")
+    def skills_section():
+        w.heading(h["skills"])
+        skills = profile.get("skills", {})
+        for cat in t.skills_order or list(skills):
+            items = sorted(skills[cat], key=lambda x: x not in t.skill_priority)   # asked-for skills first
+            label = (texts.get("skill_groups") or {}).get(cat, cat)
+            w.para([(f"{label}: ", {"bold": True}), ", ".join(items)], after=0.5)
+
+    def projects():
+        if not profile.get("projects"):
+            return
+        w.heading(h["projects"])
         for proj in profile["projects"]:
             w.para([(f"{proj['name']} | {proj['stack']}", {"bold": True})], before=1, keep_next=True)
-            w.bullet(proj["bullet"])
+            w.bullet((texts.get("projects") or {}).get(proj["name"]) or proj["bullet"])
+            for extra in proj.get("more") or []:          # students: a second line per project
+                w.bullet(extra)
 
-    w.heading("EDUCATION")
-    for edu in profile.get("education", []):
-        w.para([(edu["degree"], {"bold": True})])
-        w.para([f"{edu['school']}  ·  {edu['dates']}"], after=1)
+    def education():
+        w.heading(h["education"])
+        for edu in profile.get("education", []):
+            w.para([(edu["degree"], {"bold": True})])
+            line = f"{edu['school']}  ·  {when(edu['dates'])}"
+            if edu.get("grade"):                         # CGPA 8.6/10, 12th: 92%, ...
+                line += f"  ·  {edu['grade']}"
+            w.para([line], after=1)
+            if edu.get("details"):                       # relevant coursework
+                w.para([str(edu["details"])], after=1)
 
-    if profile.get("languages"):
-        w.heading("LANGUAGES")
-        w.para(["  ·  ".join(profile["languages"])])
-    if profile.get("certifications"):
-        w.heading("CERTIFICATIONS")
-        w.para(["  ·  ".join(profile["certifications"])])
+    def closing():
+        if profile.get("achievements"):
+            w.heading(h.get("achievements", "ACHIEVEMENTS"))
+            for item in profile["achievements"]:
+                w.bullet(str(item))
+        if profile.get("languages"):
+            w.heading(h["languages"])
+            w.para(["  ·  ".join(german_language_line(l) if de else l for l in profile["languages"])])
+        if profile.get("certifications"):
+            w.heading(h["certifications"])
+            w.para(["  ·  ".join(profile["certifications"])])
+
+    # students (no job yet, or `student: true`): education and projects first, like Indian internship CVs
+    if profile.get("student") or not profile.get("experience"):
+        for section in (summary, education, skills_section, projects, experience, closing):
+            section()
+    else:
+        for section in (summary, experience, skills_section, projects, education, closing):
+            section()
 
     path.parent.mkdir(parents=True, exist_ok=True)
     w.doc.core_properties.author = name
-    w.doc.core_properties.title = f"{name} – CV"
+    w.doc.core_properties.title = f"{name} – {h['cv']}"
     w.doc.save(path)
     return path
 
@@ -232,19 +302,24 @@ def build_letter(profile: dict, t: Tailoring, job: dict, path: Path) -> Path:
     p = w.para([(" | ".join(c for c in contact if c), {"size": 9.5})])
     w.rule_below(p, space_pt=4)
 
-    company = job.get("company") or "Hiring Team"
-    w.para([(f"{company} – Hiring Team", {"bold": True})], before=18)
+    de = getattr(t, "language", "en") == "de"
+    company = job.get("company") or ("Personalabteilung" if de else "Hiring Team")
+    w.para([(f"{company} – {'Personalabteilung' if de else 'Hiring Team'}", {"bold": True})], before=18)
     if job.get("location"):
         w.para([job["location"].split(",")[0]])
     today = date.today()
-    w.para([f"{me.get('city', 'Berlin')}, {today.day} {today.strftime('%B %Y')}"],
-           align=WD_ALIGN_PARAGRAPH.RIGHT, before=6, after=12)
-    w.para([(f"Application – {job.get('title', '')}", {"bold": True})], after=12)
-    w.para([f"Dear {company} Hiring Team,"], after=8)
-    for text in t.letter_paragraphs:
+    when = (f"{today.day}. {GERMAN_MONTHS[today.month - 1]} {today.year}" if de
+            else f"{today.day} {today.strftime('%B %Y')}")
+    w.para([f"{me.get('city', 'Berlin')}, {when}"], align=WD_ALIGN_PARAGRAPH.RIGHT, before=6, after=12)
+    subject = f"Bewerbung als {job.get('title', '')}" if de else f"Application – {job.get('title', '')}"
+    w.para([(subject, {"bold": True})], after=12)
+    w.para(["Sehr geehrte Damen und Herren," if de else f"Dear {company} Hiring Team,"], after=8)
+    for n, text in enumerate(t.letter_paragraphs):
+        if de and n == 0 and text[:1].isupper() and not re.match(r"^(Ich|Ihre?|Sie|Mit|Als|Seit|Durch|Bei)\b", text):
+            text = text[:1].lower() + text[1:]          # follows "Sehr geehrte Damen und Herren,"
         p = w.para([text], after=8, align=WD_ALIGN_PARAGRAPH.JUSTIFY)
         p.paragraph_format.line_spacing = 1.15
-    w.para(["Kind regards,"], before=4, after=0)
+    w.para(["Mit freundlichen Grüßen" if de else "Kind regards,"], before=4, after=0)
     w.para([name])
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -325,8 +400,9 @@ def make_documents(profile: dict, t: Tailoring, job: dict, out_root: Path, make_
     who = _slug(f"{me['first_name'].split()[0]}_{me['last_name']}")
     folder = out_root / f"{date.today().isoformat()}_{_slug(job.get('company', ''))}_{_slug(job.get('title', ''))}"
     company = _slug(job.get("company", "Company"))
-    cv = folder / f"CV_{who}_{company}.docx"
-    letter = folder / f"Cover_Letter_{who}_{company}.docx"
+    de = getattr(t, "language", "en") == "de"
+    cv = folder / f"{'Lebenslauf' if de else 'CV'}_{who}_{company}.docx"
+    letter = folder / f"{'Anschreiben' if de else 'Cover_Letter'}_{who}_{company}.docx"
 
     result = {"folder": str(folder), "cv_docx": str(cv), "letter_docx": str(letter)}
     build_letter(profile, t, job, letter)
