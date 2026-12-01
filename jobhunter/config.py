@@ -29,6 +29,18 @@ def _load_dotenv() -> None:
             continue
         if value.strip() or key not in os.environ:
             os.environ[key] = value
+    _key_alias()
+
+
+def _key_alias() -> None:
+    """A Google AI Studio key may also be put in GEMINI_API_KEY (or GOOGLE_API_KEY): it is used when
+    ANTHROPIC_API_KEY is empty, so the rest of Job Hunter only ever reads ANTHROPIC_API_KEY."""
+    if (os.environ.get("ANTHROPIC_API_KEY") or "").strip():
+        return
+    for alias in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        if (os.environ.get(alias) or "").strip():
+            os.environ["ANTHROPIC_API_KEY"] = os.environ[alias].strip()
+            return
 
 
 def _read_yaml(name: str) -> dict:
@@ -149,9 +161,19 @@ class Settings:
 
     def env(self, key: str, default: str = "") -> str:
         value = (os.environ.get(key, default) or default).strip().strip('"').strip("'")
-        if key.endswith("APP_PASSWORD"):
+        if "APP_PASSWORD" in key:
             value = value.replace(" ", "")  # Google shows app passwords as "abcd efgh ijkl mnop"
         return value
+
+    def mail_accounts(self) -> list[tuple[str, str]]:
+        """Gmail accounts whose job alerts and application replies are read: GMAIL_ADDRESS (+ _APP_PASSWORD),
+        and optionally GMAIL_ADDRESS_2 / GMAIL_APP_PASSWORD_2 and GMAIL_ADDRESS_3 / GMAIL_APP_PASSWORD_3."""
+        out = []
+        for suffix in ("", "_2", "_3"):
+            address, password = self.env(f"GMAIL_ADDRESS{suffix}"), self.env(f"GMAIL_APP_PASSWORD{suffix}")
+            if address and password and address.lower() not in {a.lower() for a, _ in out}:
+                out.append((address, password))
+        return out
 
     @property
     def database_url(self) -> str:

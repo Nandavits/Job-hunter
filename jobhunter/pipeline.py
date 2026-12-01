@@ -371,12 +371,19 @@ def check_application_replies(settings: Settings, store: Store) -> list[str]:
     alerts = settings.sources.get("email_alerts") or {}
     try:
         from .inbox import check_replies
-        return check_replies(store, settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD"),
-                             {"imap_host": alerts.get("imap_host", "imap.gmail.com"), **cfg},
-                             DATA_DIR / "inbox_seen.json", skip_senders=all_senders(alerts))
     except Exception as exc:
         log.warning("Could not read replies to your applications: %s", exc)
         return []
+    changes: list[str] = []
+    for n, (address, password) in enumerate(settings.mail_accounts()):
+        try:
+            changes += check_replies(store, address, password,
+                                     {"imap_host": alerts.get("imap_host", "imap.gmail.com"), **cfg},
+                                     DATA_DIR / ("inbox_seen.json" if n == 0 else f"inbox_seen_{n + 1}.json"),
+                                     skip_senders=all_senders(alerts) + [a for a, _ in settings.mail_accounts()])
+        except Exception as exc:
+            log.warning("Could not read replies to your applications in %s: %s", address, exc)
+    return changes
 
 
 def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True, session=None) -> dict:

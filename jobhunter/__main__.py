@@ -206,8 +206,13 @@ def cmd_fill(args, settings):
     old_docs = False
     if cv.is_file() and (cv.parent / "tailoring.json").is_file():
         meta = json.loads((cv.parent / "tailoring.json").read_text(encoding="utf-8"))
-        old_docs = meta.get("doc_version", 1) < DOC_VERSION or (
+        from .tailor import doc_language
+        wrong_language = meta.get("language", "en") != doc_language(job, settings.config)
+        old_docs = meta.get("doc_version", 1) < DOC_VERSION or wrong_language or (
             meta.get("engine") == "fallback" and settings.env("ANTHROPIC_API_KEY"))
+        if wrong_language:
+            print("This ad is in " + ("German" if meta.get("language", "en") == "en" else "English") +
+                  ": writing your CV and cover letter in that language...")
     if old_docs:
         print("Updating your CV and cover letter to the latest version (cleaner for ATS, written by Claude)...")
     if not cv.is_file() or not letter_file.is_file() or old_docs:
@@ -249,7 +254,9 @@ def cmd_fill(args, settings):
         print(f"If a 'verify you are human' check appears, solve it in the window yourself. If it keeps failing,\n"
               f"open the job in your normal browser and copy your answers from: {sheet}")
         try:
-            report = fill(job, settings.profile, docs, letter, headless=args.headless)
+            from .formfill_ai import console_ask
+            asker = console_ask if (not args.headless and sys.stdin and sys.stdin.isatty()) else None
+            report = fill(job, settings.profile, docs, letter, headless=args.headless, ask=asker)
         except RuntimeError as exc:
             print(f"\n{exc}\nPaste the company's application link next time at 'Application link'.")
             return
@@ -414,17 +421,18 @@ def cmd_check_key(args, settings):
     """One tiny request to see whether the Claude API key works (costs a fraction of a cent)."""
     key = settings.env("ANTHROPIC_API_KEY")
     if not key:
-        print("Claude API key: not set - letters and open questions use the simple templates.")
+        print("AI key: not set - letters and open questions use the simple templates.")
         return
     try:
         from .llm import make_client
         make_client(key).messages.create(
             model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"), max_tokens=5,
             messages=[{"role": "user", "content": "Reply with OK"}])
-        via = " (through OpenRouter)" if key.strip().startswith("sk-or-") else ""
-        print(f"Claude API key: working{via} - Claude answers open questions on forms.")
+        via = " (through OpenRouter)" if key.strip().startswith("sk-or-") else \
+            " (Google AI Studio / Gemini, free daily limit)" if key.strip().startswith(("AQ.", "AIza")) else ""
+        print(f"AI key: working{via} - the AI answers open questions on forms.")
     except Exception as exc:
-        print(f"Claude API key: NOT working ({type(exc).__name__}: {str(exc)[:160]})")
+        print(f"AI key: NOT working ({type(exc).__name__}: {str(exc)[:160]})")
         return
     if getattr(args, "letters", False):
         from .tailor import tailor
@@ -522,21 +530,22 @@ def cmd_check_sources(args, settings):
               f"{with_text}/{min(3, len(jobs))} with full description")
 
     mail = settings.sources.get("email_alerts") or {}
-    address, password = settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD")
+    accounts = settings.mail_accounts()
     if not mail.get("enabled"):
         print("--- Email alerts         disabled in config.yaml (email_alerts.enabled)")
-    elif not (address and password):
+    elif not accounts:
         print("--- Email alerts         GMAIL_ADDRESS / GMAIL_APP_PASSWORD missing in .env")
-    else:
+    for address, password in (accounts if mail.get("enabled") else []):
         try:
             jobs = email_alerts.fetch(dict(mail, days_back=max(mail.get("days_back", 2), 7)), address, password)
             by_site: dict[str, int] = {}
             for job in jobs:
                 by_site[job.extra.get("site", "?")] = by_site.get(job.extra.get("site", "?"), 0) + 1
             detail = ", ".join(f"{k} {v}" for k, v in sorted(by_site.items())) or "no job links found"
-            print(f"{'OK ' if jobs else '---'} {'Email alerts':<20} {'imap':<10} {len(jobs):>4} jobs ({detail})")
+            print(f"{'OK ' if jobs else '---'} {'Email alerts':<20} {'imap':<10} {len(jobs):>4} jobs ({detail}) "
+                  f"in {address}")
         except Exception as exc:
-            print(f"--- Email alerts         login/read failed: {exc}")
+            print(f"--- Email alerts         {address}: login/read failed: {exc}")
 
 
 def due_today(now: datetime, at: str, last_run: str) -> bool:

@@ -165,7 +165,12 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     mail = sources.get("email_alerts") or {}
     if mail.get("enabled"):
         try:
-            found = email_alerts.fetch(mail, settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD"))
+            found = []
+            for address, password in settings.mail_accounts() or [("", "")]:   # every Gmail account in .env
+                try:
+                    found.extend(email_alerts.fetch(mail, address, password))
+                except Exception as exc:
+                    log.warning("Email alerts of %s failed: %s", address, exc)
             if keep:
                 fill_missing_descriptions(session, [j for j in found if keep(j)])
             jobs.extend(found)
