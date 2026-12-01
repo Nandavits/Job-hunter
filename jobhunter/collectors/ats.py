@@ -201,6 +201,9 @@ def fetch_smartrecruiters(session, company: dict) -> list[Job]:
                 remote=bool(loc.get("remote")),
             ))
     unique = {j.external_id: j for j in jobs}
+    if company.get("title_pattern"):                # e.g. internships only: skip the rest before reading pages
+        title_ok = re.compile(company["title_pattern"], re.I)
+        unique = {k: j for k, j in unique.items() if title_ok.search(j.title)}
     for job in list(unique.values())[: int(company.get("max_details", 30))]:
         detail = get(session, f"{base}/{job.external_id}")
         if detail is None:
@@ -292,10 +295,17 @@ def fetch_workday(session, company: dict) -> list[Job]:
                                  location=item.get("locationsText") or "")
             if len(postings) < 20:
                 break
+    if facets and company.get("country_name"):      # the site's own country filter: "4 Locations" are all there
+        for j in jobs.values():
+            if re.fullmatch(r"\d+ locations", j.location.strip(), re.I):
+                j.location = f"{j.location.strip()}, {company['country_name']}"
     country = re.compile(company.get("country_pattern", r"germany|deutschland|berlin|munich|münchen|hamburg|"
                                                        r"frankfurt|cologne|köln|stuttgart|düsseldorf|ingolstadt|"
                                                        r"remote|\blocations\b"), re.I)
     wanted = list(jobs.values()) if facets else [j for j in jobs.values() if country.search(j.location)]
+    if company.get("title_pattern"):                # e.g. internships only: skip the rest before reading pages
+        title_ok = re.compile(company["title_pattern"], re.I)
+        wanted = [j for j in wanted if title_ok.search(j.title)]
     for job in wanted[: int(company.get("max_details", 30))]:
         path = job.url.split(site, 1)[-1]
         detail = get(session, f"{api}{path}")

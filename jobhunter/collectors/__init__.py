@@ -104,7 +104,8 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     found_ones = [c for c in found_ones if (c.get("ats"), str(c.get("slug") or "").lower()) not in taken]
     discovered = {id(c) for c in found_ones}
     for company in configured + big + found_ones:
-        board = regions.board_for_region(company, where)
+        board = regions.board_for_region(company, where,
+                                         bool((getattr(settings, "search", None) or {}).get("internships_only")))
         if company.get("ats") in SEARCHED_BOARDS and not company.get("queries"):
             board = {**board, "queries": words}
         try:

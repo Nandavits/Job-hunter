@@ -109,3 +109,36 @@ def test_indian_company_websites_are_guessed_with_indian_domains(monkeypatch):
 def test_indian_job_sites_are_not_company_pages(url):
     from jobhunter.career import good_link
     assert not good_link(url)
+
+
+def test_only_internship_pages_are_opened_on_workday():
+    from jobhunter.collectors import ats
+
+    class R:
+        def __init__(self, data, code=200): self.data, self.status_code = data, code
+        def json(self): return self.data
+
+    opened = []
+
+    class S:
+        def post(self, url, json=None, timeout=None):
+            if json.get("limit") == 1:
+                return R({"facets": []})
+            return R({"jobPostings": [] if json["offset"] else [
+                {"title": "Machine Learning Intern", "externalPath": "/job/Bangalore/ML-Intern_1", "locationsText": "Bangalore, India"},
+                {"title": "Senior Architect", "externalPath": "/job/Bangalore/Architect_2", "locationsText": "Bangalore, India"}]})
+
+    def fake_get(session, url, **kw):
+        opened.append(url)
+        return R({"jobPostingInfo": {"jobDescription": "<p>Python</p>"}})
+
+    ats.WORKDAY_PAUSE = 0
+    import jobhunter.collectors.ats as mod
+    orig, mod.get = mod.get, fake_get
+    try:
+        board = region.board_for_region({"name": "X", "ats": "workday", "host": "x.wd1.myworkdayjobs.com",
+                                         "tenant": "x", "site": "Ext", "queries": ["intern"]}, "india", True)
+        jobs = ats.fetch_workday(S(), board)
+    finally:
+        mod.get = orig
+    assert [j.title for j in jobs] == ["Machine Learning Intern"] and len(opened) == 1

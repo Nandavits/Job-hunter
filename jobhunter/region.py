@@ -54,11 +54,9 @@ INDIA_BOARDS = [
     _wd("Salesforce", "salesforce.wd12.myworkdayjobs.com", "External_Career_Site"),
     _wd("Adobe", "adobe.wd5.myworkdayjobs.com", "external_experienced"),
     _wd("Intel", "intel.wd1.myworkdayjobs.com", "External"),
-    _wd("Walmart Global Tech", "walmart.wd5.myworkdayjobs.com", "WalmartExternal"),
     _wd("Mastercard", "mastercard.wd1.myworkdayjobs.com", "CorporateCareers"),
     _wd("Thermo Fisher", "thermofisher.wd5.myworkdayjobs.com", "ThermoFisherCareers"),
     _wd("MSD", "msd.wd5.myworkdayjobs.com", "SearchJobs"),
-    _sr("Visa", "Visa"),
     _sr("Bosch India", "BoschGroup"),
 ]
 
@@ -67,12 +65,16 @@ def region(config: dict) -> str:
     return str((config.get("search") or {}).get("region") or config.get("region") or "germany").lower()
 
 
-def board_for_region(company: dict, where: str) -> dict:
-    """The same company board, filtered to the search region's country."""
+def board_for_region(company: dict, where: str, internships: bool = False) -> dict:
+    """The same company board, filtered to the search region's country (and to internship titles,
+    so no job page is opened for roles that would be dropped anyway)."""
     if where != "india":
         return company
-    return {**company, "country_name": "India", "country": "IN", "country_code": "in",
-            "country_pattern": INDIA_PLACES.pattern}
+    board = {**company, "country_name": "India", "country": "IN", "country_code": "in",
+             "country_pattern": INDIA_PLACES.pattern}
+    if internships:
+        board["title_pattern"] = INTERNSHIP.pattern
+    return board
 
 
 def in_india(location: str, remote: bool = False) -> bool:
