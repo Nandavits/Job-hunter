@@ -140,6 +140,44 @@ def _pause(low: float, high: float) -> None:
     time.sleep(random.uniform(low, high))
 
 
+def _browser_exe(profile_dir: Path) -> str:
+    """The browser that made Job Hunter's profile (Edge leaves Edge folders in it), else Chrome, else Edge."""
+    import os
+    import shutil
+    chrome = [Path(os.environ.get(v, "")) / "Google/Chrome/Application/chrome.exe"
+              for v in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+    edge = [Path(os.environ.get(v, "")) / "Microsoft/Edge/Application/msedge.exe"
+            for v in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
+    made_by_edge = (profile_dir / "Default" / "EdgeWallet").exists() or (profile_dir / "Default" / "EdgeCoupons").exists()
+    for exe in (edge + chrome) if made_by_edge else (chrome + edge):
+        if exe.is_file():
+            return str(exe)
+    return shutil.which("chrome") or shutil.which("msedge") or shutil.which("google-chrome") or ""
+
+
+def sign_in() -> None:
+    """Open Job Hunter's browser profile as a NORMAL browser window (not remote-controlled: LinkedIn's sign-in
+    page freezes with "Debugger paused" under remote control). You sign in, then close the window."""
+    import subprocess
+    profile_dir = DATA_DIR / "browser-profile"
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    exe = _browser_exe(profile_dir)
+    if not exe:
+        print("No Chrome or Edge found. Install Google Chrome and run this again.")
+        return
+    print("A browser window opens (Job Hunter's own, separate from your normal browser).\n"
+          "1. Sign in to LinkedIn there (tick 'Keep me signed in'). Instagram: open instagram.com in a new tab.\n"
+          "2. When your LinkedIn feed shows, CLOSE that browser window.\n"
+          "Job Hunter never sees your password.")
+    proc = subprocess.Popen([exe, f"--user-data-dir={profile_dir.resolve()}", "--no-first-run",
+                             "--no-default-browser-check", "https://www.linkedin.com/login"])
+    started = time.time()
+    proc.wait()
+    if time.time() - started < 5:          # handed over to an already open window of this profile
+        input("When you have signed in and closed the browser window, press Enter here.")
+    print("Saved. The social reader uses this sign-in from now on.")
+
+
 def run(cfg: dict, login: bool = False) -> dict:
     """Read the configured pages once. login=True: open LinkedIn and Instagram so you can sign in yourself."""
     from playwright.sync_api import sync_playwright
@@ -149,6 +187,9 @@ def run(cfg: dict, login: bool = False) -> dict:
     pages = list(cfg.get("pages") or DEFAULT_PAGES)
     scrolls = max(1, min(int(cfg.get("scrolls", 4)), 8))
     report = {"pages": 0, "links": 0, "companies_added": 0, "new_sites": 0, "stopped": ""}
+    if login:
+        sign_in()
+        return report
     with sync_playwright() as pw:
         browser, page = _open_browser(pw, headless=False)
         try:

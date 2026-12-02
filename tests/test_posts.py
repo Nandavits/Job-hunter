@@ -100,3 +100,22 @@ def test_every_title_is_searched_in_turn(tmp_path, monkeypatch):
     searched = [u.split("keywords=hiring%20")[1].split("%20germany")[0].replace("%20", " ") for r in runs for u in r]
     assert searched == ["data analyst", "data engineer", "bi developer", "analytics engineer", "data scientist",
                         "data analyst"]
+
+
+def test_sign_in_opens_a_normal_browser_not_a_remote_controlled_one(tmp_path, monkeypatch):
+    import subprocess
+    from jobhunter import social
+    monkeypatch.setattr(social, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(social, "_browser_exe", lambda d: "C:/Edge/msedge.exe")
+    started = []
+
+    class P:
+        def __init__(self, args): started.append(args)
+        def wait(self): return 0
+    monkeypatch.setattr(subprocess, "Popen", P)
+    monkeypatch.setattr("builtins.input", lambda *a: "")
+    report = social.run({}, login=True)
+    [args] = started
+    assert args[0] == "C:/Edge/msedge.exe" and args[1] == f"--user-data-dir={(tmp_path / 'browser-profile').resolve()}"
+    assert "linkedin.com/login" in args[-1] and not any("remote-debugging" in a for a in args)
+    assert report["pages"] == 0

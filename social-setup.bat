@@ -10,10 +10,9 @@ echo It only reads (never likes, posts, messages or connects) and stops at any s
 echo LinkedIn and Instagram do not allow automated reading: your accounts may be restricted or banned.
 echo.
 "%PY%" -c "import pathlib,re;p=pathlib.Path('config/config.yaml');s=p.read_text(encoding='utf-8');s=s if re.search(r'(?m)^social:',s) else s.rstrip()+'\n\nsocial:\n  enabled: true\n  max_pages_per_run: 6\n  scrolls: 4\n';p.write_text(s,encoding='utf-8')"
-echo Step 1: a Chrome window opens (Job Hunter's own Chrome). Optional but recommended: add your password
-echo         manager there first (Chrome Web Store: Bitwarden or 1Password) so it fills logins for you.
-echo         Then sign in to LinkedIn (and to instagram.com in a new tab) yourself.
-echo         Then come back to this window and press Enter.
+echo Step 1: a browser window opens (Job Hunter's own, separate from your normal browser).
+echo         Sign in to LinkedIn there and tick "Keep me signed in" (Instagram: instagram.com in a new tab).
+echo         When your LinkedIn feed shows, CLOSE that browser window. Setup then continues by itself.
 "%PY%" -m jobhunter social --login
 echo Step 2: setting up the scheduled task (every 2 hours)...
 schtasks /create /f /sc hourly /mo 2 /tn "Job Hunter social" /tr "%~dp0social-check.bat" && echo Done.
