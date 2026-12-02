@@ -264,7 +264,8 @@ TAILORING_TOOL = {
             "fit_notes": {"type": "array", "items": {"type": "string"}},
             "gaps": {"type": "array", "items": {"type": "string"}},
         },
-        "required": ["title", "summary", "bullet_order", "skills_order", "cover_letter", "fit_notes", "gaps"],
+        "required": ["title", "summary", "bullet_order", "skills_order", "cover_letter", "fit_notes", "gaps",
+                     "requirements", "interview_tips"],
     },
 }
 
