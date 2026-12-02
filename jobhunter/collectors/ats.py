@@ -311,7 +311,7 @@ def fetch_workday(session, company: dict) -> list[Job]:
     if callable(company.get("_title_ok")):          # your job titles: no page is opened for other roles
         wanted = [j for j in wanted if company["_title_ok"](j)]
     for job in wanted[: int(company.get("max_details", 30))]:
-        path = job.url.split(site, 1)[-1]
+        path = job.url.split(f"{host}/{site}", 1)[-1]   # (not split(site): the site name can also be in the host)
         detail = get(session, f"{api}{path}")
         if detail is None:
             continue

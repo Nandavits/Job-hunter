@@ -145,3 +145,24 @@ def test_workday_skips_unwanted_roles_before_opening_pages(monkeypatch):
     jobs = mod.fetch_workday(S(), {"name": "X", "host": "x.wd1.myworkdayjobs.com", "tenant": "x", "site": "Ext",
                                    "queries": ["data"], "_title_ok": lambda j: not title_matches(j, search)})
     assert [j.title for j in jobs] == ["Data Analyst"] and len(opened) == 1
+
+
+def test_workday_job_page_address_when_site_name_is_in_the_host(monkeypatch):
+    import jobhunter.collectors.ats as mod
+
+    class R:
+        def __init__(self, data): self.data, self.status_code = data, 200
+        def json(self): return self.data
+
+    class S:
+        def post(self, url, json=None, timeout=None):
+            if json.get("limit") == 1:
+                return R({"facets": []})
+            return R({"jobPostings": [] if json["offset"] else [
+                {"title": "Data Analyst", "externalPath": "/job/Berlin/DA_1", "locationsText": "Berlin, Germany"}]})
+    opened = []
+    monkeypatch.setattr(mod, "WORKDAY_PAUSE", 0)
+    monkeypatch.setattr(mod, "get", lambda s, url, **kw: opened.append(url) or R({"jobPostingInfo": {}}))
+    mod.fetch_workday(S(), {"name": "flaschenpost", "host": "flaschenpost.wd103.myworkdayjobs.com",
+                            "tenant": "flaschenpost", "site": "flaschenpost", "queries": ["data"]})
+    assert opened == ["https://flaschenpost.wd103.myworkdayjobs.com/wday/cxs/flaschenpost/flaschenpost/job/Berlin/DA_1"]
