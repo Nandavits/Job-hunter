@@ -100,6 +100,11 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
         words = list(sources.get("queries") or regions.INDIA_QUERIES)
         big = big + [dict(c) for c in regions.INDIA_BOARDS
                      if (c["ats"], c["slug"].lower()) not in {(b["ats"], b["slug"].lower()) for b in big}]
+    title_ok = None
+    search = getattr(settings, "search", None) or {}
+    if search.get("title_keywords") or search.get("exclude_title_keywords"):
+        from ..filters import title_matches
+        title_ok = lambda job: not title_matches(job, search)          # noqa: E731
     taken = {(c.get("ats"), str(c.get("slug") or "").lower()) for c in big}
     found_ones = [c for c in found_ones if (c.get("ats"), str(c.get("slug") or "").lower()) not in taken]
     discovered = {id(c) for c in found_ones}
@@ -108,6 +113,8 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
                                          bool((getattr(settings, "search", None) or {}).get("internships_only")))
         if company.get("ats") in SEARCHED_BOARDS and not company.get("queries"):
             board = {**board, "queries": words}
+        if title_ok:                             # skip roles you would not apply to BEFORE opening their pages
+            board = {**board, "_title_ok": title_ok}
         try:
             found = ats.fetch_company(session, board)
         except Exception as exc:  # one broken board must not stop the run

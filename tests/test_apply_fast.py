@@ -120,3 +120,28 @@ def test_ranking_learns_from_your_outcomes(tmp_path, monkeypatch):
     assert up > 0 and "3 interview calls out of 12" in why_up
     assert down < 0 and "0 interview calls out of 18" in why_down
     assert filters.learned_adjustment("Nurse") == (0, "")
+
+
+def test_workday_skips_unwanted_roles_before_opening_pages(monkeypatch):
+    import jobhunter.collectors.ats as mod
+    from jobhunter.filters import title_matches
+
+    class R:
+        def __init__(self, data): self.data, self.status_code = data, 200
+        def json(self): return self.data
+
+    class S:
+        def post(self, url, json=None, timeout=None):
+            if json.get("limit") == 1:
+                return R({"facets": []})
+            return R({"jobPostings": [] if json["offset"] else [
+                {"title": "Data Analyst", "externalPath": "/job/Berlin/DA_1", "locationsText": "Berlin, Germany"},
+                {"title": "Sr Manager, Facilities", "externalPath": "/job/Berlin/SM_2", "locationsText": "Berlin, Germany"},
+                {"title": "Nurse", "externalPath": "/job/Berlin/N_3", "locationsText": "2 Locations"}]})
+    opened = []
+    monkeypatch.setattr(mod, "WORKDAY_PAUSE", 0)
+    monkeypatch.setattr(mod, "get", lambda s, url, **kw: opened.append(url) or R({"jobPostingInfo": {}}))
+    search = {"title_keywords": ["data analyst", "data engineer"], "exclude_title_keywords": ["manager"]}
+    jobs = mod.fetch_workday(S(), {"name": "X", "host": "x.wd1.myworkdayjobs.com", "tenant": "x", "site": "Ext",
+                                   "queries": ["data"], "_title_ok": lambda j: not title_matches(j, search)})
+    assert [j.title for j in jobs] == ["Data Analyst"] and len(opened) == 1

@@ -204,6 +204,8 @@ def fetch_smartrecruiters(session, company: dict) -> list[Job]:
     if company.get("title_pattern"):                # e.g. internships only: skip the rest before reading pages
         title_ok = re.compile(company["title_pattern"], re.I)
         unique = {k: j for k, j in unique.items() if title_ok.search(j.title)}
+    if callable(company.get("_title_ok")):
+        unique = {k: j for k, j in unique.items() if company["_title_ok"](j)}
     for job in list(unique.values())[: int(company.get("max_details", 30))]:
         detail = get(session, f"{base}/{job.external_id}")
         if detail is None:
@@ -306,6 +308,8 @@ def fetch_workday(session, company: dict) -> list[Job]:
     if company.get("title_pattern"):                # e.g. internships only: skip the rest before reading pages
         title_ok = re.compile(company["title_pattern"], re.I)
         wanted = [j for j in wanted if title_ok.search(j.title)]
+    if callable(company.get("_title_ok")):          # your job titles: no page is opened for other roles
+        wanted = [j for j in wanted if company["_title_ok"](j)]
     for job in wanted[: int(company.get("max_details", 30))]:
         path = job.url.split(site, 1)[-1]
         detail = get(session, f"{api}{path}")
