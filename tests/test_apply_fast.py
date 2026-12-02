@@ -105,3 +105,18 @@ def test_morning_list_once_a_day_best_chance_first(settings, tmp_path, monkeypat
     assert not pipeline.send_morning_list(settings, store, now=seven.replace(minute=35))   # once a day
     body = sent[0][3]
     assert body.index("Junior Data Engineer") < body.index("Senior Data Engineer") if "Senior" in body else True
+
+
+def test_ranking_learns_from_your_outcomes(tmp_path, monkeypatch):
+    import json as _json
+    from jobhunter import config, filters
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    (tmp_path / "rag").mkdir()
+    items = ([{"meta": {"title": "Data Analyst", "outcome": o}} for o in ["interview"] * 3 + ["applied"] * 9]
+             + [{"meta": {"title": "Data Engineer", "outcome": o}} for o in ["rejected"] * 6 + ["applied"] * 12])
+    (tmp_path / "rag" / "applications.json").write_text(_json.dumps({"items": items}))
+    up, why_up = filters.learned_adjustment("Junior Data Analyst (m/w/d)")
+    down, why_down = filters.learned_adjustment("Data Engineer")
+    assert up > 0 and "3 interview calls out of 12" in why_up
+    assert down < 0 and "0 interview calls out of 18" in why_down
+    assert filters.learned_adjustment("Nurse") == (0, "")

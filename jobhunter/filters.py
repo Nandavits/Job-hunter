@@ -610,7 +610,71 @@ def interview_chance(job: dict, cfg: dict) -> tuple[int, list[str]]:
             chance -= 10
             why.append(f"posted {age} days ago")
     german = str((job.get("extra") or {}).get("german") or "")[:2].upper() if isinstance(job.get("extra"), dict) else ""
-    if german in ("B2", "C1", "C2"):
+    if not german and text:
+        german = german_ask(title, text)[0][:2].upper()
+    yours = str(cfg.get("german_level") or "A1")[:2].upper()
+    order = ["A1", "A2", "B1", "B2", "C1", "C2"]
+    if german in order and yours in order and order.index(german) > order.index(yours):
         chance -= 15
-        why.append(f"asks German {german}")
+        why.append(f"asks German {german} (you: {yours})")
+    adjust, reason = learned_adjustment(title)
+    if adjust:
+        chance += adjust
+        why.append(reason)
     return max(0, min(100, chance)), why
+
+
+ROLE_FAMILIES = [("analyst", re.compile(r"analyst|analytiker|datenanalyst|business intelligence|\bbi\b", re.I)),
+                 ("analytics engineer", re.compile(r"analytics engineer", re.I)),
+                 ("data engineer", re.compile(r"data engineer|dateningenieur|data platform|etl", re.I)),
+                 ("data scientist", re.compile(r"scientist|machine learning|\bml\b|\bai\b|ki\b", re.I))]
+
+
+def role_family(title: str) -> str:
+    for name, pattern in ROLE_FAMILIES:
+        if pattern.search(title or ""):
+            return name
+    return "other"
+
+
+_learned: dict = {}
+
+
+def learned_adjustment(title: str) -> tuple[int, str]:
+    """From YOUR outcomes (RAG index of past applications): role types that got you interview calls rank higher,
+    types that only got rejections rank lower. Smoothed, so a few results do not swing it much (max +-12)."""
+    from .config import DATA_DIR
+    path = DATA_DIR / "rag" / "applications.json"
+    try:
+        stamp = path.stat().st_mtime
+    except OSError:
+        return 0, ""
+    if _learned.get("stamp") != stamp:
+        import json as _json
+        try:
+            items = _json.loads(path.read_text(encoding="utf-8")).get("items", [])
+        except (OSError, ValueError):
+            items = []
+        stats: dict[str, list[int]] = {}
+        for it in items:
+            meta = it.get("meta") or {}
+            fam = role_family(meta.get("title", ""))
+            got = stats.setdefault(fam, [0, 0])
+            got[0] += 1
+            got[1] += meta.get("outcome") in ("interview", "offer")
+        total = sum(v[0] for v in stats.values())
+        calls = sum(v[1] for v in stats.values())
+        _learned.clear()
+        _learned.update(stamp=stamp, stats=stats, base=(calls + 1) / (total + 2) if total else 0)
+    stats, base = _learned.get("stats") or {}, _learned.get("base") or 0
+    fam = role_family(title)
+    apps, calls = (stats.get(fam) or [0, 0])
+    if apps < 5 or not base:
+        return 0, ""
+    rate = (calls + base * 5) / (apps + 5)                      # pulled towards your overall rate
+    adjust = int(max(-12, min(12, round((rate / base - 1) * 15))))
+    if adjust >= 3:
+        return adjust, f"{fam} roles got you {calls} interview call{'s' if calls != 1 else ''} out of {apps}"
+    if adjust <= -3:
+        return adjust, f"{fam} roles: {calls} interview calls out of {apps} so far"
+    return 0, ""
