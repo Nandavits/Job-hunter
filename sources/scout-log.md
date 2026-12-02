@@ -141,3 +141,19 @@
 - workwise.io – German job board with junior/Quereinsteiger data analyst lists; job alerts.
 - jobs.alooba.com – data-only job board with German listings (Caspar Health, mydays); alerts.
 - aijobs.net – AI/data job aggregator with many German working-student data roles; RSS/alerts.
+
+## 2026-12-02
+
+**Searched:** EU-Greenhouse data engineers in Munich and data analysts/working students in Berlin; Ashby data analysts/engineers in Berlin (again none on Ashby itself); Lever/Personio working-student BI roles; Personio data analysts in Frankfurt and data engineers in Leipzig/Dresden/Hannover; Recruitee/Personio data analysts in Cologne/Düsseldorf; Teamtailor data analysts; Lever/Ashby analytics engineers in Munich; Berlin product-analyst roles; "Traineeprogramm Data 2027"; Reddit/expat posts on job sites for data analysts; "Jobbörse Tipps Berufseinstieg Data Engineer".
+
+**Added to boards.json (4):** IDnow, air up, Parloa, Blinkist second board "blinkslabgmbh" (all EU Greenhouse). Each checked by opening a live data job page in Germany. Parloa is listed as Ashby in config.example.yaml but its current jobs are on EU Greenhouse.
+
+**Looked at, not added:** Sofico (EU Greenhouse "soficonv", Munich roles are consulting, no data role in Germany), Contentful (already in config example; no data role in Germany now), Talon.One (already in config example as "linkedinjobs"), Charles (again: no data roles), Air Apps (Ashby, but product-analyst roles are in Lisbon/Amsterdam), dltHub (already reaches Job Hunter via Arbeitnow), Insify (Lever page could not be opened), Hornetsecurity (own careers site, Werkstudent BI Hannover), Rabot Energy (Rippling ATS, not supported), Clariness/Verwaltungssprung/Accountable (join.com only).
+
+**Suggested:**
+- careers.ta.com – TA Associates portfolio board (Getro-type) with German roles, e.g. Hornetsecurity "Werkstudent Business Intelligence" (Hannover).
+- jobs.instaffo.com – German tech recruiting platform with public analytics-engineer ads (Hamburg); robots.txt not checked.
+- getbaito.com – job aggregator with many Berlin working-student and BI roles (e.g. Rabot Energy BI Analyst, Greenpeace Analytics Engineer); robots.txt not checked.
+- workingstudentjobs.de / jobmensa.de / campusjaeger.de – working-student boards with BI/data-analytics Werkstudent roles; alerts.
+- Rippling ATS (ats.rippling.com/<company>) – used by Rabot Energy (Hamburg/Berlin BI Analyst); would need a new reader.
+- Deloitte "Trainee Cloud & Data" (job.deloitte.com) and DKB Traineeprogramm (dkb.de/karriere) – data trainee programmes on own career sites.

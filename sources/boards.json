@@ -617,6 +617,34 @@
       "slug": "doctolib",
       "found": "2026-12-01",
       "why": "Health platform with Berlin office; data/BI roles posted on its Greenhouse board (incl. German-language ads)"
+    },
+    {
+      "name": "IDnow",
+      "ats": "greenhouse",
+      "slug": "idnow",
+      "found": "2026-12-02",
+      "why": "Munich identity-verification company, Senior Data Engineer (EU Greenhouse board)"
+    },
+    {
+      "name": "air up",
+      "ats": "greenhouse",
+      "slug": "airup",
+      "found": "2026-12-02",
+      "why": "Munich consumer brand, Software Engineer - Data Engineering (remote Germany)"
+    },
+    {
+      "name": "Parloa",
+      "ats": "greenhouse",
+      "slug": "parloa",
+      "found": "2026-12-02",
+      "why": "Berlin/Munich AI start-up, Senior Data Analyst (Strategy & Analytics); moved from Ashby to EU Greenhouse"
+    },
+    {
+      "name": "Blinkist (Blinks Labs)",
+      "ats": "greenhouse",
+      "slug": "blinkslabgmbh",
+      "found": "2026-12-02",
+      "why": "Berlin, Data Analyst (Marketing & CRM) now posted on this second Blinkist board"
     }
   ]
 }
