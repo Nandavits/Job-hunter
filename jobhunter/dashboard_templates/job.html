@@ -29,6 +29,10 @@
 {% if hr.interview_tips %}<h3>For the interview</h3><ul>{% for tip in hr.interview_tips %}<li>{{ tip }}</li>{% endfor %}</ul>{% endif %}
 {% if hr.bullets_in_ad_wording %}<p class="muted">{{ hr.bullets_in_ad_wording }} CV bullet points use the ad's own words (same facts).</p>{% endif %}
 </div>{% endif %}
+{% if similar %}<div class="card"><h2>Similar jobs you applied to</h2><ul>
+{% for p in similar %}<li><b>{{ p.title }}</b> at {{ p.company }}: <b>{{ p.outcome }}</b>{% if p.applied %} ({{ p.applied }}){% endif %}
+<span class="muted">· {{ (p.similarity * 100)|round|int }}% similar</span></li>{% endfor %}</ul>
+<p class="muted">The CV and letter for this job learn from these: what got interviews is used, what was rejected is avoided.</p></div>{% endif %}
 {% if post %}<div class="card"><h2>From a LinkedIn hiring post</h2>
 <p><b style="color:{{ '#1a7f37' if post.verdict == 'looks genuine' else '#9a6700' }}">{{ post.verdict|capitalize }}</b>
 {% for r in post.reasons %}<br>· {{ r }}{% endfor %}</p>

@@ -512,9 +512,16 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             client = make_client(api_key)
         ad = f"Company: {job.get('company')}\nTitle: {job.get('title')}\nLocation: {job.get('location')}\n\n" \
              f"{(job.get('description') or '')[:9000]}"
+        try:                                  # RAG: what you wrote for similar jobs, and whether it got interviews
+            from .rag import examples_for_prompt
+            history = examples_for_prompt(job)
+        except Exception as exc:
+            log.debug("No past applications for the prompt: %s", exc)
+            history = ""
         messages = [{"role": "user", "content":
                      f"<candidate_profile>\n{json.dumps(_profile_for_prompt(profile), ensure_ascii=False, indent=1)}"
-                     f"\n</candidate_profile>\n\n<job_ad>\n{ad}\n</job_ad>"}]
+                     f"\n</candidate_profile>\n\n<job_ad>\n{ad}\n</job_ad>"
+                     + (f"\n\n<history>{history}\n</history>" if history else "")}]
         result = None
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
             system = SYSTEM_PROMPT.replace("in English, no greeting", "no greeting") + \

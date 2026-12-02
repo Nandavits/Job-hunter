@@ -535,6 +535,12 @@ def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True,
     except Exception as exc:
         log.warning("AI check failed: %s", exc)
 
+    try:                                   # RAG: keep the index of your past applications up to date
+        from .rag import sync_applications
+        sync_applications(store)
+    except Exception as exc:
+        log.warning("Updating the index of past applications failed: %s", exc)
+
     prepared: dict[str, dict] = {}
     if make_docs:
         # Be among the first applicants: freshest jobs first, then the best match; documents for up to

@@ -12,3 +12,4 @@ python-dotenv>=1.0
 pytest>=8.0
 defusedxml>=0.7
 pillow>=10.0          # sharp CV photo
+fastembed>=0.4          # RAG: small local embedding model (no API key)

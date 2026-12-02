@@ -467,7 +467,13 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                 hr = json.loads((cv.parent / "tailoring.json").read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 hr = {}
-        return view(request, "job.html", j=enrich(job), statuses=STATUSES,
+        try:                                            # RAG: similar jobs you applied to, and how they went
+            from .rag import similar_applications
+            similar = similar_applications(job) if job.get("status") not in ("applied", "interview", "offer",
+                                                                             "rejected") else []
+        except Exception:
+            similar = []
+        return view(request, "job.html", j=enrich(job), statuses=STATUSES, similar=similar,
                     earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post, hr=hr)
 
     @app.post("/job/{uid}/files")
