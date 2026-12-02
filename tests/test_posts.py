@@ -119,3 +119,21 @@ def test_sign_in_opens_a_normal_browser_not_a_remote_controlled_one(tmp_path, mo
     assert args[0] == "C:/Edge/msedge.exe" and args[1] == f"--user-data-dir={(tmp_path / 'browser-profile').resolve()}"
     assert "linkedin.com/login" in args[-1] and not any("remote-debugging" in a for a in args)
     assert report["pages"] == 0
+
+
+def test_sign_in_uses_the_browser_the_reader_uses(tmp_path, monkeypatch):
+    from jobhunter import social
+    monkeypatch.setattr(social, "DATA_DIR", tmp_path)
+    for var, base in (("PROGRAMFILES", tmp_path / "pf"), ("PROGRAMFILES(X86)", tmp_path / "pf86"),
+                      ("LOCALAPPDATA", tmp_path / "la")):
+        monkeypatch.setenv(var, str(base))
+    chrome = tmp_path / "pf" / "Google/Chrome/Application/chrome.exe"
+    edge = tmp_path / "pf86" / "Microsoft/Edge/Application/msedge.exe"
+    for exe in (chrome, edge):
+        exe.parent.mkdir(parents=True)
+        exe.write_text("")
+    profile = tmp_path / "browser-profile"
+    (profile / "Default" / "EdgeWallet").mkdir(parents=True)      # Edge was used once: does not matter
+    assert social._browser_exe(profile) == str(chrome)            # the reader opens Chrome first
+    (tmp_path / "browser-channel.txt").write_text("msedge")
+    assert social._browser_exe(profile) == str(edge)

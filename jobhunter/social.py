@@ -141,15 +141,19 @@ def _pause(low: float, high: float) -> None:
 
 
 def _browser_exe(profile_dir: Path) -> str:
-    """The browser that made Job Hunter's profile (Edge leaves Edge folders in it), else Chrome, else Edge."""
+    """The SAME browser the reader opens this profile with (cookies saved by Edge cannot be read by Chrome and the
+    other way round): the one recorded in data/browser-channel.txt, else Chrome (the reader tries Chrome first)."""
     import os
     import shutil
     chrome = [Path(os.environ.get(v, "")) / "Google/Chrome/Application/chrome.exe"
               for v in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
     edge = [Path(os.environ.get(v, "")) / "Microsoft/Edge/Application/msedge.exe"
             for v in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
-    made_by_edge = (profile_dir / "Default" / "EdgeWallet").exists() or (profile_dir / "Default" / "EdgeCoupons").exists()
-    for exe in (edge + chrome) if made_by_edge else (chrome + edge):
+    try:
+        used = (DATA_DIR / "browser-channel.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        used = "chrome"
+    for exe in (edge + chrome) if used == "msedge" else (chrome + edge):
         if exe.is_file():
             return str(exe)
     return shutil.which("chrome") or shutil.which("msedge") or shutil.which("google-chrome") or ""

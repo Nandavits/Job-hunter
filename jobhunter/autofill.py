@@ -40,7 +40,8 @@ FIELD_RULES: list[tuple[re.Pattern, str]] = [(re.compile(p, re.I), k) for p, k i
     (r"current (company|employer)|aktueller arbeitgeber", "current_company"),
     (r"salary|gehalt|compensation expectation", "salary_expectation"),
     (r"start date|notice period|kündigungsfrist|eintritt|earliest|availability|available (from|to start)|"
-     r"verfügbar|starttermin|when can you start", "earliest_start_date"),
+     r"verfügbar|starttermin|when (can|could|would) you (like to )?start|(would|could) you like to start|"
+     r"which month .*start|month .*(to )?start|start(ing)? month", "earliest_start_date"),
     (r"residence permit|residence title|aufenthalt|visa (status|type)|immigration status|permit type", "residence_permit"),
     (r"sponsor|visa", "requires_sponsorship"),
     (r"authori[sz]ed|work permit|right to work|eligible to work|arbeitserlaubnis|arbeitsgenehmigung", "work_authorization"),
@@ -338,14 +339,28 @@ class FillReport:
 
 LABEL_JS = """el => {
   const byFor = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null;
-  const wrap = el.closest('label, .field, .application-question, fieldset, [class*="field"], [class*="question"]');
+  const wrap = el.closest('label, .field, .application-question, fieldset, [class*="field" i], [class*="question" i]');
+  const byIds = (el.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean)
+                .map(id => (document.getElementById(id) || {}).innerText || '').join(' ');
+  // Material UI and similar: the label is a sibling box in the same small container, not linked to the input
+  let near = '';
+  for (let a = el.parentElement, i = 0; a && i < 4 && !near; a = a.parentElement, i++) {
+    const lab = a.querySelector('label, legend, [class*="label" i]');
+    if (lab && lab !== el && (lab.innerText || '').trim()
+        && a.querySelectorAll('input:not([type=hidden]), textarea:not([readonly]), select').length <= 1) near = lab.innerText;
+  }
   const text = (byFor && byFor.innerText) || (el.labels && el.labels[0] && el.labels[0].innerText)
-             || el.getAttribute('aria-label') || el.placeholder
-             || (wrap && wrap.innerText.split('\\n')[0]) || el.name || el.id || '';
+             || el.getAttribute('aria-label') || byIds || el.placeholder || near
+             || (wrap && wrap.innerText.split('\\n')[0])
+             || (el.name || el.id || '').replace(/[_\\-.]+/g, ' ').replace(/\\bquestion \\d+\\b/i, '') || '';
   const hint = [el.placeholder, el.name, el.id, el.getAttribute('autocomplete')].filter(Boolean).join(' ');
   return {label: text.trim().slice(0, 160), hint: hint.slice(0, 160), type: (el.type || el.tagName).toLowerCase(),
           required: el.required || el.getAttribute('aria-required') === 'true',
-          value: el.value || '', visible: !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)};
+          value: el.value || '',
+          // hidden twins (Material UI keeps a locked, invisible copy of every multi-line box) are not fields
+          visible: !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+                   && getComputedStyle(el).visibility !== 'hidden' && el.getAttribute('aria-hidden') !== 'true'
+                   && !(el.readOnly && el.tabIndex < 0)};
 }"""
 
 BANNER_JS = """() => {
@@ -396,8 +411,12 @@ MANUAL_ONLY = re.compile(r"smartrecruiters\.com/oneclick-ui|myworkdayjobs\.com|s
 
 
 def manual_only(url: str) -> bool:
-    """Application sites that block automated browsers: these open in your normal browser instead."""
-    return bool(MANUAL_ONLY.search(url or ""))
+    """Application sites that block automated browsers: these open in your normal browser instead.
+    Includes Workday and SuccessFactors on a company's own web address (jobs.uniper.energy/job/.../1459721633/)."""
+    from .collectors.ats import SUCCESSFACTORS_LINK, WORKDAY_LINK
+    url = url or ""
+    return bool(MANUAL_ONLY.search(url) or WORKDAY_LINK.search(url) or SUCCESSFACTORS_LINK.search(url)
+                or "utm_source=J2WRSS" in url)
 
 
 def normalize_url(url: str) -> str:
@@ -437,6 +456,84 @@ def target_url(job: dict) -> str:
     return ad or apply
 
 
+# Buttons and links that OPEN an application form (never the final send button: those say submit/absenden/senden).
+OPEN_FORM = re.compile(r"^\s*(jetzt\s+|online\s+|direkt\s+|hier\s+)?(bewerben|apply)(\s+(now|online|for this (job|position|role)|here|"
+                       r"jetzt|direkt|online|hier|über unser (karriere)?portal))?\s*[!»>→]*\s*$|"
+                       r"^\s*(zur|zum)\s+(bewerbung|bewerbungsformular|online-?bewerbung)\s*[»>→]*\s*$|"
+                       r"^\s*(to the )?application( form)?\s*[»>→]*\s*$|^\s*(start|begin) (application|applying)\s*$|"
+                       r"^\s*bewerbung starten\s*$|^\s*i'?m interested\s*$|^\s*apply (with|via) (cv|resume|email)\s*$", re.I)
+NOT_OPENER = re.compile(r"submit|absenden|senden|send\b|linkedin|indeed|xing|login|log in|anmelden|sign in|register", re.I)
+
+
+def _has_form(page) -> bool:
+    try:
+        return page.locator("input[type=file], input[type=email], input[name*=mail i], "
+                            "input[autocomplete=given-name]").count() > 0
+    except Exception:
+        return False
+
+
+def open_application_form(page, report=None, clicks: int = 3):  # noqa: ARG001
+    """From a job ad to its form: click "Apply" / "Jetzt bewerben" (up to `clicks` times), following a new tab
+    if the form opens there. Returns the page that holds the form (or the last page reached)."""
+    for _ in range(clicks):
+        if _has_form(page):
+            return page
+        opener = None
+        for role in ("button", "link"):
+            found = page.get_by_role(role, name=OPEN_FORM)
+            try:
+                for i in range(min(found.count(), 6)):
+                    el = found.nth(i)
+                    name = (el.inner_text(timeout=1500) or el.get_attribute("aria-label") or "").strip()
+                    if el.is_visible() and not NOT_OPENER.search(name):
+                        opener = el
+                        break
+            except Exception:
+                continue
+            if opener is not None:
+                break
+        if opener is None:
+            return page
+        try:
+            with page.context.expect_page(timeout=4000) as new_tab:
+                opener.click()
+            page = new_tab.value                       # the form opened in a new tab
+            page.wait_for_load_state("domcontentloaded", timeout=30_000)
+        except Exception:
+            pass                                       # same tab (or nothing new): stay on this page
+        page.wait_for_timeout(2500)
+        if manual_only(page.url):                      # led to Workday / SuccessFactors / a job board
+            return page
+    return page
+
+
+def _try(action) -> bool:
+    """One field action; a field that will not take input (hidden, read-only, covered) is skipped, not fatal."""
+    try:
+        action()
+        return True
+    except Exception as exc:
+        log.debug("Skipped a field: %s", str(exc).splitlines()[0][:120])
+        return False
+
+
+def _put(el, text: str) -> bool:
+    """Type text into a box and check it stayed; some sites (React/Material UI) need real key presses."""
+    if not _try(lambda: el.fill(text, timeout=5000)):
+        return False
+    try:
+        if el.input_value(timeout=2000).strip() == text.strip():
+            return True
+        el.click(timeout=3000)
+        el.press("Control+A")
+        el.press_sequentially(text, delay=3, timeout=60_000)
+        return el.input_value(timeout=2000).strip() == text.strip()
+    except Exception as exc:
+        log.debug("Could not type into a field: %s", str(exc).splitlines()[0][:120])
+        return False
+
+
 def _open_browser(pw, headless: bool):
     """Tests: a throwaway headless Chromium. You: your installed Google Chrome with its own lasting
     profile (cookies and site sign-ins are kept), so "verify you are human" checks behave like in a
@@ -453,6 +550,10 @@ def _open_browser(pw, headless: bool):
             context = pw.chromium.launch_persistent_context(str(profile_dir), headless=False, no_viewport=True,
                                                             ignore_default_args=["--disable-extensions"],  # your password manager
                                                             **kwargs)
+            try:                                       # the sign-in window (social-setup) must use the same browser
+                (DATA_DIR / "browser-channel.txt").write_text(channel or "chromium", encoding="utf-8")
+            except OSError:
+                pass
             page = context.new_page()                  # a fresh tab; Chrome may close its own start tab
             for extra in context.pages:
                 if extra is not page and extra.url in ("about:blank", "chrome://newtab/", ""):
@@ -500,7 +601,7 @@ def answer_sheet(job: dict, profile: dict) -> str:
 
 
 def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], headless: bool = False,
-         inspect=None) -> FillReport:
+         inspect=None, ask=None) -> FillReport:
     from playwright.sync_api import sync_playwright
 
     url = target_url(job)
@@ -519,13 +620,9 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             raise RuntimeError(f"Could not open {url} ({str(exc).splitlines()[0]})") from None
         page.wait_for_timeout(2500)
 
-        # Some boards show the form only after clicking "Apply" (this opens the form; it does not submit).
-        if not page.locator("input[type=file], input[type=email]").count():
-            opener = page.get_by_role("link", name=re.compile(r"^\s*apply", re.I)).or_(
-                page.get_by_role("button", name=re.compile(r"^\s*apply( for this job| now)?\s*$", re.I)))
-            if opener.count():
-                opener.first.click()
-                page.wait_for_timeout(2500)
+        # Most ads show the form only after clicking "Apply" / "Jetzt bewerben" (this opens the form, it never
+        # submits). Up to 3 clicks, following a new tab when the form opens there.
+        page = open_application_form(page, report)
 
         # File uploads
         file_inputs = page.locator("input[type=file]")
@@ -538,7 +635,9 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             target = letter_file if re.search(r"cover|anschreiben|motivation", label) else cv_file
             if re.search(r"cover|anschreiben|motivation", label) or i == 0 or re.search(r"resume|cv|lebenslauf", label):
                 if target and Path(target).exists():
-                    el.set_input_files(target)
+                    if not _try(lambda: el.set_input_files(target, timeout=10_000)):
+                        report.needs_you.append(f"{info['label'] or 'file upload'} (upload yourself from _UPLOAD)")
+                        continue
                     report.uploaded.append(f"{info['label'] or 'file'} ← {Path(target).name}")
 
         # Text fields
@@ -560,23 +659,27 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             value = fit_to_input(value, info["type"]) if value else value
             question = "" if key else match_question(info["label"])
             if value:
-                el.fill(value)
-                if el.evaluate("e => e.getAttribute('role') === 'combobox' || !!e.getAttribute('aria-autocomplete')"):
-                    _pick_suggestion(page, el, value)        # e.g. location fields that need a list choice
+                if not _put(el, value):
+                    report.needs_you.append(f"{info['label'] or 'a field'} (type yourself)")
+                    continue
+                try:
+                    combo = el.evaluate("e => e.getAttribute('role') === 'combobox' || !!e.getAttribute('aria-autocomplete')")
+                except Exception:
+                    combo = False
+                if combo:
+                    _try(lambda: _pick_suggestion(page, el, value))        # e.g. location fields that need a list choice
                 report.filled.append(f"{info['label']} = {value[:60]}{'…' if len(value) > 60 else ''}")
             elif not key and not question and info["label"] and os.environ.get("ANTHROPIC_API_KEY") and \
                     (info["type"] == "textarea" or info["label"].rstrip(" *").endswith("?")):
                 # An open question we have no saved answer for: let Claude write one from your facts.
                 answer = claude_answer(info["label"], job, profile, letter_paragraphs)
-                if answer:
-                    el.fill(answer if info["type"] == "textarea" else answer[:250])
+                if answer and _put(el, answer if info["type"] == "textarea" else answer[:250]):
                     report.drafted.append(f"{info['label']} = {answer[:70]}…")
-                elif info["required"]:
-                    report.needs_you.append(info["label"])
+                elif info["required"] or answer:
+                    report.needs_you.append(info["label"] + (" (answer ready in form_answers.txt)" if answer else ""))
             elif question and (drafts.get(question) or os.environ.get("ANTHROPIC_API_KEY")):
                 answer = claude_answer(info["label"], job, profile, letter_paragraphs) or drafts.get(question, "")
-                if answer:
-                    el.fill(answer)
+                if answer and _put(el, answer):
                     report.drafted.append(f"{info['label']} = {answer[:70]}…")
             elif info["required"]:
                 report.needs_you.append(info["label"] or "(unlabelled required field)")
@@ -595,8 +698,7 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             if current and not PLACEHOLDER.match(current):
                 continue
             choice = choose_option(info["label"], options, values) or claude_choose(info["label"], options, job, profile)
-            if choice:
-                el.select_option(label=choice)
+            if choice and _try(lambda: el.select_option(label=choice, timeout=5000)):
                 report.filled.append(f"{info['label']} = {choice}")
             elif info["required"]:
                 report.needs_you.append(f"{info['label']} (choose yourself)")
@@ -628,7 +730,9 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             if choice:
                 idx = g["options"].index(choice)
                 radio = page.locator(f'input[type=radio][name="{name}"]').nth(idx)
-                radio.check()
+                if not _try(lambda: radio.check(timeout=5000)):
+                    report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
+                    continue
                 report.filled.append(f"{g['question'][:60]} = {choice}")
             else:
                 report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
@@ -655,6 +759,13 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             elif info["required"]:
                 report.needs_you.append(f"{info['label'][:60]} (choose yourself)")
 
+        # Everything still empty: your earlier answers, then the AI (only your facts), then you (asked once).
+        try:
+            from .formfill_ai import complete_form
+            complete_form(page, job, profile, report, ask=ask)
+        except Exception as exc:
+            log.warning("AI filling pass stopped: %s", str(exc).splitlines()[0][:160])
+
         # Mark the submit button, never click it.
         page.evaluate(BANNER_JS)
         buttons = page.locator("button, input[type=submit]")
@@ -666,6 +777,10 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
 
         if inspect:  # test hook: look at the page before it closes
             inspect(page)
+        log.info("Form: %d filled, %d uploaded, %d answers drafted, %d left for you",
+                 len(report.filled), len(report.uploaded), len(report.drafted), len(report.needs_you))
+        for item in report.needs_you:
+            log.info("  Left for you: %s", item[:110])
         if not headless:
             print("\nThe form is open in the browser. Review it, submit it yourself, then close the window.")
             page.wait_for_event("close", timeout=0)
