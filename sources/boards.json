@@ -758,6 +758,77 @@
       "slug": "octoenergy",
       "found": "2026-12-02",
       "why": "Energy supplier, 36 German jobs incl. Pricing & Data Analyst in Munich; analytics/data engineers seen in Berlin/Munich"
+    },
+    {
+      "name": "Kaisers (Allianz UX company)",
+      "ats": "personio",
+      "slug": "kaiser-x-labs",
+      "found": "2026-12-02",
+      "why": "Munich/Stuttgart/Frankfurt/Hanover, Junior Data & Analytics Consultant on its Personio board"
+    },
+    {
+      "name": "KoRo",
+      "ats": "personio",
+      "slug": "koro-handels-gmbh",
+      "found": "2026-12-02",
+      "why": "Berlin food brand, Senior Data Analyst, Analytics Engineer, Director Data & AI Readiness, tracking & analytics roles"
+    },
+    {
+      "name": "Packmatic",
+      "ats": "lever",
+      "slug": "Packmatic",
+      "found": "2026-12-02",
+      "why": "Berlin packaging start-up, Working Student Packaging Data & Specifications"
+    },
+    {
+      "name": "Cobrainer",
+      "ats": "personio",
+      "slug": "cobrainer",
+      "found": "2026-12-02",
+      "why": "Munich HR-tech, working student in data science / data engineering team"
+    },
+    {
+      "name": "AutoScout24",
+      "ats": "greenhouse",
+      "slug": "autoscout24",
+      "found": "2026-12-02",
+      "why": "Munich/Berlin car marketplace, analytics-engineer and data roles on its Greenhouse board"
+    },
+    {
+      "name": "Lovehoney Group",
+      "ats": "lever",
+      "slug": "lovehoneygroup",
+      "region": "eu",
+      "found": "2026-12-02",
+      "why": "Berlin e-commerce, Working Student Data Analyst and Working Student Data Engineer (EU Lever board)"
+    },
+    {
+      "name": "suena energy",
+      "ats": "personio",
+      "slug": "suena-energy",
+      "found": "2026-12-02",
+      "why": "Hamburg energy-trading start-up, Energy Data Analyst (two analysts for a new Data Analytics track)"
+    },
+    {
+      "name": "ClimatePartner",
+      "ats": "personio",
+      "slug": "climatepartner-gmbh",
+      "found": "2026-12-02",
+      "why": "Munich/Berlin climate company, Senior Data Analyst, Team Lead Data Analytics & BI, earlier BI working-student roles"
+    },
+    {
+      "name": "Emma - The Sleep Company",
+      "ats": "lever",
+      "slug": "emma-sleep",
+      "found": "2026-12-02",
+      "why": "Frankfurt, (Senior) Data Analyst, Data Analyst Finance, Analytics Engineer, data engineering roles"
+    },
+    {
+      "name": "Invia Flights (fluege.de)",
+      "ats": "personio",
+      "slug": "invia-flights",
+      "found": "2026-12-02",
+      "why": "Leipzig travel company, Working Student Technical Digital Analytics"
     }
   ]
 }

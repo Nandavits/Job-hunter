@@ -185,3 +185,16 @@
 - VC portfolio job boards (Getro-type): opportunities.northzone.com (Flink, many Berlin data roles), jobs.accel.com, portfoliojobs.tcv.com (Adevinta/Kleinanzeigen) – one Getro reader would cover many start-ups whose own ATS is hidden.
 - hitmarker.net – games-industry job board with InnoGames and other German games-studio data roles.
 - LichtBlick (lichtblick.de/karriere) – Hamburg energy, Werkstudent Data Analytics, Analytics Engineer; own career site.
+
+## 2026-12-02 (fourth run)
+
+**Searched:** Ashby analytics engineers in Berlin/Munich/Hamburg (again none on Ashby itself); Personio junior data/BI consultants and working-student data analysts in Hamburg/Berlin; EU-Greenhouse data analysts in Hamburg/Munich/Cologne; Greenhouse data roles in Munich; Lever data roles in Hamburg/Frankfurt/Köln and Berlin working students; Recruitee/Teamtailor/SmartRecruiters/Workday data roles; Personio data roles in Nürnberg/Leipzig/Dresden and Köln/Düsseldorf/Ruhr; Berlin climate/energy start-ups; Frankfurt fintech/e-commerce; "Traineeprogramm Data 2027"; Reddit/expat posts on job boards.
+
+**Added to boards.json (10):** Kaisers (kaiser-x-labs), KoRo, Cobrainer, suena energy, ClimatePartner, Invia Flights (Personio); Packmatic, Lovehoney Group (EU), Emma – The Sleep Company (Lever); AutoScout24 (Greenhouse). Each checked by opening a live data job page in Germany.
+
+**Looked at, not added:** Agora Think Tanks (Personio agora-thinktanks, only an old 2025 energy-data student job), Seven Senders (SmartRecruiters SevenSenders, BI working-student job expired), Tourlane (again: Greenhouse via own proxy), plusYOU Hamburg (coveto ATS, not supported), Tacto (Munich, job closed, ATS unknown), myne (BI working student, seen only on workingstudentjobs.de), ahead Hamburg and Statista (already via Arbeitnow), adjoe (join.com).
+
+**Suggested:**
+- coveto ATS (k<id>.coveto.de) – used by plusYOU Hamburg (Senior Data/Analytics Engineer, Staff Data Engineer, Senior Data Analyst); would need a new reader; jobs also reach the job agency.
+- rejobs.org – renewable-energy job board with German data-analyst roles (e.g. ClimatePartner); job alerts.
+- findenglish.de – expat directory; its job-board guide only recommends sites already covered (StepStone, Arbeitnow, Berlin Startup Jobs, Wellfound).
