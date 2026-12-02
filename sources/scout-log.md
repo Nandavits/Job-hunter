@@ -172,3 +172,16 @@
 - tietalent.com – tech/data job board (DE/CH) with English listings; job alerts.
 - home24 / softgarden – another data employer (Web Analyst, Junior Data Engineer, Data Scientist in Berlin) on softgarden; a softgarden reader would cover many Mittelstand employers too.
 - DeepL (Köln/Berlin, Analytics Engineer) – check `python -m jobhunter discover https://jobs.ashbyhq.com/DeepL` on the laptop.
+
+## 2026-12-02 (third run)
+
+**Searched:** EU-Greenhouse data analysts in Berlin and data engineers in Hamburg/Köln/Frankfurt; Lever data engineers in Munich and analysts in Berlin; Personio BI working-student roles in Berlin, data analysts in Köln/Bonn/Dortmund and data-engineering working students in Hamburg; SmartRecruiters/Workday data analysts in Hamburg/Düsseldorf/Frankfurt; Teamtailor/Recruitee data roles; SAP-career-site data jobs; "Traineeprogramm Data 2027"; Reddit/blog posts on job sites; named companies not yet covered (InnoGames, LichtBlick, Flink, auxmoney, commercetools, Verivox, Kleinanzeigen, Jimdo, New Work/kununu, McMakler, zolar, Ostrom, Tibber, Octopus Energy).
+
+**Added to boards.json (7):** DISH Digital, auxmoney (Personio); SPORTFIVE, HRS Group (SAP career sites jobs.sportfive.com, jobs.hrs.com – HRS not confirmed as SuccessFactors, Job Hunter's own test decides); commercetools (Greenhouse); InnoGames (EU Lever); Octopus Energy (Lever octoenergy, 36 German jobs incl. Pricing & Data Analyst Munich). Live job pages opened for DISH Digital, auxmoney, SPORTFIVE, InnoGames, Octopus and the commercetools board.
+
+**Looked at, not added:** Flink (Berlin analytics engineers/data analysts; ATS not identified), Kleinanzeigen (Adevinta, own careers site), Jimdo and New Work SE (ATS not identified), LichtBlick (own careers site lichtblick.de/karriere, Werkstudent Data Analytics Hamburg), Verivox (own careers site), DS Destination Solutions (Berlin BI working student, ATS not found), StackFuel (already via Arbeitnow), Clariness/AgentixLake/Digital Loop (join.com only), ippen digital (onlyfy, not supported).
+
+**Suggested:**
+- VC portfolio job boards (Getro-type): opportunities.northzone.com (Flink, many Berlin data roles), jobs.accel.com, portfoliojobs.tcv.com (Adevinta/Kleinanzeigen) – one Getro reader would cover many start-ups whose own ATS is hidden.
+- hitmarker.net – games-industry job board with InnoGames and other German games-studio data roles.
+- LichtBlick (lichtblick.de/karriere) – Hamburg energy, Werkstudent Data Analytics, Analytics Engineer; own career site.

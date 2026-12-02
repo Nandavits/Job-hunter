@@ -708,6 +708,56 @@
       "slug": "dksr-city",
       "found": "2026-12-02",
       "why": "Urban data platform, Data Engineer in Berlin/Aachen/Köln or remote in Germany"
+    },
+    {
+      "name": "DISH Digital",
+      "ats": "personio",
+      "slug": "dishdigital",
+      "found": "2026-12-02",
+      "why": "Düsseldorf hospitality tech (METRO group), Senior Data Analyst, Data Engineer, Data Architect, Working Student BI"
+    },
+    {
+      "name": "auxmoney",
+      "ats": "personio",
+      "slug": "auxmoney-gmbh",
+      "found": "2026-12-02",
+      "why": "Düsseldorf credit fintech, Werkstudent Data Analytics, (Junior) Analyst Reporting & Finance Analytics, Data Engineer"
+    },
+    {
+      "name": "SPORTFIVE",
+      "ats": "successfactors",
+      "host": "jobs.sportfive.com",
+      "found": "2026-12-02",
+      "why": "Hamburg sports marketing, Working Student Data Engineering, Azure Data Engineer, BI Manager (SAP career site)"
+    },
+    {
+      "name": "HRS Group",
+      "ats": "successfactors",
+      "host": "jobs.hrs.com",
+      "found": "2026-12-02",
+      "why": "Cologne/Berlin/Munich travel tech, Business Intelligence Analyst Munich (SAP-style career site, not confirmed)"
+    },
+    {
+      "name": "commercetools",
+      "ats": "greenhouse",
+      "slug": "commercetools",
+      "found": "2026-12-02",
+      "why": "Munich/Berlin commerce software, data analyst and AI roles seen on the board"
+    },
+    {
+      "name": "InnoGames",
+      "ats": "lever",
+      "slug": "innogames",
+      "region": "eu",
+      "found": "2026-12-02",
+      "why": "Hamburg games studio, Working Student Game Analysis, Data Scientist, InnoMaster Big Data Engineering (EU Lever board)"
+    },
+    {
+      "name": "Octopus Energy",
+      "ats": "lever",
+      "slug": "octoenergy",
+      "found": "2026-12-02",
+      "why": "Energy supplier, 36 German jobs incl. Pricing & Data Analyst in Munich; analytics/data engineers seen in Berlin/Munich"
     }
   ]
 }
