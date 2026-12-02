@@ -278,3 +278,45 @@ def test_personio_style_name_boxes(profile):
     fill({"url": page_file.as_uri(), "company": "X", "title": "DE"}, profile, {}, ["p"], headless=True, inspect=inspect)
     assert seen["first"] == profile["personal"]["first_name"] and seen["last"] == profile["personal"]["last_name"]
     assert seen["avail"]
+
+
+@pytest.mark.skipif(not _chromium_available(), reason="Playwright Chromium not installed")
+def test_a_field_that_will_not_take_input_is_skipped_not_fatal(profile, tmp_path):
+    from conftest import FIX
+    from jobhunter.autofill import fill
+    seen = {}
+
+    def inspect(page):
+        seen["email"] = page.locator("#em").input_value()
+        seen["first"] = page.locator("#fn").input_value()
+    job = {"company": "Picnic", "title": "Analyst", "apply_url": (FIX / "forms" / "stubborn_field.html").as_uri()}
+    report = fill(job, profile, {}, ["One.", "Two.", "Three.", "Four."], headless=True, inspect=inspect)
+    assert seen["email"] == profile["personal"]["email"]          # the form went on after the stuck fields
+    assert seen["first"] == profile["personal"]["first_name"]
+    assert report.filled
+
+
+@pytest.mark.skipif(not _chromium_available(), reason="Playwright Chromium not installed")
+def test_material_ui_labels_next_to_the_field_are_read(profile, tmp_path, monkeypatch):
+    from conftest import FIX
+    from jobhunter import autofill
+    from jobhunter.autofill import fill
+    asked = []
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(autofill, "claude_answer", lambda q, *a: asked.append(q) or "I started a student data club.")
+    monkeypatch.setattr(autofill, "claude_choose", lambda *a: "")
+    seen = {}
+
+    def inspect(page):
+        seen.update({n: page.locator(f"input[name={n}]").input_value()
+                     for n in ("first_name", "last_name", "email", "question_65710247", "question_65710248")})
+        seen["story"] = page.locator("textarea[name=question_65710252]").input_value()
+    job = {"company": "Picnic", "title": "Analyst", "apply_url": (FIX / "forms" / "mui_like.html").as_uri()}
+    fill(job, profile, {}, ["One.", "Two.", "Three.", "Four."], headless=True, inspect=inspect)
+    p = profile["personal"]
+    assert seen["first_name"] == p["first_name"] and seen["last_name"] == p["last_name"]
+    assert seen["email"] == p["email"]
+    assert "linkedin" in seen["question_65710247"].lower()
+    assert seen["story"] == "I started a student data club."
+    assert len([q for q in asked if "entrepreneurial" in q]) == 1      # the hidden twin box is not a second question
+    assert "graduat" not in seen["question_65710248"].lower()

@@ -51,6 +51,7 @@ BIG = [
     _sf("BMW Group", "jobs.bmwgroup.com"),
     _sf("ZF Group", "jobs.zf.com"),
     _sf("Schaeffler", "jobs.schaeffler.com"),
+    _sf("DEKRA", "careers.dekra.com"),
     _wd("Deutsche Bank", "db.wd3.myworkdayjobs.com", "DBWebsite"),
     _wd("Airbus", "ag.wd3.myworkdayjobs.com", "Airbus"),
     _sr("Bosch", "BoschGroup"),

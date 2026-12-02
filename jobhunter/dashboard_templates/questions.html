@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Questions from application forms</h2>
+<p class="muted">Form questions Job Hunter could not answer from your profile (for example your school, grades or a
+work-permit detail). Answer once: every later form uses your answer. Leave out anything you don't want to share.</p>
+{% if saved %}<div class="note">Saved. The next auto-fill uses it.</div>{% endif %}
+{% if not entries %}<p>No questions yet. When a form asks something Job Hunter doesn't know, it appears here.</p>{% endif %}
+{% for e in entries %}
+<form method="post" action="/questions" class="card" style="margin:10px 0">
+<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="key" value="{{ e.key }}">
+<b>{{ e.question }}</b>{% if not e.answer %} <span class="pill">needs your answer</span>{% endif %}
+{% if e.jobs %}<div class="muted">Asked by: {{ e.jobs|join(', ') }}</div>{% endif %}
+{% if e.options %}<div class="muted">Options on the form: {{ e.options|join(' | ') }}</div>{% endif %}
+<textarea name="answer" rows="{{ 3 if (e.answer or '')|length > 80 else 1 }}" style="width:100%">{{ e.answer or '' }}</textarea>
+<button>Save</button></form>
+{% endfor %}</div>{% endblock %}

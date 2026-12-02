@@ -552,3 +552,65 @@ def filter_jobs(jobs: list[Job], cfg: dict) -> tuple[list[Job], list[Job]]:
         (dropped if job.excluded_reason else kept).append(job)
     kept.sort(key=lambda j: j.score, reverse=True)
     return kept, dropped
+
+
+# --------------------------------------------------------------------------- interview chance
+JUNIOR_LEVEL = re.compile(r"\b(?:junior|jr\.?|graduate|entry[- ]level|trainee|associate|werkstudent\w*|working student|"
+                          r"student(?:ische)?|intern(?:ship)?|praktik\w*|absolvent\w*|berufseinst\w*|einsteiger\w*|"
+                          r"young professional|career starter|early career)\b", re.I)
+SENIOR_LEVEL = re.compile(r"\b(?:senior|sr\.?|lead|principal|staff|head of|director|manager|leiter\w*|"
+                          r"teamlead\w*|architect|expert|experte)\b", re.I)
+
+
+def interview_chance(job: dict, cfg: dict) -> tuple[int, list[str]]:
+    """How likely this application is to lead to an interview call (0-100), and why.
+
+    Starts from the match score, then what recruiters' screening does:
+    - level: junior / graduate / working-student roles fit; senior / lead roles mostly reject career starters
+    - years: an ad asking for more years than you have is the most common knockout question
+    - freshness: most interviews go to people who apply in the first 48 hours (recruiters review the
+      early applications and often stop there)
+    """
+    from .dates import age_days
+    score = int(job.get("score") or 0)
+    title = str(job.get("title") or "")
+    text = str(job.get("description") or "")
+    why: list[str] = []
+    chance = score
+    if JUNIOR_LEVEL.search(title):
+        chance += 12
+        why.append("entry level fits you")
+    elif SENIOR_LEVEL.search(title):
+        chance -= 30
+        why.append("senior role: career starters are rarely invited")
+    years = min_years_required(text)
+    max_years = cfg.get("max_years_experience")
+    if years is not None and max_years is not None:
+        if years > int(max_years) + 1:
+            chance -= 30
+            why.append(f"asks {years}+ years (you have about {max_years})")
+        elif years > int(max_years):
+            chance -= 12
+            why.append(f"asks {years}+ years, a stretch")
+        elif years <= 1:
+            chance += 5
+    posted = str(job.get("posted_at") or "")[:10]
+    age = age_days(posted) if posted else age_days(str(job.get("collected_at") or ""))
+    if age is not None:
+        if age <= 1:
+            chance += 10
+            why.append("posted today/yesterday: apply now")
+        elif age <= 2:
+            chance += 5
+            why.append("posted 2 days ago")
+        elif age > 14:
+            chance -= 20
+            why.append(f"posted {age} days ago: most interviews already given")
+        elif age > 7:
+            chance -= 10
+            why.append(f"posted {age} days ago")
+    german = str((job.get("extra") or {}).get("german") or "")[:2].upper() if isinstance(job.get("extra"), dict) else ""
+    if german in ("B2", "C1", "C2"):
+        chance -= 15
+        why.append(f"asks German {german}")
+    return max(0, min(100, chance)), why

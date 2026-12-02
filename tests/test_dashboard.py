@@ -342,3 +342,26 @@ def test_missing_pdf_is_made_before_filling_the_upload_folder(tmp_path, monkeypa
     fill_upload_folder({"company": "Rockstar"}, out / "CV_A.docx", out / "Letter_A.docx", "", {}, folder=folder)
     assert made == ["CV_A.docx", "Letter_A.docx"]
     assert {p.suffix for p in folder.iterdir()} == {".pdf", ".docx", ".txt"}
+
+
+def test_ads_that_cannot_be_read_stop_the_button_coming_back(tmp_path, monkeypatch):
+    import time
+    from jobhunter import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    store = Store(f"sqlite:///{tmp_path / 'j.db'}")
+    job = Job(source="englishjobs", external_id="e1", company="Acme", title="Data Analyst",
+              url="https://englishjobs.de/clickout/123", location="Berlin")
+    store.save([job])
+    c = TestClient(create_app(S(), store, launcher=print, checker=lambda j: None, fetcher=lambda url: ""))
+    page = c.get("/").text
+    assert "Read and check their ads now" in page
+    token = re.search(r'name="token" value="([^"]+)"', page).group(1)
+    c.post("/read-ads", data={"token": token}, follow_redirects=False)
+    for _ in range(50):                                   # the reading runs in the background
+        done = c.get("/?reading=1").text
+        if "Done:" in done:
+            break
+        time.sleep(0.1)
+    assert "could not be read" in done
+    assert (tmp_path / "unreadable-ads.json").exists()
+    assert "Read and check their ads now" not in c.get("/").text

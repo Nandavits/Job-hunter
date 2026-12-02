@@ -66,3 +66,42 @@ def test_fresh_jobs_and_apply_now_email(settings, tmp_path, monkeypatch):
     assert subject == "Job Hunter: APPLY NOW – Data Engineer at Acme"
     assert "must-haves you have: 1/2" in body and "Missing: Snowflake" in body and "https://acme.example/jobs/1" in body
     assert files == [str(folder / "cv.pdf")]
+
+
+def test_interview_chance_prefers_fresh_entry_level_jobs_you_qualify_for():
+    from jobhunter.filters import interview_chance
+    cfg = {"max_years_experience": 2}
+    today = date.today().isoformat()
+    junior, why = interview_chance({"title": "Junior Data Engineer (m/w/d)", "score": 70, "posted_at": today,
+                                    "description": "At least 1 year of experience with SQL."}, cfg)
+    senior, why_s = interview_chance({"title": "Senior Data Engineer", "score": 85, "posted_at": today,
+                                      "description": "At least 5 years of experience in data engineering."}, cfg)
+    old, why_o = interview_chance({"title": "Data Analyst", "score": 85, "description": "",
+                                   "posted_at": (date.today() - timedelta(days=20)).isoformat()}, cfg)
+    assert junior > old > senior
+    assert "entry level fits you" in why and any("5+ years" in w for w in why_s) and any("20 days" in w for w in why_o)
+
+
+def test_morning_list_once_a_day_best_chance_first(settings, tmp_path, monkeypatch):
+    from datetime import datetime
+    from jobhunter import notify, pipeline
+    from jobhunter.models import Job
+    from jobhunter.storage import Store
+    monkeypatch.setattr(pipeline, "DATA_DIR", tmp_path)
+    sent = []
+    monkeypatch.setattr(notify, "send_email", lambda *a: sent.append(a) or True)
+    store = Store(f"sqlite:///{tmp_path / 'j.db'}")
+    today = date.today().isoformat()
+    for title, score in (("Senior Data Engineer", 85), ("Junior Data Engineer", 75)):
+        job = Job("t", title, "Acme", title, "https://x/" + title.split()[0], posted_at=today,
+                  description="SQL and Python. " * 10)
+        job.score = score
+        store.save([job])
+        store.update(job.uid, status="prepared")
+    early = datetime.combine(date.today(), datetime.min.time()).replace(hour=5)
+    assert not pipeline.send_morning_list(settings, store, now=early)            # before 7: nothing
+    seven = early.replace(hour=7, minute=5)
+    assert pipeline.send_morning_list(settings, store, now=seven)
+    assert not pipeline.send_morning_list(settings, store, now=seven.replace(minute=35))   # once a day
+    body = sent[0][3]
+    assert body.index("Junior Data Engineer") < body.index("Senior Data Engineer") if "Senior" in body else True

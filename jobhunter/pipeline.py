@@ -399,7 +399,8 @@ def send_apply_now(settings: Settings, store: Store, prepared: dict) -> bool:
     rows = []
     for uid, docs in prepared.items():
         job = store.get(uid)
-        if not job or (job.get("score") or 0) < hot_score or not is_fresh(job):
+        from .filters import interview_chance
+        if not job or not is_fresh(job) or interview_chance(job, settings.search)[0] < hot_score:
             continue
         try:
             info = json.loads(Path(docs["folder"], "tailoring.json").read_text(encoding="utf-8"))
@@ -436,6 +437,55 @@ def send_apply_now(settings: Settings, store: Store, prepared: dict) -> bool:
         f" (+{len(rows) - 1} more)" if len(rows) > 1 else "")
     return notify.send_email(settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD"),
                              subject, body, html_body, files)
+
+
+def send_morning_list(settings: Settings, store: Store, now: datetime | None = None) -> bool:
+    """Once a day at 07:00 (tailoring.morning_hour): every prepared, not yet applied job, best interview chance
+    first, CV + letter of the top 5 attached. Applications sent 6-10 a.m. get the most interview calls."""
+    cfg = settings.config.get("tailoring", {})
+    if cfg.get("morning_list", True) is False:
+        return False
+    now = now or datetime.now()
+    if now.hour < int(cfg.get("morning_hour", 7)) or now.hour >= 11:
+        return False
+    marker = DATA_DIR / "morning-list-sent.txt"
+    today = now.date().isoformat()
+    try:
+        if marker.read_text(encoding="utf-8").strip() == today:
+            return False
+    except OSError:
+        pass
+    from .filters import interview_chance
+    rows = []
+    for job in store.list(status="prepared", limit=500):
+        chance, why = interview_chance(job, settings.search)
+        if chance >= int(cfg.get("morning_min_chance", 50)):
+            rows.append((chance, why, job))
+    if not rows:
+        return False
+    rows.sort(key=lambda r: -r[0])
+    import html as _html
+    text, page, files = [], [], []
+    for n, (chance, why, job) in enumerate(rows[:15]):
+        link = job.get("apply_url") or job.get("url") or ""
+        text.append(f"{n + 1}. {job['title']} at {job['company']} ({job.get('location', '')}): interview chance "
+                    f"{chance} ({', '.join(why) or 'match ' + str(job.get('score'))})\n   {link}")
+        page.append(f"<li><b>{_html.escape(job['title'])}</b> at {_html.escape(job['company'])} "
+                    f"({_html.escape(job.get('location', ''))}): interview chance <b>{chance}</b>"
+                    f"<br><span style='color:#666'>{_html.escape(', '.join(why))}</span>"
+                    f"<br><a href='{_html.escape(link)}'>Apply</a></li>")
+        if n < 5:
+            files += [p for p in (job.get("cv_path"), job.get("letter_path")) if p]
+    intro = (f"Good morning! {len(rows)} jobs are ready to apply to, best chance first. Applications sent before "
+             "10 a.m. get the most interview calls; jobs posted in the last 2 days matter most. Documents for the "
+             "top 5 are attached.")
+    ok = notify.send_email(settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD"),
+                           f"Job Hunter: apply this morning – {len(rows)} jobs ready", intro + "\n\n" + "\n".join(text),
+                           f"<p>{intro}</p><ol>" + "".join(page) + "</ol>", files)
+    if ok:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(today, encoding="utf-8")
+    return ok
 
 
 def check_application_replies(settings: Settings, store: Store) -> list[str]:
@@ -547,7 +597,8 @@ def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True,
         # tailoring.top_n (default 12) new jobs in every run (every 30 minutes)
         top_n = int(settings.config.get("tailoring", {}).get("top_n", 12))
         candidates = [j for j in new_jobs if j["source"] != "email" and len(j.get("description") or "") > 100]
-        candidates.sort(key=lambda j: (not is_fresh(j), -(j.get("score") or 0)))
+        from .filters import interview_chance
+        candidates.sort(key=lambda j: -interview_chance(j, search)[0])     # freshness, level, years, match
         for job in candidates[:top_n]:
             try:
                 prepared[job["uid"]] = prepare_job(settings, store, job)
@@ -559,6 +610,12 @@ def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True,
             send_apply_now(settings, store, prepared)
         except Exception as exc:
             log.warning("Apply-now email failed: %s", exc)
+
+    if send_digest:
+        try:
+            send_morning_list(settings, store)
+        except Exception as exc:
+            log.warning("Morning list failed: %s", exc)
 
     interview_packs = []
     if make_docs:

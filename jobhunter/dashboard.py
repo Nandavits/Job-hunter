@@ -347,6 +347,11 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         r["country"] = country_of(r.get("location"), search)
         r["why"] = fit_summary(r, search) if r["status"] != "skipped" else ""
         r["busy"] = busy.get(r["uid"], "")
+        try:                                       # how likely an interview call is (level, years, freshness)
+            from .filters import interview_chance
+            r["chance"], r["chance_why"] = interview_chance(r, search)
+        except Exception:
+            r["chance"], r["chance_why"] = r.get("score") or 0, []
         return r
 
     @app.get("/", response_class=HTMLResponse)
@@ -380,7 +385,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         if country:
             rows = [r for r in rows if r["country"] == country]
         rows.sort(key=lambda r: str(r.get("posted_at") or ""), reverse=True)     # newest first ...
-        rows.sort(key=lambda r: -(r.get("score") or 0))                          # ... within each score
+        rows.sort(key=lambda r: -(r.get("chance") or 0))                         # ... best interview chance first
         skip = unreadable()
         no_ad = sum(1 for r in rows if needs_ad(r, skip))
         return view(request, "jobs.html", rows=rows[:300], no_ad=no_ad, ads_busy=ads_busy, status=status, country=country, countries=countries,

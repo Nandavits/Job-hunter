@@ -251,3 +251,9 @@ def test_sales_and_hr_programmes_do_not_count_as_data_or_it():
     assert is_graduate_programme("Graduate Programme - Technology, Data & Innovation", cfg)
     assert is_graduate_programme("Trainee Sales Data Analytics", cfg)               # data job in a sales team
     assert is_graduate_programme("Digital Trainee Programme 2027", cfg)
+
+
+def test_dekra_career_portal_is_read():
+    from jobhunter.bigcompanies import BIG
+    dekra = [c for c in BIG if c["name"] == "DEKRA"]
+    assert dekra and dekra[0]["ats"] == "successfactors" and dekra[0]["host"] == "careers.dekra.com"

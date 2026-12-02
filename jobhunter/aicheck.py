@@ -95,6 +95,14 @@ def key_for(job: dict, profile: dict) -> str:
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
 
 
+def has_check(uid: str) -> bool:
+    """True when the AI has read this job's ad: its score then wins over the quick keyword score."""
+    try:
+        return (_folder() / f"{uid}.json").is_file()
+    except Exception:
+        return False
+
+
 def cached(job: dict, profile: dict) -> dict | None:
     try:
         data = json.loads((_folder() / f"{job['uid']}.json").read_text(encoding="utf-8"))

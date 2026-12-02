@@ -32,7 +32,9 @@ def fill_upload_folder(job: dict, cv: Path, letter: Path | None, answers: str, p
         if old.is_file() and old.suffix.lower() in OURS:
             old.unlink()
     me, made = _person(profile), []
-    for src, stem in ((cv, f"CV_{me}"), (letter, f"Cover_Letter_{me}")):
+    de = bool(cv) and Path(cv).name.startswith("Lebenslauf")       # German documents keep German names
+    for src, stem in ((cv, f"{'Lebenslauf' if de else 'CV'}_{me}"),
+                      (letter, f"{'Anschreiben' if de else 'Cover_Letter'}_{me}")):
         if src and Path(src).is_file() and not Path(src).with_suffix(".pdf").is_file() and make_pdf:
             from .documents import to_pdf            # most upload forms only take PDF: make it if missing
             to_pdf(Path(src).with_suffix(".docx"))
