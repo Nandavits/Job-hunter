@@ -88,13 +88,34 @@ class _Writer:
                 if fonts.get(qn(attr)) in ("Symbol", "Wingdings", "Courier New"):
                     fonts.set(qn(attr), FONT)
 
-    def bullet(self, text: str):
+    def bullet(self, text: str, bold: tuple | list = ()):
+        """A bullet point; the words in `bold` (skills the ad asks for) are bold, at most 3 per bullet."""
         p = self.doc.add_paragraph(style="List Bullet")
         fmt = p.paragraph_format
         fmt.space_before, fmt.space_after = Pt(0), Pt(0.5)
         fmt.left_indent, fmt.first_line_indent = Cm(0.63), Cm(-0.39)
-        r = p.add_run(text)
-        r.font.name, r.font.size = FONT, Pt(self.body_pt)
+        for part, strong in bold_parts(text, bold):
+            r = p.add_run(part)
+            r.font.name, r.font.size = FONT, Pt(self.body_pt)
+            r.bold = strong
+
+
+def bold_parts(text: str, terms, most: int = 3) -> list[tuple[str, bool]]:
+    """Split text into (piece, bold) runs: the first `most` different ad skills found are bold."""
+    terms = sorted({t for t in terms if t and len(t) > 1}, key=len, reverse=True)
+    if not terms:
+        return [(text, False)]
+    pattern = re.compile(r"(?<![\w-])(" + "|".join(re.escape(t) for t in terms) + r")(?![\w-])", re.I)
+    out, pos, seen = [], 0, set()
+    for m in pattern.finditer(text):
+        key = m.group(1).lower()
+        if key in seen or len(seen) >= most:
+            continue
+        seen.add(key)
+        out += [(text[pos:m.start()], False), (m.group(1), True)]
+        pos = m.end()
+    out.append((text[pos:], False))
+    return [(piece, strong) for piece, strong in out if piece]
 
 
 MAX_BULLETS = 6                                  # per job on the CV (profile.yaml: max_bullets to change)
@@ -235,7 +256,10 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
     for group, prefix in (("bullets", "bullet."), ("projects", "project."), ("skill_groups", "skill_group.")):
         if isinstance(texts.get(group), dict):
             texts = {**{prefix + k: v for k, v in texts[group].items()}, **{k: v for k, v in texts.items() if k != group}}
-    tr = (lambda key, english: texts.get(key) or english) if de else (lambda key, english: english)
+    rewrites = getattr(t, "rewrites", None) or {}              # English: your bullets in the ad's wording
+    tr = (lambda key, english: texts.get(key) or english) if de else (lambda key, english: rewrites.get(key) or english)
+    # ad skills in bold inside bullets: off unless profile.yaml says  bold_skills: true
+    asked = list(getattr(t, "skill_priority", None) or []) if profile.get("bold_skills") else []
     when = german_dates if de else (lambda x: x)
 
     def summary():
@@ -252,7 +276,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
             w.para([(when(exp["dates"]), {"italic": True, "color": DATE_COLOR})], after=1, keep_next=True)
             # at most MAX_BULLETS per job: the ones that fit this ad best (recruiters skim, 10 bullets get skipped)
             for k in list(t.bullet_order.get(i, range(len(exp["bullets"]))))[:int(profile.get("max_bullets", MAX_BULLETS))]:
-                w.bullet(tr(f"bullet.{i}.{k}", exp["bullets"][k]["text"]))
+                w.bullet(tr(f"bullet.{i}.{k}", exp["bullets"][k]["text"]), bold=asked)
 
     def skills_section():
         w.heading(h["skills"])
@@ -268,7 +292,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         w.heading(h["projects"])
         for proj in profile["projects"]:
             w.para([(f"{proj['name']} | {proj['stack']}", {"bold": True})], before=1, keep_next=True)
-            w.bullet(tr(f"project.{proj['name']}", proj["bullet"]))
+            w.bullet(tr(f"project.{proj['name']}", proj["bullet"]), bold=asked)
             for k, extra in enumerate(proj.get("more") or []):   # students: a second line per project
                 w.bullet(tr(f"project_more.{proj['name']}.{k}", str(extra)))
 

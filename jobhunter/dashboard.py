@@ -6,6 +6,7 @@ Runs on your own computer only (127.0.0.1) and reads the same database as Job Hu
 Nothing is ever submitted: "Apply" opens the application in a browser and fills it; you click Submit.
 """
 from __future__ import annotations
+import json
 
 from urllib.parse import quote
 
@@ -459,8 +460,15 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         if job.get("source") == "linkedin-post":
             from .posts import info as post_info
             post = post_info(uid)
+        hr = {}
+        cv = local_file(job.get("cv_path") or "")
+        if cv:
+            try:
+                hr = json.loads((cv.parent / "tailoring.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                hr = {}
         return view(request, "job.html", j=enrich(job), statuses=STATUSES,
-                    earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post)
+                    earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post, hr=hr)
 
     @app.post("/job/{uid}/files")
     def files_to_upload_folder(uid: str, token_: str = Form("", alias="token")):

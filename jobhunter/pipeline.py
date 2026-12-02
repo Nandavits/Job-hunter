@@ -347,9 +347,25 @@ def prepare_job(settings: Settings, store: Store, job: dict) -> dict:
         "language": t.language,
         "english_copy": {k: Path(v).name for k, v in docs.items() if k.endswith("_en")},
         "german_texts": len(getattr(t, "texts", {}) or {}),
+        "what_hr_wants": t.requirements, "interview_tips": t.interview_tips,
+        "bullets_in_ad_wording": len(getattr(t, "rewrites", {}) or {}),
         "ad_skills_you_have_all_on_cv": t.skill_priority,
         "ad_skills_you_lack_not_added": (job.get("extra") or {}).get("missing_skills", []),
     }, indent=2), encoding="utf-8")
+    if t.requirements or t.interview_tips:
+        notes = Path(docs["folder"], "NOTES.md")
+        lines = ["", "## What HR wants (and what you have)"]
+        for r in t.requirements:
+            mark = {"yes": "✔", "partly": "~", "no": "✘"}[r["you_have"]]
+            lines.append(f"- {mark} {r['requirement']} ({'must have' if r['must_have'] else 'nice to have'})"
+                         + (f": {r['evidence']}" if r.get("evidence") else ""))
+        if t.interview_tips:
+            lines += ["", "## For the interview"] + [f"- {tip}" for tip in t.interview_tips]
+        try:
+            notes.write_text((notes.read_text(encoding="utf-8") if notes.exists() else "") + "\n".join(lines) + "\n",
+                             encoding="utf-8")
+        except OSError:
+            pass
     if settings.config.get("tailoring", {}).get("linkedin_outreach", False):
         from .outreach import as_text, draft
         o = draft(profile, job, t.letter_paragraphs, t.skill_priority,
@@ -361,6 +377,65 @@ def prepare_job(settings: Settings, store: Store, job: dict) -> dict:
                  letter_path=docs.get("letter_pdf") or docs["letter_docx"])
     log.info("Prepared %s – %s (%s)", job["company"], job["title"], t.engine)
     return docs
+
+
+def is_fresh(job: dict, days: int = 2) -> bool:
+    """Posted in the last `days` days (a job without a date counts as fresh: it was just found)."""
+    posted = str(job.get("posted_at") or "")[:10]
+    if not posted:
+        return True
+    try:
+        return (date.today() - date.fromisoformat(posted)).days <= days
+    except ValueError:
+        return True
+
+
+def send_apply_now(settings: Settings, store: Store, prepared: dict) -> bool:
+    """One email right away for strong, fresh matches: apply link, what HR wants, CV + letter attached."""
+    cfg = settings.config.get("tailoring", {})
+    if cfg.get("apply_now_email", True) is False:       # its own switch: also when the daily digest is off
+        return False
+    hot_score = int(cfg.get("apply_now_score", 80))
+    rows = []
+    for uid, docs in prepared.items():
+        job = store.get(uid)
+        if not job or (job.get("score") or 0) < hot_score or not is_fresh(job):
+            continue
+        try:
+            info = json.loads(Path(docs["folder"], "tailoring.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError, KeyError):
+            info = {}
+        rows.append((job, docs, info))
+    if not rows:
+        return False
+    import html as _html
+    rows.sort(key=lambda r: -(r[0].get("score") or 0))
+    text, page, files = [], [], []
+    for job, docs, info in rows[:5]:
+        link = job.get("apply_url") or job.get("url") or ""
+        wants = info.get("what_hr_wants") or []
+        must = [w for w in wants if w.get("must_have")]
+        have = sum(1 for w in must if w.get("you_have") == "yes")
+        lacks = [w["requirement"] for w in must if w.get("you_have") == "no"]
+        line = (f"{job['title']} at {job['company']} ({job.get('location', '')}), match {job.get('score')}"
+                + (f", must-haves you have: {have}/{len(must)}" if must else ""))
+        text += [line, f"  Apply: {link}"] + ([f"  Missing: {', '.join(lacks)}"] if lacks else []) + [""]
+        page.append(f"<li><b>{_html.escape(job['title'])}</b> at {_html.escape(job['company'])} "
+                    f"({_html.escape(job.get('location', ''))}), match {job.get('score')}"
+                    + (f", must-haves you have: {have}/{len(must)}" if must else "")
+                    + f"<br><a href='{_html.escape(link)}'>Apply now</a>"
+                    + (f"<br>Missing: {_html.escape(', '.join(lacks))}" if lacks else "") + "</li>")
+        files += [docs.get(k) for k in ("cv_pdf", "letter_pdf") if docs.get(k)]
+    body = ("Fresh, strong matches: your CV and cover letter for each are attached. Applying in the first day "
+            "gets the most interview calls.\n\n" + "\n".join(text) + "\nJob Hunter never sends applications: "
+            "you check the documents and click Submit.")
+    html_body = ("<p>Fresh, strong matches: your CV and cover letter for each are attached. Applying in the first "
+                 "day gets the most interview calls.</p><ul>" + "".join(page) + "</ul><p>Job Hunter never sends "
+                 "applications: you check the documents and click Submit.</p>")
+    subject = f"Job Hunter: APPLY NOW – {rows[0][0]['title']} at {rows[0][0]['company']}" + (
+        f" (+{len(rows) - 1} more)" if len(rows) > 1 else "")
+    return notify.send_email(settings.env("GMAIL_ADDRESS"), settings.env("GMAIL_APP_PASSWORD"),
+                             subject, body, html_body, files)
 
 
 def check_application_replies(settings: Settings, store: Store) -> list[str]:
@@ -462,13 +537,22 @@ def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True,
 
     prepared: dict[str, dict] = {}
     if make_docs:
-        top_n = settings.config.get("tailoring", {}).get("top_n", 5)
+        # Be among the first applicants: freshest jobs first, then the best match; documents for up to
+        # tailoring.top_n (default 12) new jobs in every run (every 30 minutes)
+        top_n = int(settings.config.get("tailoring", {}).get("top_n", 12))
         candidates = [j for j in new_jobs if j["source"] != "email" and len(j.get("description") or "") > 100]
+        candidates.sort(key=lambda j: (not is_fresh(j), -(j.get("score") or 0)))
         for job in candidates[:top_n]:
             try:
                 prepared[job["uid"]] = prepare_job(settings, store, job)
             except Exception as exc:
                 log.warning("Could not prepare %s: %s", job["title"], exc)
+
+    if prepared and send_digest:
+        try:
+            send_apply_now(settings, store, prepared)
+        except Exception as exc:
+            log.warning("Apply-now email failed: %s", exc)
 
     interview_packs = []
     if make_docs:

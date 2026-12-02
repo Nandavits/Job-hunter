@@ -63,6 +63,9 @@ class Tailoring:
     skill_priority: list[str] = field(default_factory=list)   # your skills this ad asks for, listed first
     language: str = "en"                                       # "de": German CV and letter (German ad)
     texts: dict = field(default_factory=dict)                  # German versions: bullets, projects, skill groups
+    rewrites: dict = field(default_factory=dict)               # "bullet.i.k" -> same fact in the ad's wording
+    requirements: list = field(default_factory=list)           # what HR asks for, and whether you have it
+    interview_tips: list = field(default_factory=list)         # how to talk about the gaps
 
 
 def doc_language(job: dict, cfg: dict | None = None) -> str:
@@ -220,8 +223,17 @@ Hard rules:
   Paragraph 1: why this role/company (specific to the ad). Paragraph 2: strongest matching evidence
   from the profile. Paragraph 3: further fit + honest note on the main gap, if any. Paragraph 4: based
   in the candidate's city, works in English, wants to discuss.
-- bullet_order: for each experience index, the bullet indices from most to least relevant. Include every index.
-- skills_order: every skills category name, most relevant first.
+- bullet_order: one entry per experience: {"experience": index, "order": bullet indices from most to least
+  relevant}. Include every bullet index.
+- bullet_rewrites: for the 6-8 MOST relevant bullets, the same bullet rephrased in the ad's vocabulary so a
+  recruiter or ATS sees the match (ad says "ETL pipelines" -> say "ETL pipelines" for the candidate's data
+  ingestion/transformation work). Keep EVERY fact and number exactly; never add a tool, method or result that is
+  not already in that bullet or elsewhere in the profile. Same length or shorter. Skip bullets that already fit.
+- requirements: what HR asks for, as 5-10 short items (one skill, tool, degree, language or experience each),
+  must_have true for required ones and false for "nice to have"; you_have "yes", "partly" or "no" judged ONLY
+  from the profile; evidence: where in the profile it shows (or what is missing), max 15 words.
+- interview_tips: 2-4 short, honest tips for the interview, mainly how to answer questions about the gaps
+  (adjacent experience, how fast the candidate can learn it), in the ad's language of the role.
 
 """ + STYLE_RULES + """
 
@@ -236,8 +248,17 @@ TAILORING_TOOL = {
         "properties": {
             "title": {"type": "string"},
             "summary": {"type": "string"},
-            "bullet_order": {"type": "object", "description": 'experience index -> bullet indices, e.g. {"0": [2,0,1]}',
-                             "additionalProperties": {"type": "array", "items": {"type": "integer"}}},
+            "bullet_order": {"type": "array", "items": {"type": "object", "properties": {
+                "experience": {"type": "integer"}, "order": {"type": "array", "items": {"type": "integer"}}},
+                "required": ["experience", "order"]}},
+            "bullet_rewrites": {"type": "array", "items": {"type": "object", "properties": {
+                "experience": {"type": "integer"}, "bullet": {"type": "integer"}, "text": {"type": "string"}},
+                "required": ["experience", "bullet", "text"]}},
+            "requirements": {"type": "array", "items": {"type": "object", "properties": {
+                "requirement": {"type": "string"}, "must_have": {"type": "boolean"},
+                "you_have": {"type": "string", "enum": ["yes", "partly", "no"]}, "evidence": {"type": "string"}},
+                "required": ["requirement", "must_have", "you_have"]}},
+            "interview_tips": {"type": "array", "items": {"type": "string"}},
             "skills_order": {"type": "array", "items": {"type": "string"}},
             "cover_letter": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 4},
             "fit_notes": {"type": "array", "items": {"type": "string"}},
@@ -268,10 +289,13 @@ def _extract_json(text: str) -> dict:
 
 
 def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
+    raw_order = data.get("bullet_order") or {}
+    if isinstance(raw_order, list):          # [{"experience": 0, "order": [2, 0, 1]}] (works with every AI)
+        raw_order = {str(r.get("experience")): r.get("order") or [] for r in raw_order if isinstance(r, dict)}
     order = {}
     for i, exp in enumerate(profile.get("experience", [])):
         n = len(exp["bullets"])
-        given = [int(x) for x in (data.get("bullet_order") or {}).get(str(i), []) if str(x).isdigit()]
+        given = [int(x) for x in raw_order.get(str(i), []) if str(x).isdigit()]
         given = [x for x in dict.fromkeys(given) if 0 <= x < n]
         order[i] = given + [x for x in range(n) if x not in given]
     cats = list(profile.get("skills", {}))
@@ -288,7 +312,61 @@ def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
         gaps=[str(x) for x in data.get("gaps", [])][:6],
         engine="claude" if len(letter) >= 3 else "claude (template letter)",
         skill_priority=base.skill_priority,
+        rewrites=_safe_rewrites(data.get("bullet_rewrites") or [], profile),
+        requirements=_requirements(data.get("requirements") or []),
+        interview_tips=[str(x).strip() for x in data.get("interview_tips") or [] if str(x).strip()][:4],
     )
+
+
+TECHY = re.compile(r"[A-Za-z][A-Za-z0-9+#./\-]*")
+
+
+def _profile_words(profile: dict) -> set[str]:
+    return {w.lower().strip(".,;:()") for w in TECHY.findall(json.dumps(profile, ensure_ascii=False))}
+
+
+def _safe_rewrites(rows, profile: dict) -> dict:
+    """Keep a rephrased bullet only if it has the same numbers and names no tool/term that is not already
+    somewhere in your profile (so the ad's wording is used, but nothing you do not have is added)."""
+    known = _profile_words(profile)
+    out = {}
+    exps = profile.get("experience") or []
+    for r in rows if isinstance(rows, list) else []:
+        try:
+            i, k, text = int(r["experience"]), int(r["bullet"]), str(r["text"]).strip()
+            original = exps[i]["bullets"][k]["text"]
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        if not text or text == original or _numbers(text) != _numbers(original):
+            continue
+        if not (0.5 * len(original) <= len(text) <= 1.3 * len(original) + 20):
+            continue
+        new_terms = []
+        for m in TECHY.finditer(text):
+            w = m.group(0).strip(".,;:()")
+            if not w or w.lower() in known:
+                continue
+            starts_sentence = not text[:m.start()].strip() or text[:m.start()].rstrip()[-1:] in ".;:!?–-"
+            looks_like_a_name = (any(c.isdigit() or c in "+#/" for c in w) or any(c.isupper() for c in w[1:])
+                                 or (w[:1].isupper() and not starts_sentence))
+            if looks_like_a_name:
+                new_terms.append(w)
+        if new_terms:
+            log.info("Rephrased bullet not used (it names %s, which is not in your profile)", ", ".join(new_terms[:3]))
+            continue
+        out[f"bullet.{i}.{k}"] = tidy(text)
+    return out
+
+
+def _requirements(rows) -> list:
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and str(r.get("requirement", "")).strip():
+            have = str(r.get("you_have", "no")).lower()
+            out.append({"requirement": str(r["requirement"]).strip()[:80], "must_have": bool(r.get("must_have")),
+                        "you_have": have if have in ("yes", "partly", "no") else "no",
+                        "evidence": str(r.get("evidence", "")).strip()[:120]})
+    return out[:10]
 
 
 def fallback_de(profile: dict, job: dict) -> Tailoring:
