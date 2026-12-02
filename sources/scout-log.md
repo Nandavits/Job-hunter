@@ -157,3 +157,18 @@
 - workingstudentjobs.de / jobmensa.de / campusjaeger.de – working-student boards with BI/data-analytics Werkstudent roles; alerts.
 - Rippling ATS (ats.rippling.com/<company>) – used by Rabot Energy (Hamburg/Berlin BI Analyst); would need a new reader.
 - Deloitte "Trainee Cloud & Data" (job.deloitte.com) and DKB Traineeprogramm (dkb.de/karriere) – data trainee programmes on own career sites.
+
+## 2026-12-02 (second run)
+
+**Searched:** EU-Greenhouse data analysts in Frankfurt; Personio data engineers in Munich and data analysts in Hamburg/Köln/Stuttgart/Frankfurt; Lever analytics engineers in Berlin; Teamtailor/Recruitee/SmartRecruiters/Workday data roles; Ashby data roles in Berlin (again none on Ashby itself); working-student data roles in Berlin/Munich; Köln/Düsseldorf and Leipzig/Dresden/Nürnberg data roles; named companies not yet covered (Babbel, Westwing, home24, PAIR Finance, ottonova, Clark, wefox, tado, Pliant, Mambu, Ecosia, DeepL, Helsing, Forto, KONUX, NavVis, thermondo, 360T, emnify, limehome); "Trainee Data Analytics 2027" at banks/insurers; Reddit/expat/Medium posts on job sites; "Jobbörse für Data Analysten Empfehlung".
+
+**Added to boards.json (9):** Westwing, PAIR Finance, Rabot Charge, Getsafe (second board, Personio), Qwist, 360T, DKSR (Personio); NavVis (Greenhouse); kfzteile24 (Recruitee, behind jobs.kfzteile24.de). Each checked by opening a live job page in Germany (board feeds cannot be reached from the scout's sandbox, so Job Hunter's own test decides).
+
+**Looked at, not added:** tado (Personio "tado", no data role open now), KONUX (Greenhouse "konux", no openings shown), GROPYUS (EU Greenhouse, only a building-data drafting role), Babbel (only a hidden Greenhouse board; data jobs seen on join.com/VC boards), home24 (softgarden, not supported), smartclip (own careers site, ATS not identified), emnify, Pliant, Ecosia, DeepL (ATS not identified from search; DeepL probably Ashby but slug not confirmed), limehome and Bettermile (already reach Job Hunter via Arbeitnow), Deutsche Börse (already in bigcompanies), HEY HOLY/twomynds (join.com only).
+
+**Suggested:**
+- R+V Versicherung "Trainee Data & Portfolio Analytics" (ruv.de/karriere, Wiesbaden) – data trainee programme on own career site.
+- stellenmarkt.de – German job board with many "Data Analyst"/"Datenanalyse" listings; Jobmail.
+- tietalent.com – tech/data job board (DE/CH) with English listings; job alerts.
+- home24 / softgarden – another data employer (Web Analyst, Junior Data Engineer, Data Scientist in Berlin) on softgarden; a softgarden reader would cover many Mittelstand employers too.
+- DeepL (Köln/Berlin, Analytics Engineer) – check `python -m jobhunter discover https://jobs.ashbyhq.com/DeepL` on the laptop.
