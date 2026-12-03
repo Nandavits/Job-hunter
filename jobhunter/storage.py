@@ -79,6 +79,26 @@ class Store:
                 new_uids.append(job.uid)
         return new_uids
 
+    def import_from(self, other_url: str) -> int:
+        """Copy jobs that exist only in another job list (e.g. the data/jobs.db file the terminal used while
+        Docker was off) into this one, with their status and documents. Returns how many were added."""
+        from sqlalchemy import create_engine, insert, select
+        other = create_engine(other_url, future=True)
+        try:
+            with other.connect() as src:
+                rows = [dict(r._mapping) for r in src.execute(select(jobs_table))]
+        except Exception:
+            return 0
+        finally:
+            other.dispose()
+        with self.engine.begin() as conn:
+            have = {r[0] for r in conn.execute(select(jobs_table.c.uid))}
+            new = [r for r in rows if r["uid"] not in have]
+            cols = set(jobs_table.c.keys())
+            for r in new:
+                conn.execute(insert(jobs_table).values({k: v for k, v in r.items() if k in cols}))
+        return len(new)
+
     def get(self, uid: str) -> dict | None:
         with self.engine.connect() as conn:
             row = conn.execute(select(jobs_table).where(jobs_table.c.uid.startswith(uid))).mappings().first()

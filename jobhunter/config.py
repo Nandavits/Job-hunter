@@ -177,11 +177,28 @@ class Settings:
 
     @property
     def database_url(self) -> str:
+        """The job list. Terminal, dashboard and Docker must use the SAME one: Docker's database when it is
+        running on this computer (port 5433), otherwise the file data/jobs.db."""
         url = self.env("DATABASE_URL")
-        if url:
+        if url and not (url.endswith("@127.0.0.1:5433/jobhunter") and not docker_db_running()):
             return url
+        if docker_db_running():
+            return DOCKER_DB
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         return f"sqlite:///{DATA_DIR / 'jobs.db'}"
+
+
+DOCKER_DB = "postgresql+psycopg://jobhunter:jobhunter@127.0.0.1:5433/jobhunter"
+
+
+def docker_db_running(timeout: float = 0.5) -> bool:
+    """Is Job Hunter's Docker database reachable on this computer?"""
+    import socket
+    try:
+        with socket.create_connection(("127.0.0.1", 5433), timeout=timeout):
+            return True
+    except OSError:
+        return False
 
 
 def load_settings(config: dict | None = None, profile: dict | None = None) -> Settings:

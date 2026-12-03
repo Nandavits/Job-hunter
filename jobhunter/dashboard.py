@@ -131,6 +131,27 @@ def source_name(row: dict) -> str:
     return "other alert emails"
 
 
+def import_terminal_jobs(store, settings) -> int:
+    """Jobs saved in data/jobs.db (terminal runs while Docker was off) are copied into Docker's list once,
+    so the dashboard shows them too."""
+    from .config import DATA_DIR
+    db = DATA_DIR / "jobs.db"
+    if not db.exists() or str(settings.database_url).startswith("sqlite"):
+        return 0
+    marker = DATA_DIR / "jobs.db.imported"
+    try:
+        if marker.exists() and marker.stat().st_mtime >= db.stat().st_mtime:
+            return 0
+        added = store.import_from(f"sqlite:///{db}")
+        marker.write_text(str(added), encoding="utf-8")
+        if added:
+            log.info("Dashboard: %d jobs from data/jobs.db (terminal runs) added to your job list", added)
+        return added
+    except Exception as exc:
+        log.warning("Could not add the jobs from data/jobs.db: %s", exc)
+        return 0
+
+
 def charts_data(rows: list[dict], cfg: dict, today: dt.date | None = None) -> dict:
     today = today or dt.date.today()
     weeks = [(today - dt.timedelta(days=today.weekday()) - dt.timedelta(weeks=i)).isoformat() for i in range(7, -1, -1)]
@@ -199,6 +220,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                checker=None, browser=None, preparer=None, fetcher=None, finder=None):
     settings = settings or load_settings()
     store = store or Store(settings.database_url)
+    import_terminal_jobs(store, settings)
     search = settings.search
     limit = int(search.get("max_job_age_days") or 0)
     default_age = next((k for k, v in AGE_CHOICES.items() if v == limit), "7")   # your setting, else 7 days
