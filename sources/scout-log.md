@@ -224,3 +224,16 @@
 - SCAYLE (scayle.com/jobs) – Hamburg/Berlin commerce-tech, many data analyst/engineer roles; check `python -m jobhunter discover https://www.scayle.com/jobs/` on the laptop to find its SmartRecruiters slug.
 - devjobs.de – IT job board with many data working-student ads (e.g. Serviceplan, zooplus); job alerts (already suggested 2026-11-30, still a good source).
 - startup-insider altjobs (altjobs.startup-insider.com) – several Berlin "Junior Data Analyst" entry-level ads this week; newsletter.
+
+## 2026-12-03 (third run)
+
+**Searched:** EU-Greenhouse data analysts in Hamburg/Berlin and working students in Munich; Personio data engineers in Mannheim/Heidelberg/Karlsruhe, data analysts in Bremen/Hannover/Münster and junior data roles in Berlin/Hamburg/Munich; Lever analytics working students in Berlin and data roles in Hamburg/Munich/Frankfurt; Ashby data roles in Germany (again none on Ashby itself); Teamtailor/Recruitee/SmartRecruiters/Workday data analysts; BI working students in Frankfurt/Düsseldorf/Köln; named companies not yet covered (QuantCo, TeamViewer, JetBrains, Exasol, DKV Mobility, Leapsome, osapiens, Körber, Breuninger/bonprix/Fressnapf, NielsenIQ/GfK, Worldline/PAYONE); "Trainee Data Analytics 2027"; Reddit/blog posts on job sites; "Jobportal Tipps Data Science Absolventen".
+
+**Added to boards.json (6):** JetBrains (EU Greenhouse), QuantCo (Lever "quantco-"), TeamViewer (SmartRecruiters "TeamViewer1"), NielsenIQ/GfK (SmartRecruiters), Körber (SAP career site jobs.koerber.com), Worldline/PAYONE (SAP career site jobs.worldline.com – SuccessFactors confirmed by its CDN/cookies). Pages opened: JetBrains BI Analyst (Berlin/Munich/remote Germany), QuantCo board (data-science roles listed as "Europe"), TeamViewer Senior Data Analyst/Data Engineer, a Worldline job page. The NielsenIQ page opened was expired, and the Körber RSS feed was not opened; Job Hunter's own test decides.
+
+**Looked at, not added:** thermondo (Personio "thermondo", analytics-engineering working student – already reaches Job Hunter via Arbeitnow), pergolux (analytics engineer roles – already via Arbeitnow; join.com), Exasol (careers.exasol.com, ATS not identified), DKV Mobility (Ratingen, Data Analyst Sales/Marketing, ATS not identified), Leapsome (jobs only seen on a Getro VC board), osapiens (Mannheim, ATS not identified), Breuninger (data analyst seen only on aggregators), VOIDS (join.com only), Fiege (own career site karriere.fiege.com), MAN "Global Trainee Data & AI" (already covered via SF_DOMAINS man.eu).
+
+**Suggested:**
+- TeamViewer's own site careers.teamviewer.com now uses Teamtailor-style job URLs (/jobs/<id>-<title>, e.g. Junior Analytics Engineer); if the SmartRecruiters board stays empty, try `python -m jobhunter discover https://careers.teamviewer.com/jobs` on the laptop.
+- DKV Mobility (dkv-mobility.com, Ratingen) – several Data Analyst Sales/Marketing and Data Engineer roles; ATS not identified.
+- jobrise.io – German tech-job aggregator that reads Ashby/Greenhouse boards and publishes a 2026 job-portal comparison; robots.txt not checked.

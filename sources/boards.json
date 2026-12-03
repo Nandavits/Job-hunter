@@ -948,6 +948,48 @@
       "slug": "holzlandbecker",
       "found": "2026-12-03",
       "why": "Offenbach home & garden e-commerce, working-student Data Science role"
+    },
+    {
+      "name": "JetBrains",
+      "ats": "greenhouse",
+      "slug": "jetbrains",
+      "found": "2026-12-03",
+      "why": "Berlin/Munich offices, Business Intelligence Analyst and Data Analyst (JetBrains AI) roles in Germany (EU Greenhouse)"
+    },
+    {
+      "name": "QuantCo",
+      "ats": "lever",
+      "slug": "quantco-",
+      "found": "2026-12-03",
+      "why": "Munich/Karlsruhe data-science company, Data Scientist and Data Science Intern roles in Europe"
+    },
+    {
+      "name": "TeamViewer",
+      "ats": "smartrecruiters",
+      "slug": "TeamViewer1",
+      "found": "2026-12-03",
+      "why": "Göppingen/Berlin/Munich, Junior Analytics Engineer, Senior Data Analyst/Data Engineer, Product Analytics working students"
+    },
+    {
+      "name": "Körber",
+      "ats": "successfactors",
+      "host": "jobs.koerber.com",
+      "found": "2026-12-03",
+      "why": "Hamburg tech group, Werkstudent Data Analyst / BI Analytics Hub and IIoT Business Data Analyst Berlin (SAP career site)"
+    },
+    {
+      "name": "Worldline / PAYONE",
+      "ats": "successfactors",
+      "host": "jobs.worldline.com",
+      "found": "2026-12-03",
+      "why": "Payments, PAYONE Frankfurt Business Intelligence Expert and market-research working student (SAP career site)"
+    },
+    {
+      "name": "NielsenIQ (NIQ/GfK)",
+      "ats": "smartrecruiters",
+      "slug": "NielsenIQ",
+      "found": "2026-12-03",
+      "why": "Market research, many Werkstudent Marktforschung/Analytics roles in Frankfurt and Nuremberg"
     }
   ]
 }
