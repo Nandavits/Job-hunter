@@ -198,3 +198,16 @@
 - coveto ATS (k<id>.coveto.de) – used by plusYOU Hamburg (Senior Data/Analytics Engineer, Staff Data Engineer, Senior Data Analyst); would need a new reader; jobs also reach the job agency.
 - rejobs.org – renewable-energy job board with German data-analyst roles (e.g. ClimatePartner); job alerts.
 - findenglish.de – expat directory; its job-board guide only recommends sites already covered (StepStone, Arbeitnow, Berlin Startup Jobs, Wellfound).
+
+## 2026-12-03
+
+**Searched:** Ashby data analysts in Berlin and working students in Munich (again none on Ashby itself); Lever working-student data roles; EU-Greenhouse analytics engineers in Germany; Personio data engineers in Berlin/Hamburg, junior data analysts in Munich, data analysts in Leipzig/Dresden and Köln, BI working students, data working students in Stuttgart/Mannheim/Karlsruhe; Teamtailor/Recruitee/Workable/Workday/SmartRecruiters data analysts; Berlin product analysts and healthtech data roles; Munich deep-tech (Proxima Fusion, Marvel Fusion, Quantum Systems, STARK); named companies (Holidu, Mister Spex, Freeletics, Urban Sports Club, n8n, Blacklane, Payrails, LIQID, Clera, Recare, Nilo Health); "Graduate Programme Data Analytics 2027"; Reddit/expat/Medium posts on job sites; "Jobbörse für Datenanalysten Empfehlung".
+
+**Added to boards.json (8):** Knowunity, UnternehmerTUM/UVC Partners, Sunday Natural, appliedAI Initiative, nexmart (Personio); IONOS, Urban Sports Club, Blacklane (Greenhouse). Live data job pages opened for Knowunity, UnternehmerTUM, Sunday Natural, appliedAI, nexmart and Blacklane, and the IONOS board was opened; the Urban Sports Club board could not be opened from the sandbox (its data job pages were seen in search results), so Job Hunter's own test decides. IONOS was only a guessed SuccessFactors candidate in bigcompanies; its real board is EU Greenhouse "ionos".
+
+**Looked at, not added:** Proxima Fusion, n8n, Payrails, LIQID, Clera, Recare (already reach Job Hunter via Arbeitnow), Marvel Fusion (EU Greenhouse, no data role), STARK (EU Greenhouse "skdse", only a defence flight-dynamics data engineer role), Holidu (again: own site, applications by e-mail), Nilo Health (ATS not found; jobs seen only on a VC board), Project A (Greenhouse page still cannot be opened), INERATEC (Personio, engineering roles only).
+
+**Suggested:**
+- enhancv.com/jobs/data-engineer-jobs-germany – ~170–290 Data Engineer jobs in Germany, checked hourly with a "ghost job" rating; mostly English; no e-mail alerts; robots.txt could not be checked.
+- youngcapital.de – student/graduate job board with Berlin working-student data engineer roles; job alerts.
+- Holidu (holidu.com/careers) – Munich, 7+ data-analytics roles incl. intern data analytics; own site, no ATS feed found.

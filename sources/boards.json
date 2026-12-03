@@ -829,6 +829,62 @@
       "slug": "invia-flights",
       "found": "2026-12-02",
       "why": "Leipzig travel company, Working Student Technical Digital Analytics"
+    },
+    {
+      "name": "Knowunity",
+      "ats": "personio",
+      "slug": "knowunity",
+      "found": "2026-12-03",
+      "why": "Berlin edtech scale-up, (Senior) Product Data Analyst opening (Personio)"
+    },
+    {
+      "name": "UnternehmerTUM / UVC Partners",
+      "ats": "personio",
+      "slug": "unternehmertum",
+      "found": "2026-12-03",
+      "why": "Munich start-up centre and VC, Data & AI Engineering working-student role"
+    },
+    {
+      "name": "Sunday Natural",
+      "ats": "personio",
+      "slug": "sunday",
+      "found": "2026-12-03",
+      "why": "Berlin e-commerce, Marketing Data Analyst opening"
+    },
+    {
+      "name": "appliedAI Initiative",
+      "ats": "personio",
+      "slug": "appliedai",
+      "found": "2026-12-03",
+      "why": "Munich/Heilbronn AI initiative, Business Analyst and AI/data roles"
+    },
+    {
+      "name": "nexmart",
+      "ats": "personio",
+      "slug": "nexmart",
+      "found": "2026-12-03",
+      "why": "Stuttgart/Bremen, Working Student Data Engineering opening"
+    },
+    {
+      "name": "IONOS",
+      "ats": "greenhouse",
+      "slug": "ionos",
+      "found": "2026-12-03",
+      "why": "Karlsruhe/Berlin cloud provider (EU Greenhouse, ~40 German jobs: Website Analyst, Pricing, Werkstudent Data & AI seen)"
+    },
+    {
+      "name": "Urban Sports Club",
+      "ats": "greenhouse",
+      "slug": "urbansportsclub",
+      "found": "2026-12-03",
+      "why": "Berlin HQ, Data Engineer and Product Data Analyst roles seen on the board"
+    },
+    {
+      "name": "Blacklane",
+      "ats": "greenhouse",
+      "slug": "blacklane",
+      "found": "2026-12-03",
+      "why": "Berlin mobility scale-up, Senior Data Engineer opening (board checked)"
     }
   ]
 }
