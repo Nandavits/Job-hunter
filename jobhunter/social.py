@@ -3,7 +3,7 @@
 You switched this on yourself (config.yaml: social: enabled: true) and accept the risk: LinkedIn and Instagram
 do not allow automated reading and may restrict or ban an account that does it. To keep that risk low it is
 read-only and slow:
-  - it runs in your own Chrome profile (data/browser-profile), where YOU signed in once (`social-login`);
+  - it runs in its own Chrome profile (data/social-profile), where YOU signed in once (`social-login`);
     Job Hunter never types a password,
   - it only opens the search / hashtag pages listed in config.yaml (default: LinkedIn posts for "hiring <your job
     titles>"), scrolls a few times with human-like pauses, and reads what is shown; it never likes, comments,
@@ -140,9 +140,14 @@ def _pause(low: float, high: float) -> None:
     time.sleep(random.uniform(low, high))
 
 
+# LinkedIn/Instagram get their OWN browser profile, made and always opened by Chrome. (The application
+# browser profile had been opened by Edge and by Chrome; Chrome then cannot store sign-in cookies there.)
+PROFILE = "social-profile"
+
+
 def _browser_exe(profile_dir: Path) -> str:
     """The SAME browser the reader opens this profile with (cookies saved by Edge cannot be read by Chrome and the
-    other way round): the one recorded in data/browser-channel.txt, else Chrome (the reader tries Chrome first)."""
+    other way round): the one recorded in the profile (.jobhunter-browser), else Chrome (the reader tries Chrome first)."""
     import os
     import shutil
     chrome = [Path(os.environ.get(v, "")) / "Google/Chrome/Application/chrome.exe"
@@ -150,7 +155,7 @@ def _browser_exe(profile_dir: Path) -> str:
     edge = [Path(os.environ.get(v, "")) / "Microsoft/Edge/Application/msedge.exe"
             for v in ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")]
     try:
-        used = (DATA_DIR / "browser-channel.txt").read_text(encoding="utf-8").strip()
+        used = (profile_dir / ".jobhunter-browser").read_text(encoding="utf-8").strip()
     except OSError:
         used = "chrome"
     for exe in (edge + chrome) if used == "msedge" else (chrome + edge):
@@ -163,9 +168,15 @@ def sign_in() -> None:
     """Open Job Hunter's browser profile as a NORMAL browser window (not remote-controlled: LinkedIn's sign-in
     page freezes with "Debugger paused" under remote control). You sign in, then close the window."""
     import subprocess
-    profile_dir = DATA_DIR / "browser-profile"
+    profile_dir = DATA_DIR / PROFILE
     profile_dir.mkdir(parents=True, exist_ok=True)
     exe = _browser_exe(profile_dir)
+    if exe:
+        try:                                  # the reader opens this profile with the same browser later
+            (profile_dir / ".jobhunter-browser").write_text("msedge" if "msedge" in exe.lower() else "chrome",
+                                                            encoding="utf-8")
+        except OSError:
+            pass
     if not exe:
         print("No Chrome or Edge found. Install Google Chrome and run this again.")
         return
@@ -195,7 +206,7 @@ def run(cfg: dict, login: bool = False) -> dict:
         sign_in()
         return report
     with sync_playwright() as pw:
-        browser, page = _open_browser(pw, headless=False)
+        browser, page = _open_browser(pw, headless=False, profile=PROFILE)
         try:
             if login:
                 page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded")

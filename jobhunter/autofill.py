@@ -534,7 +534,7 @@ def _put(el, text: str) -> bool:
         return False
 
 
-def _open_browser(pw, headless: bool):
+def _open_browser(pw, headless: bool, profile: str = "browser-profile"):
     """Tests: a throwaway headless Chromium. You: your installed Google Chrome with its own lasting
     profile (cookies and site sign-ins are kept), so "verify you are human" checks behave like in a
     normal browser. You solve such checks yourself; Job Hunter never touches them."""
@@ -542,16 +542,22 @@ def _open_browser(pw, headless: bool):
         browser = pw.chromium.launch(headless=True)
         return browser, browser.new_page()
     from .config import DATA_DIR
-    profile_dir = DATA_DIR / "browser-profile"
+    profile_dir = DATA_DIR / profile
     profile_dir.mkdir(parents=True, exist_ok=True)
-    for channel in ("chrome", "msedge", None):
+    # a profile must always be opened by the SAME browser: cookies Edge saved cannot be read by Chrome
+    try:
+        used = (profile_dir / ".jobhunter-browser").read_text(encoding="utf-8").strip()
+    except OSError:
+        used = ""
+    order = [c for c in (used or None, "chrome", "msedge", None) if c != "chromium"] if used else ["chrome", "msedge", None]
+    for channel in dict.fromkeys(order):
         try:
             kwargs = {"channel": channel} if channel else {}
             context = pw.chromium.launch_persistent_context(str(profile_dir), headless=False, no_viewport=True,
                                                             ignore_default_args=["--disable-extensions"],  # your password manager
                                                             **kwargs)
             try:                                       # the sign-in window (social-setup) must use the same browser
-                (DATA_DIR / "browser-channel.txt").write_text(channel or "chromium", encoding="utf-8")
+                (profile_dir / ".jobhunter-browser").write_text(channel or "chromium", encoding="utf-8")
             except OSError:
                 pass
             page = context.new_page()                  # a fresh tab; Chrome may close its own start tab
