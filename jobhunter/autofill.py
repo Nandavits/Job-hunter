@@ -335,6 +335,7 @@ class FillReport:
     uploaded: list[str] = field(default_factory=list)
     drafted: list[str] = field(default_factory=list)
     needs_you: list[str] = field(default_factory=list)
+    agent: list[str] = field(default_factory=list)          # what the application agent checked and fixed
 
 
 LABEL_JS = """el => {
@@ -771,6 +772,15 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
             complete_form(page, job, profile, report, ask=ask)
         except Exception as exc:
             log.warning("AI filling pass stopped: %s", str(exc).splitlines()[0][:160])
+
+        # The application agent: checks the whole form against your facts, fixes mistakes and site errors,
+        # walks through "Next" steps, and stops before the final Submit.
+        try:
+            from .apply_agent import run as agent_run
+            for line in agent_run(page, job, profile, {"cv": cv_file, "letter": letter_file}, report, ask=ask):
+                log.info("  Agent: %s", line[:140])
+        except Exception as exc:
+            log.warning("Application agent stopped: %s", str(exc).splitlines()[0][:160])
 
         # Mark the submit button, never click it.
         page.evaluate(BANNER_JS)

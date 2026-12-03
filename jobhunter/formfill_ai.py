@@ -103,6 +103,7 @@ COLLECT_JS = r"""(labelOf) => {
   const label = new Function('return ' + labelOf)();
   const shown = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length)
       && getComputedStyle(e).visibility !== 'hidden' && e.getAttribute('aria-hidden') !== 'true';
+  for (const old of document.querySelectorAll('[data-jh]')) old.removeAttribute('data-jh');   // earlier rounds
   const out = []; let n = 0;
   const mark = e => { const id = 'jh' + (n++); e.setAttribute('data-jh', id); return id; };
   for (const e of document.querySelectorAll('input, textarea, select')) {
