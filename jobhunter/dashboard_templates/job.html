@@ -30,6 +30,12 @@
 {% if hr.interview_tips %}<h3>For the interview</h3><ul>{% for tip in hr.interview_tips %}<li>{{ tip }}</li>{% endfor %}</ul>{% endif %}
 {% if hr.bullets_in_ad_wording %}<p class="muted">{{ hr.bullets_in_ad_wording }} CV bullet points use the ad's own words (same facts).</p>{% endif %}
 </div>{% endif %}
+{% if research %}<div class="card"><h2>Company research (AI agent, {{ research.date }})</h2>
+<p>{{ research.company_summary }}</p>{% if research.role_context %}<p><b>The role:</b> {{ research.role_context }}</p>{% endif %}
+{% if research.talking_points %}<h3>Worth mentioning</h3><ul>{% for p in research.talking_points %}<li>{{ p.point }} <a class="muted" href="{{ p.source }}" target="_blank" rel="noopener">source</a></li>{% endfor %}</ul>{% endif %}
+{% if research.interview_questions %}<h3>They may ask</h3><ul>{% for q in research.interview_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+{% if research.watch_out %}<h3>Good to know</h3><ul>{% for p in research.watch_out %}<li>{{ p.point }} <a class="muted" href="{{ p.source }}" target="_blank" rel="noopener">source</a></li>{% endfor %}</ul>{% endif %}
+<p class="muted">Read {{ research.pages_opened|length }} pages. Only facts from these pages are used in your letter.</p></div>{% endif %}
 {% if similar %}<div class="card"><h2>Similar jobs you applied to</h2><ul>
 {% for p in similar %}<li><b>{{ p.title }}</b> at {{ p.company }}: <b>{{ p.outcome }}</b>{% if p.applied %} ({{ p.applied }}){% endif %}
 <span class="muted">· {{ (p.similarity * 100)|round|int }}% similar</span></li>{% endfor %}</ul>

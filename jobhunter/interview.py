@@ -144,6 +144,11 @@ def build_prep(profile: dict, job: dict, api_key: str = "", model: str = "claude
             client = make_client(api_key)
         ad = (f"Company: {job.get('company')}\nTitle: {job.get('title')}\nLocation: {job.get('location')}\n\n"
               f"{(job.get('description') or '')[:9000]}")
+        try:                                   # verified company facts from the research agent
+            from .agent import for_prompt
+            ad += for_prompt(job)
+        except Exception:
+            pass
         msg = client.messages.create(
             model=model, max_tokens=4000, system=SYSTEM_PROMPT, tools=[PREP_TOOL], tool_choice={"type": "auto"},
             messages=[{"role": "user", "content":

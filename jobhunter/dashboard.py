@@ -478,7 +478,12 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
                                                                              "rejected") else []
         except Exception:
             similar = []
-        return view(request, "job.html", j=enrich(job), statuses=STATUSES, similar=similar,
+        try:
+            from .agent import load as research_brief
+            research = research_brief(uid)
+        except Exception:
+            research = None
+        return view(request, "job.html", j=enrich(job), statuses=STATUSES, similar=similar, research=research,
                     earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post, hr=hr)
 
     @app.post("/job/{uid}/files")

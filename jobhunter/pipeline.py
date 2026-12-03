@@ -599,6 +599,16 @@ def run(settings: Settings, *, send_digest: bool = True, make_docs: bool = True,
         candidates = [j for j in new_jobs if j["source"] != "email" and len(j.get("description") or "") > 100]
         from .filters import interview_chance
         candidates.sort(key=lambda j: -interview_chance(j, search)[0])     # freshness, level, years, match
+        research_n = int(settings.config.get("tailoring", {}).get("research_per_run", 4))
+        if research_n and settings.env("ANTHROPIC_API_KEY"):
+            from . import agent
+            todo = [j for j in candidates[:top_n] if interview_chance(j, search)[0] >= 70 and not agent.load(j["uid"])]
+            for job in todo[:research_n]:      # the agent researches the company before the letter is written
+                try:
+                    agent.research(job, api_key=settings.env("ANTHROPIC_API_KEY"),
+                                   model=settings.env("ANTHROPIC_MODEL", "claude-sonnet-5-5"))
+                except Exception as exc:
+                    log.warning("Company research for %s failed: %s", job.get("company"), exc)
         for job in candidates[:top_n]:
             try:
                 prepared[job["uid"]] = prepare_job(settings, store, job)
