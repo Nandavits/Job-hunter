@@ -211,3 +211,16 @@
 - enhancv.com/jobs/data-engineer-jobs-germany – ~170–290 Data Engineer jobs in Germany, checked hourly with a "ghost job" rating; mostly English; no e-mail alerts; robots.txt could not be checked.
 - youngcapital.de – student/graduate job board with Berlin working-student data engineer roles; job alerts.
 - Holidu (holidu.com/careers) – Munich, 7+ data-analytics roles incl. intern data analytics; own site, no ATS feed found.
+
+## 2026-12-03 (second run)
+
+**Searched:** Ashby data analysts/analytics engineers in Germany (again none on Ashby itself); Personio data engineers in Berlin and BI/data-analytics working students; EU-Greenhouse data analysts in Berlin; Teamtailor, Recruitee, Lever, SmartRecruiters and Workday data roles; Junior Data Analyst Hamburg; Frankfurt fintech data analysts; Leipzig/Dresden/Nürnberg data engineers; Köln/Düsseldorf data working students; named companies (StepStone, Redcare Pharmacy, zooplus, Mister Spex, Lieferando/Just Eat Takeaway, Trade Republic, Axel Springer, SPIEGEL, Tagesspiegel, freiheit.com, Klar, Kraken, Ninox, Doodle, Serviceplan, SCAYLE); "Traineeprogramm Data 2027"; Reddit/expat posts on job sites.
+
+**Added to boards.json (9):** Redcare Pharmacy, zooplus, The Stepstone Group, Axel Springer News Media National (SmartRecruiters); femtasy/pink internet, Funnel (jobs.funnel.io), Doodle (careers.doodle.com) (Teamtailor – Funnel and Doodle on their own domains, which Job Hunter's Teamtailor reader accepts as the slug); PPRO (Lever); Holz-Land Becker/HOLZPROFI24 (Recruitee). Boards opened for Redcare and StepStone; job pages opened for femtasy, PPRO, Holz-Land Becker, Funnel and Doodle (Teamtailor confirmed in the page footer). The zooplus and Axel Springer job pages opened were expired, but both post data roles regularly; Job Hunter's own test decides. Funnel had been skipped before because its own domain was not seen as a usable slug.
+
+**Looked at, not added:** Kraken Technologies (Lever kraken123, Berlin Client Data & Analytics roles – already reach Job Hunter via Arbeitnow), Klar (Berlin Data Engineer; jobs only seen on a VC board/aggregators), Trade Republic (already in config example), SCAYLE (Hamburg data roles, SmartRecruiters-style job IDs on scayle.com but company slug not found), Ninox (Berlin junior analytics engineer, only on Getro VC boards), Serviceplan Group (Munich data working students, ATS not found), TK Elevator (Düsseldorf data-analytics working student, own career site), Tagesspiegel (softgarden, not supported), freiheit.com (Lever, no data roles), Mister Spex and Lieferando (ATS not identified), Bertelsmann/MSIN (job closed).
+
+**Suggested:**
+- SCAYLE (scayle.com/jobs) – Hamburg/Berlin commerce-tech, many data analyst/engineer roles; check `python -m jobhunter discover https://www.scayle.com/jobs/` on the laptop to find its SmartRecruiters slug.
+- devjobs.de – IT job board with many data working-student ads (e.g. Serviceplan, zooplus); job alerts (already suggested 2026-11-30, still a good source).
+- startup-insider altjobs (altjobs.startup-insider.com) – several Berlin "Junior Data Analyst" entry-level ads this week; newsletter.

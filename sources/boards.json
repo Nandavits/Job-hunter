@@ -885,6 +885,69 @@
       "slug": "blacklane",
       "found": "2026-12-03",
       "why": "Berlin mobility scale-up, Senior Data Engineer opening (board checked)"
+    },
+    {
+      "name": "Redcare Pharmacy",
+      "ats": "smartrecruiters",
+      "slug": "redcare-pharmacy",
+      "found": "2026-12-03",
+      "why": "Cologne/Berlin online pharmacy, Data Analytics Manager and Senior Analytics Engineer in Cologne (board checked)"
+    },
+    {
+      "name": "zooplus",
+      "ats": "smartrecruiters",
+      "slug": "ZooplusSE",
+      "found": "2026-12-03",
+      "why": "Munich pet e-commerce, regular Data/Sales/Marketing Analyst and working-student analytics roles"
+    },
+    {
+      "name": "The Stepstone Group",
+      "ats": "smartrecruiters",
+      "slug": "StepStoneGroup",
+      "found": "2026-12-03",
+      "why": "Düsseldorf/Berlin job-platform group, (Junior/Senior) Data Analyst roles in 2026; 50+ German jobs on the board"
+    },
+    {
+      "name": "Axel Springer News Media National",
+      "ats": "smartrecruiters",
+      "slug": "AxelSpringerNewsMediaNational",
+      "found": "2026-12-03",
+      "why": "Berlin publisher (BILD, WELT), working-student Customer Intelligence / SAP BI roles"
+    },
+    {
+      "name": "femtasy (pink internet)",
+      "ats": "teamtailor",
+      "slug": "pinkinternetgmbh",
+      "found": "2026-12-03",
+      "why": "Berlin audio-streaming start-up, Data Analyst opening (Teamtailor)"
+    },
+    {
+      "name": "Funnel",
+      "ats": "teamtailor",
+      "slug": "jobs.funnel.io",
+      "found": "2026-12-03",
+      "why": "Marketing-data company with Hamburg office, Data Engineer roles (Teamtailor on own domain)"
+    },
+    {
+      "name": "Doodle",
+      "ats": "teamtailor",
+      "slug": "careers.doodle.com",
+      "found": "2026-12-03",
+      "why": "Scheduling platform with Berlin office, Growth/Data Analytics Engineer and data-infrastructure roles (Teamtailor on own domain)"
+    },
+    {
+      "name": "PPRO",
+      "ats": "lever",
+      "slug": "ppro",
+      "found": "2026-12-03",
+      "why": "Payments company, Senior Data Analyst in Munich"
+    },
+    {
+      "name": "Holz-Land Becker (HOLZPROFI24)",
+      "ats": "recruitee",
+      "slug": "holzlandbecker",
+      "found": "2026-12-03",
+      "why": "Offenbach home & garden e-commerce, working-student Data Science role"
     }
   ]
 }
