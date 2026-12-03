@@ -990,6 +990,48 @@
       "slug": "NielsenIQ",
       "found": "2026-12-03",
       "why": "Market research, many Werkstudent Marktforschung/Analytics roles in Frankfurt and Nuremberg"
+    },
+    {
+      "name": "EY Deutschland",
+      "ats": "successfactors",
+      "host": "careers.ey.com",
+      "found": "2026-12-03",
+      "why": "Big-4 firm on an SAP career site; Berlin Data Engineer (Digital Health), Consultant Data Science/Data Strategy in Berlin and Eschborn"
+    },
+    {
+      "name": "SoundCloud",
+      "ats": "greenhouse",
+      "slug": "soundcloud71",
+      "found": "2026-12-03",
+      "why": "Berlin music platform, Senior Data Analyst and Senior Data Engineer roles in Berlin"
+    },
+    {
+      "name": "Goodgame Studios",
+      "ats": "teamtailor",
+      "slug": "goodgamestudios",
+      "found": "2026-12-03",
+      "why": "Hamburg games studio, AI Data & Analytics Engineer and in-game economy analyst roles"
+    },
+    {
+      "name": "Stillfront Group (Hamburg)",
+      "ats": "teamtailor",
+      "slug": "stillfrontgroup",
+      "found": "2026-12-03",
+      "why": "Games group with Hamburg central product team, Data Analyst - LiveOps"
+    },
+    {
+      "name": "Bytro / Twin Harbour Interactive",
+      "ats": "teamtailor",
+      "slug": "bytro",
+      "found": "2026-12-03",
+      "why": "Hamburg games studio, Game Analyst (Hamburg hybrid)"
+    },
+    {
+      "name": "New Moon Production",
+      "ats": "teamtailor",
+      "slug": "newmoonproduction",
+      "found": "2026-12-03",
+      "why": "Hamburg games studio (Stillfront), Senior Game Data Analyst"
     }
   ]
 }

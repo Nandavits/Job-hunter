@@ -237,3 +237,16 @@
 - TeamViewer's own site careers.teamviewer.com now uses Teamtailor-style job URLs (/jobs/<id>-<title>, e.g. Junior Analytics Engineer); if the SmartRecruiters board stays empty, try `python -m jobhunter discover https://careers.teamviewer.com/jobs` on the laptop.
 - DKV Mobility (dkv-mobility.com, Ratingen) – several Data Analyst Sales/Marketing and Data Engineer roles; ATS not identified.
 - jobrise.io – German tech-job aggregator that reads Ashby/Greenhouse boards and publishes a 2026 job-portal comparison; robots.txt not checked.
+
+## 2026-12-03 (fourth run)
+
+**Searched:** Workday/SmartRecruiters/Recruitee/Teamtailor/Lever/EU-Greenhouse data roles in Germany; Ashby data engineers in Berlin (again none on Ashby itself); Personio data analysts in Ruhr area and East Germany; Big-4 and consulting firms (PwC, EY, KPMG, Accenture, Deloitte); BI/data consultancies (pmOne, INFOMOTION, Woodmark, areto, QUNIS, ORAYLIS, inovex, codecentric, d-fine, HMS Analytical, NextLytics); Hamburg games studios; named companies not yet covered (ResearchGate, Awin, SoundCloud, Native Instruments, ParshipMeet, Camunda, tonies, sevdesk, Ströer, Rohde & Schwarz, Union Investment, SIGNAL IDUNA, Deichmann); "Trainee Data Analytics 2027"; Reddit/blog posts on job sites; "Jobbörse Tipps Berufseinstieg Data Science".
+
+**Added to boards.json (6):** EY Deutschland (SAP career site careers.ey.com – SuccessFactors confirmed on the page); SoundCloud (Greenhouse "soundcloud71"); Goodgame Studios, Stillfront Group, Bytro/Twin Harbour, New Moon Production (Teamtailor, all Hamburg game-data roles). Job pages opened for each (EY Berlin Data Engineer, SoundCloud Senior Data Analyst, Goodgame Lead AI Data & Analytics Engineer, Stillfront Data Analyst LiveOps, Bytro Game Analyst, New Moon Senior Game Data Analyst).
+
+**Looked at, not added:** ResearchGate (Lever "researchgate"), Awin (Greenhouse "awin"), Camunda, sevdesk, pmOne, Ströer data analyst (already reach Job Hunter via Arbeitnow); tonies (Personio "tonies", no data role open now); 1KOMMA5° (already in config example); Native Instruments/iZotope (Pinpoint ATS, not supported); Ströer (karriere.stroeer.com, SmartRecruiters Attrax – company slug not found); PwC Deutschland (jobs.pwc.de runs on Phenom, not supported); Accenture, KPMG, Deloitte, Rohde & Schwarz, Deichmann (own career sites); ALDI SÜD (already covered via SF_DOMAINS); Experteer (applications by e-mail); Quistor (Workable, not supported).
+
+**Suggested:**
+- Phenom career sites (jobs.pwc.de – PwC Consultant Advanced Analytics, Marketing Data Scientist, Deal Analytics) – a Phenom reader would also cover other large employers using it.
+- Ströer (karriere.stroeer.com, Köln/Berlin) – Data Scientist / Data Engineer / Sales Data Analyst; try `python -m jobhunter discover https://karriere.stroeer.com` on the laptop to find the SmartRecruiters slug.
+- berufsstart.de – German graduate/entry-level job board (Absolventen, Trainee); job alerts; robots.txt not checked.
