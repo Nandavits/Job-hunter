@@ -108,6 +108,29 @@ def week_start(day: str) -> str:
     return (d - dt.timedelta(days=d.weekday())).isoformat()
 
 
+SITE_NAMES = [("linkedin.", "LinkedIn"), ("indeed.", "Indeed"), ("stepstone.", "StepStone"), ("xing.", "XING"),
+              ("glassdoor.", "Glassdoor"), ("arbeitsagentur.", "Arbeitsagentur"), ("jobware.", "Jobware"),
+              ("englishjobs.", "englishjobs.de"), ("berlinstartupjobs.", "Berlin Startup Jobs"),
+              ("get-in-it.", "get in IT"), ("absolventa.", "Absolventa"), ("kimeta.", "kimeta"),
+              ("jobvector.", "jobvector"), ("monster.", "Monster"), ("naukri.", "Naukri"),
+              ("internshala.", "Internshala"), ("wellfound.", "Wellfound"), ("jooble.", "Jooble"),
+              ("stellenanzeigen.", "stellenanzeigen.de"), ("jobs.de", "jobs.de"), ("arbeitnow.", "Arbeitnow")]
+
+
+def source_name(row: dict) -> str:
+    """Where a job really comes from: jobs from alert EMAILS are named after the job site (LinkedIn, Indeed ...)."""
+    source = str(row.get("source") or "")
+    if source not in ("email", "linkedin-post"):
+        return source
+    if source == "linkedin-post":
+        return "LinkedIn posts"
+    host = (str(row.get("url") or "") + " " + str(row.get("apply_url") or "")).lower()
+    for part, name in SITE_NAMES:
+        if part in host:
+            return f"{name} (alert email)"
+    return "other alert emails"
+
+
 def charts_data(rows: list[dict], cfg: dict, today: dt.date | None = None) -> dict:
     today = today or dt.date.today()
     weeks = [(today - dt.timedelta(days=today.weekday()) - dt.timedelta(weeks=i)).isoformat() for i in range(7, -1, -1)]
@@ -122,7 +145,7 @@ def charts_data(rows: list[dict], cfg: dict, today: dt.date | None = None) -> di
         "applied": len(applied), "replies": len(replies), "interviews": len(interviews),
         "reply_rate": round(100 * len(replies) / len(applied)) if applied else 0,
         "interview_rate": round(100 * len(interviews) / len(applied)) if applied else 0,
-        "by_source": Counter(r["source"] for r in recent).most_common(10),
+        "by_source": Counter(source_name(r) for r in recent).most_common(12),
         "by_country": Counter(country_of(r.get("location"), cfg) for r in open_jobs).most_common(),
     }
 
@@ -347,6 +370,7 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         r["country"] = country_of(r.get("location"), search)
         r["why"] = fit_summary(r, search) if r["status"] != "skipped" else ""
         r["busy"] = busy.get(r["uid"], "")
+        r["source_name"] = source_name(r)
         try:                                       # how likely an interview call is (level, years, freshness)
             from .filters import interview_chance
             r["chance"], r["chance_why"] = interview_chance(r, search)

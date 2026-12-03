@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% set page='jobs' %}{% block title %}{{ j.title }} · Job Hunter{% endblock %}
 {% block body %}<p><a href="/">&larr; All jobs</a></p>
 <div class="card"><h1>{{ j.title }}</h1>
-<p class="muted">{{ j.company }} · {{ j.country }} · {{ j.location or '' }}{% if j.posted_at %} · posted {{ age_text(j.posted_at) }}{% elif j.collected_at %} · found {{ age_text((j.collected_at|string)[:10]) }} (the ad gives no date){% endif %} · {{ j.source }}</p>
+<p class="muted">{{ j.company }} · {{ j.country }} · {{ j.location or '' }}{% if j.posted_at %} · posted {{ age_text(j.posted_at) }}{% elif j.collected_at %} · found {{ age_text((j.collected_at|string)[:10]) }} (the ad gives no date){% endif %} · {{ j.source_name }}</p>
 <p><b>Interview chance {{ j.chance }}</b>{% if j.chance_why %} <span class="muted">({{ j.chance_why|join(' · ') }})</span>{% endif %}</p>
 <p><span class="score">{{ j.score or 0 }}</span> &nbsp; {% for part in j.why.split(' · ') %}{% if part.startswith('MISSING MUST-HAVE') %}<span class="must">{{ part }}</span>{% else %}<span class="muted">{{ part }}</span>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% if earlier %}<div class="note">You already applied to this role: {{ earlier[0].company }} - {{ earlier[0].title }} on {{ earlier[0].applied_at or '?' }}.</div>{% endif %}

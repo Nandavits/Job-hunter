@@ -32,3 +32,15 @@ def test_list_and_job_page_show_interview_chance_and_what_hr_wants(settings, tmp
     job = client.get(f"/job/{junior.uid}").text
     assert "Interview chance" in job and "What HR wants" in job and "Mention your dbt work." in job
     assert "3 CV bullet points use the ad" in job
+
+
+def test_charts_name_alert_email_jobs_after_their_site():
+    from jobhunter.dashboard import charts_data, source_name
+    assert source_name({"source": "email", "url": "https://www.linkedin.com/jobs/view/1"}) == "LinkedIn (alert email)"
+    assert source_name({"source": "email", "url": "https://de.indeed.com/viewjob?jk=1"}) == "Indeed (alert email)"
+    assert source_name({"source": "greenhouse"}) == "greenhouse"
+    today = date.today().isoformat()
+    rows = [{"source": "email", "url": "https://www.linkedin.com/jobs/view/%d" % i, "status": "new",
+             "collected_at": today} for i in range(3)] + [{"source": "arbeitnow", "url": "x", "status": "new",
+                                                            "collected_at": today}]
+    assert dict(charts_data(rows, {})["by_source"]) == {"LinkedIn (alert email)": 3, "arbeitnow": 1}
