@@ -59,6 +59,7 @@ def test_agent_fixes_errors_walks_steps_and_never_submits(page, tmp_path, monkey
     assert state == {"phone": "+49 163 1680517", "cv": 1, "salary": "55,000 - 60,000 EUR per year", "pw": "",
                      "consent": False, "submitted": False}
     assert any("was: 12345" in line for line in report.filled)              # it saw and fixed its own mistake
+    assert any("privacy policy" in n and "tick yourself" in n for n in report.needs_you)
     assert "next step (Next)" in log and log[-1].startswith("stopped before 'Submit application'")
     # the site's error text reached the AI; consent and password fields were never shown to it
     first = ai.snapshots[0]

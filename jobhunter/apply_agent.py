@@ -282,7 +282,13 @@ def run(page, job: dict, profile: dict, files: dict, report, ask=None, client=No
         if step_key in seen_steps and not history[-1].startswith("next step"):
             break                                       # same page again without progress: stop, do not loop
         seen_steps.add(step_key)
-    final = [b["text"] for b in snapshot(page).get("buttons", []) if FINAL.search(b["text"])]
+    last = snapshot(page)
+    for f in last.get("fields", []):                   # consent boxes and the like stay yours: say so
+        if f["kind"] == "checkbox" and f.get("required") and not f.get("value"):
+            item = f"{f.get('label', '')[:60]} (tick yourself)"
+            if item not in report.needs_you:
+                report.needs_you.append(item)
+    final = [b["text"] for b in last.get("buttons", []) if FINAL.search(b["text"])]
     if final:
         history.append(f"stopped before '{final[0]}': you check the form and click it yourself")
     report.agent = history
