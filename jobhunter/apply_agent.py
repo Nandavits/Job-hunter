@@ -109,6 +109,8 @@ flags, the site's own error messages, buttons) plus the candidate's facts. Decid
   next    click a button that goes to the NEXT STEP of the form (e.g. "Next", "Weiter", "Continue") - only when
           every required field on this step is filled and there are no errors
   done    the form is complete up to the final submit (or nothing more can be done); give a short summary
+If a field already holds the correct value (see "Done so far") but an old error message is still shown, do not
+set it again: many sites only re-check when you click Next, so go to the next step.
 Check your own work: a value that contradicts the candidate's facts (wrong phone, wrong degree, wrong date
 format the site complains about, salary not as the candidate said) must be fixed with "set".
 Use ONLY the candidate's facts and earlier answers. If the facts do not contain an answer, use action "ask"
@@ -167,6 +169,10 @@ def decide(client, model: str, job: dict, profile: dict, snap: dict, history: li
         if getattr(block, "type", "") == "tool_use":
             return list(dict(block.input).get("actions") or [])
     return []
+
+
+def _label(snap: dict, action: dict) -> str:
+    return next((f.get("label", "") for f in snap.get("fields", []) if f["id"] == action.get("field")), "")
 
 
 def allowed_button(text: str) -> bool:
@@ -251,17 +257,26 @@ def run(page, job: dict, profile: dict, files: dict, report, ask=None, client=No
             break
         did_something = False
         finished = False
+        repeated = []
         for action in actions:
             if action.get("type") == "done":
                 history.append("done: " + str(action.get("value", ""))[:200])
                 finished = True
                 break
+            if action.get("type") == "set" and any(h.startswith(f"{_label(snap, action)[:60]} = {str(action.get('value',''))[:60]}")
+                                                   for h in history):
+                repeated.append(_label(snap, action)[:60])      # already entered exactly this
+                continue
             result = act(page, action, snap, files, report, ask=ask, job=job)
             if result:
                 history.append(result)
                 did_something = True
                 if result.startswith("next step"):
                     break                               # a new page: observe again before anything else
+        if not did_something and repeated and not any(h.startswith("note:") for h in history):
+            history.append(f"note: {', '.join(repeated)} already hold the right value; the site may only re-check "
+                           "on Next, so go to the next step")
+            continue
         if finished or not did_something:
             break
         if step_key in seen_steps and not history[-1].startswith("next step"):

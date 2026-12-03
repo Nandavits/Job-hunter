@@ -72,3 +72,28 @@ def test_agent_fixes_errors_walks_steps_and_never_submits(page, tmp_path, monkey
                                      ("Jetzt bewerben", False), ("Continue to submit", False)])
 def test_only_next_step_buttons_can_be_clicked(text, ok):
     assert apply_agent.allowed_button(text) is ok
+
+
+def test_agent_moves_on_when_an_old_error_message_stays(page, tmp_path, monkeypatch):
+    """Real model behaviour seen live: it re-sets a correct value because a stale error is still shown."""
+    from jobhunter import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    page.evaluate("() => { phone.oninput = null; }")              # this site keeps its error until Next
+    calls = []
+
+    def create(**kw):
+        import json, re
+        snap = json.loads(re.search(r"The form now: (\{.*\})", kw["messages"][0]["content"], re.S).group(1))
+        done = re.search(r"Done so far: (\[.*?\])\n", kw["messages"][0]["content"], re.S).group(1)
+        calls.append(done)
+        fid = {f.get("label", "").split(" *")[0].strip(): f["id"] for f in snap["fields"]}
+        btn = {b["text"]: b["id"] for b in snap["buttons"]}
+        if "Phone" in fid and "note:" not in done:
+            return NS(content=[NS(type="tool_use", id="1", input={"actions": [
+                {"type": "set", "field": fid["Phone"], "value": "+49 163 1680517", "reason": "invalid"}]})])
+        if "Phone" in fid:
+            return NS(content=[NS(type="tool_use", id="1", input={"actions": [{"type": "next", "button": btn["Next"]}]})])
+        return NS(content=[NS(type="tool_use", id="1", input={"actions": [{"type": "done", "value": "ok"}]})])
+    log = apply_agent.run(page, {"title": "x", "company": "y"}, {"personal": {}}, {}, FillReport(),
+                          client=NS(messages=NS(create=create)))
+    assert "next step (Next)" in log and any(l.startswith("note:") for l in log)

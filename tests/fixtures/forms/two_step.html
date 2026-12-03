@@ -2,8 +2,8 @@
 <form id="f" onsubmit="event.preventDefault(); window.submitted = true;">
  <div id="s1">
   <div class="field"><label for="name">Full name *</label><input id="name" required value="Nanda Kishore"></div>
-  <div class="field"><label for="phone">Phone *</label><input id="phone" required value="12345" aria-invalid="true">
-   <div class="error" role="alert">Please enter a valid phone number with country code</div></div>
+  <div class="field"><label for="phone">Phone *</label><input id="phone" required value="12345" aria-invalid="true" oninput="/^\+\d[\d ]{7,}$/.test(this.value) && (this.removeAttribute('aria-invalid'), document.getElementById('perr').textContent='')">
+   <div class="error" role="alert" id="perr">Please enter a valid phone number with country code</div></div>
   <div class="field"><label for="cv">Resume / CV *</label><input id="cv" type="file" required></div>
   <button type="button" id="next" onclick="document.getElementById('s1').style.display='none';document.getElementById('s2').style.display='block'">Next</button>
  </div>
