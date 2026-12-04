@@ -7,6 +7,7 @@ Nothing is ever submitted: "Apply" opens the application in a browser and fills 
 """
 from __future__ import annotations
 import json
+import os
 
 from urllib.parse import quote
 
@@ -349,6 +350,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             threading.Thread(target=work, daemon=True).start()
         return RedirectResponse("/?reading=1", status_code=303)
 
+    web = os.environ.get("JOBHUNTER_WEB") == "1"    # web app: nothing opens on the server's screen
+
     def launch(uid: str) -> None:                   # "Apply": the form filler in its own window
         if launcher:
             return launcher(uid)
@@ -529,7 +532,9 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             research = research_brief(uid)
         except Exception:
             research = None
+        from .autofill import target_url
         return view(request, "job.html", j=enrich(job), statuses=STATUSES, similar=similar, research=research,
+                    web=web, apply_link=target_url(job),
                     earlier=store.applied_versions(job), kit=manual_kit(job, settings), post=post, hr=hr)
 
     @app.post("/job/{uid}/files")
@@ -542,6 +547,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         cv = local_file((job or {}).get("cv_path") or "")
         if not job or not cv:
             raise HTTPException(status_code=400, detail="Prepare the CV and cover letter first.")
+        if web:                                         # web app: download the documents, open the form there
+            return RedirectResponse(f"/job/{job['uid']}?web=1", status_code=303)
         folder = getattr(settings, "upload_dir", None) or UPLOAD_DIR
         try:
             fill_upload_folder(job, cv, local_file(job.get("letter_path") or ""),
@@ -627,6 +634,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
         if still_open(job) is False:                    # the ad says it is closed: don't open a dead form
             store.update(job["uid"], status="skipped", excluded_reason="job closed (ad says it no longer accepts applications)")
             return RedirectResponse(f"/job/{job['uid']}?closed=1", status_code=303)
+        if web:                                         # the form must open on the USER's device
+            return apply_myself(uid, token_)
         launch(job["uid"])
         return RedirectResponse(f"/job/{job['uid']}?filling=1", status_code=303)
 
@@ -663,6 +672,8 @@ def create_app(settings: Settings | None = None, store: Store | None = None, lau
             cv = local_file(job.get("cv_path") or "")
             if not cv:
                 raise HTTPException(status_code=500, detail="Could not write the CV. Try 'Prepare CV + letter'.")
+        if web:                                         # web app: download the documents, open the form there
+            return RedirectResponse(f"/job/{job['uid']}?web=1", status_code=303)
         folder = getattr(settings, "upload_dir", None) or UPLOAD_DIR
         try:
             fill_upload_folder(job, cv, local_file(job.get("letter_path") or ""),

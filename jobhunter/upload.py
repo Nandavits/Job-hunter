@@ -12,9 +12,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from .config import ROOT
+from .config import HOME, ROOT
 
-UPLOAD_DIR = ROOT / "_UPLOAD"
+UPLOAD_DIR = (HOME or ROOT) / "_UPLOAD"
 OURS = {".pdf", ".docx", ".txt"}
 
 

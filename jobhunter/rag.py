@@ -22,6 +22,7 @@ import hashlib
 import json
 import logging
 import math
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -56,7 +57,8 @@ def _load_embedder():
         return _embedder
     try:
         from fastembed import TextEmbedding
-        _embedder = TextEmbedding(model_name=MODEL, cache_dir=str(_dir() / "model"))
+        cache = os.environ.get("JOBHUNTER_MODEL_CACHE") or str(_dir() / "model")   # web app: one shared copy
+        _embedder = TextEmbedding(model_name=MODEL, cache_dir=cache)
         _backend = "fastembed"
     except Exception as exc:                      # not installed or model not downloadable: word matching
         log.info("RAG: local embedding model not available (%s), using word matching", type(exc).__name__)

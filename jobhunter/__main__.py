@@ -371,6 +371,11 @@ def cmd_dashboard(args, settings):
     serve(port=args.port, open_browser=not args.no_browser)
 
 
+def cmd_webapp(args, settings):  # noqa: ARG001
+    from .webapp import serve
+    serve(port=args.port)
+
+
 def cmd_excel(args, settings):
     _export(_store(settings))
 
@@ -713,6 +718,9 @@ def main(argv=None):
     p.add_argument("--port", type=int, default=8095)
     p.add_argument("--no-browser", action="store_true")
     p.set_defaults(func=cmd_dashboard)
+    p = sub.add_parser("webapp", help="the web app for several users (sign-in, own data each)")
+    p.add_argument("--port", type=int, default=8100)
+    p.set_defaults(func=cmd_webapp)
     sub.add_parser("replies", help="read replies to your applications (rejections, interviews) from your inbox"
                    ).set_defaults(func=cmd_replies)
 

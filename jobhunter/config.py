@@ -9,9 +9,12 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-CONFIG_DIR = ROOT / "config"
-DATA_DIR = Path(os.environ.get("JOBHUNTER_DATA_DIR", ROOT / "data"))
-OUTPUT_DIR = Path(os.environ.get("JOBHUNTER_OUTPUT_DIR", ROOT / "output"))
+# Web app: every user has their own folder (JOBHUNTER_HOME) with config/, data/, output/ and .env.
+HOME = Path(os.environ["JOBHUNTER_HOME"]) if os.environ.get("JOBHUNTER_HOME") else None
+EXAMPLES_DIR = ROOT / "config"                     # config.example.yaml, profile.example.yaml
+CONFIG_DIR = HOME / "config" if HOME else ROOT / "config"
+DATA_DIR = Path(os.environ.get("JOBHUNTER_DATA_DIR", (HOME or ROOT) / "data"))
+OUTPUT_DIR = Path(os.environ.get("JOBHUNTER_OUTPUT_DIR", (HOME or ROOT) / "output"))
 
 
 def _load_dotenv() -> None:
@@ -21,7 +24,7 @@ def _load_dotenv() -> None:
         from dotenv import dotenv_values
     except ImportError:  # optional dependency
         return
-    path = ROOT / ".env"
+    path = (HOME or ROOT) / ".env"
     if not path.is_file():
         return
     for key, value in dotenv_values(path).items():
@@ -47,6 +50,8 @@ def _read_yaml(name: str) -> dict:
     path = CONFIG_DIR / name
     if not path.exists():
         example = CONFIG_DIR / name.replace(".yaml", ".example.yaml")
+        if not example.exists():
+            example = EXAMPLES_DIR / name.replace(".yaml", ".example.yaml")
         if not example.exists():
             raise FileNotFoundError(f"Missing {path}")
         path = example
@@ -113,7 +118,7 @@ def effective_skills(config_skills: dict, profile: dict) -> dict:
 
 def _example_list(key: str) -> list:
     try:
-        example = yaml.safe_load((CONFIG_DIR / "config.example.yaml").read_text(encoding="utf-8")) or {}
+        example = yaml.safe_load((EXAMPLES_DIR / "config.example.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return []
     return list((example.get("search") or {}).get(key) or [])
@@ -121,7 +126,7 @@ def _example_list(key: str) -> list:
 
 def _example_skills() -> dict:
     try:
-        example = yaml.safe_load((CONFIG_DIR / "config.example.yaml").read_text(encoding="utf-8")) or {}
+        example = yaml.safe_load((EXAMPLES_DIR / "config.example.yaml").read_text(encoding="utf-8")) or {}
     except (OSError, yaml.YAMLError):
         return {}
     return {str(k).lower(): v for k, v in ((example.get("search") or {}).get("skills") or {}).items()}
@@ -180,6 +185,9 @@ class Settings:
         """The job list. Terminal, dashboard and Docker must use the SAME one: Docker's database when it is
         running on this computer (port 5433), otherwise the file data/jobs.db."""
         url = self.env("DATABASE_URL")
+        if HOME:                                   # web app user: always their own job list file
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            return url if url and url.startswith("sqlite") else f"sqlite:///{DATA_DIR / 'jobs.db'}"
         if url and not (url.endswith("@127.0.0.1:5433/jobhunter") and not docker_db_running()):
             return url
         if docker_db_running():
