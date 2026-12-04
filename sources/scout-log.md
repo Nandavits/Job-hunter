@@ -276,3 +276,16 @@
 - Aurora Energy Research (auroraer.com/careers, Berlin) – Graduate Analyst Programme (21 months, English, applications Feb–Apr) and working-student roles; Pinpoint-style board, would need a small reader.
 - stellenwerk.de – university job portal (Berlin, Hamburg, other cities) with working-student and graduate ads, e.g. Aurora's Graduate Analyst; robots.txt not checked; e-mail alerts offered.
 - NEURA Robotics (jobs.neura-robotics.com, Metzingen) – Business Intelligence Analyst, Senior Data Engineer, data-operations roles; onlyfy ATS, would need a reader.
+
+## 2026-12-04 (third run)
+
+**Searched:** Workday career sites with German data roles (site searches for Werkstudent/Data Analyst/Data Engineer/Business Intelligence on myworkdayjobs.com – a system earlier runs had barely used); EU-Greenhouse data analysts in Hamburg; Personio data working students in Köln and junior data analysts; Lever data roles in Munich and working students; Teamtailor data roles in Berlin/Munich/Hamburg/Köln; Ashby analytics engineers in Berlin (again none on Ashby itself); Recruitee/SmartRecruiters data analysts; "Data Analytics Trainee Programm 2027"; named companies not yet looked at (Tier-Dott, HelloBetter, Knuspr, sonnen, Agicap, eBay, Enpal); Reddit/blog posts on English-speaking job sites.
+
+**Added to boards.json (15):** Workday – eBay Germany, Accenture DACH, Mercedes-Benz Tech Innovation, Havas Media Germany, diconium, CTS Eventim, DATEV, QIAGEN, Horváth, GOLDBECK, flaschenpost, Weleda, Johnson & Johnson Germany, Rolls-Royce Power Systems early careers; SmartRecruiters – Enpal ("EnpalBV"). Job pages opened for GOLDBECK (open working-student HR Data & Analytics), Horváth, QIAGEN, DATEV, Weleda, Havas, MBTI, Eventim, Accenture; career-site roots opened for eBay, diconium and flaschenpost. Workday pages only show metadata to the sandbox, so Job Hunter's own Germany-facet test decides. DATEV and QIAGEN were only SF guesses in bigcompanies; their real boards are Workday. Accenture had been noted as "own career site" before – its jobs are on Workday wd103.
+
+**Looked at, not added:** Iberdrola Berlin (Workday, only sales/tax working students), JLL (Workday; "Data Analyst with German" roles are outside Germany), Heidelberger Druckmaschinen (Workday, software roles only), Rentschler Biopharma (Workday, no data role seen), Atolls, limehome, pricenow (already via Arbeitnow / join.com), Tier-Dott (Greenhouse board not found), HelloBetter (jobs seen only on aggregators/Welcome to the Jungle).
+
+**Suggested:**
+- iamexpat.de/career – expat job board with English working-student/data roles (e.g. Working Student Data Science); robots.txt not checked; job alerts offered.
+- datayoshi.com – data-only job aggregator with German Data Analyst listings; robots.txt not checked.
+- Deloitte Germany (job.deloitte.com) – "Trainee Cloud & Data – AI & Data" programmes starting 2027; own career site, would need a custom reader.

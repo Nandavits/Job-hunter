@@ -1172,6 +1172,139 @@
       "slug": "projectaservicesgmbhcokg",
       "found": "2026-12-04",
       "why": "Project A's recruiting board for portfolio companies, e.g. Senior Data Analyst Sales at DKV Mobility (Ratingen) (job page opened)"
+    },
+    {
+      "name": "eBay (Germany)",
+      "ats": "workday",
+      "host": "ebay.wd5.myworkdayjobs.com",
+      "tenant": "ebay",
+      "site": "apply",
+      "found": "2026-12-04",
+      "why": "Berlin/Kleinmachnow: Data Analyst, Senior Data Science Analyst, pricing/insights analyst roles"
+    },
+    {
+      "name": "Accenture (DACH)",
+      "ats": "workday",
+      "host": "accenture.wd103.myworkdayjobs.com",
+      "tenant": "accenture",
+      "site": "AccentureCareers",
+      "found": "2026-12-04",
+      "why": "Germany: AI & Data Science Analyst/Consultant, Data Management Consultant roles (Kronberg and other offices)"
+    },
+    {
+      "name": "Mercedes-Benz Tech Innovation",
+      "ats": "workday",
+      "host": "mercedesbenztechinnovation.wd3.myworkdayjobs.com",
+      "tenant": "mercedesbenztechinnovation",
+      "site": "MBTI_JOBPORTAL",
+      "found": "2026-12-04",
+      "why": "Ulm/Berlin: Werkstudent Data Engineering & Data Science, Data Engineer Big Data (separate from Mercedes-Benz SF site)"
+    },
+    {
+      "name": "Havas Media Germany",
+      "ats": "workday",
+      "host": "havas.wd3.myworkdayjobs.com",
+      "tenant": "havas",
+      "site": "MediaExternalCareerSite",
+      "found": "2026-12-04",
+      "why": "Düsseldorf/Hamburg: Werkstudent Data Science, Analyst Business Intelligence"
+    },
+    {
+      "name": "diconium",
+      "ats": "workday",
+      "host": "diconium.wd3.myworkdayjobs.com",
+      "tenant": "diconium",
+      "site": "Diconium",
+      "found": "2026-12-04",
+      "why": "Stuttgart/Berlin digital consultancy: Data Engineering & Data Architecture roles"
+    },
+    {
+      "name": "CTS Eventim",
+      "ats": "workday",
+      "host": "eventimgroup.wd3.myworkdayjobs.com",
+      "tenant": "eventimgroup",
+      "site": "career-eventim-de",
+      "found": "2026-12-04",
+      "why": "Berlin/Bremen/Munich: (Senior) Data Modelling Engineer and other data roles"
+    },
+    {
+      "name": "DATEV",
+      "ats": "workday",
+      "host": "datev.wd3.myworkdayjobs.com",
+      "tenant": "datev",
+      "site": "Datev_Careers",
+      "found": "2026-12-04",
+      "why": "Nürnberg: Data Engineer Business Intelligence; DATEV's real board is Workday (bigcompanies only guesses SF)"
+    },
+    {
+      "name": "QIAGEN",
+      "ats": "workday",
+      "host": "qiagen.wd502.myworkdayjobs.com",
+      "tenant": "qiagen",
+      "site": "Qiagen",
+      "found": "2026-12-04",
+      "why": "Hilden: SAP BI & Analytics roles; real board is Workday (bigcompanies only guesses SF)"
+    },
+    {
+      "name": "Horváth",
+      "ats": "workday",
+      "host": "horvath.wd3.myworkdayjobs.com",
+      "tenant": "horvath",
+      "site": "Horvath_Careers",
+      "found": "2026-12-04",
+      "why": "Stuttgart/Munich/Düsseldorf consultancy: Consultant BI & Analytics (all levels)"
+    },
+    {
+      "name": "GOLDBECK",
+      "ats": "workday",
+      "host": "goldbeck.wd103.myworkdayjobs.com",
+      "tenant": "goldbeck",
+      "site": "goldbeck-jobs",
+      "found": "2026-12-04",
+      "why": "Bielefeld: Werkstudent HR Data & Analytics"
+    },
+    {
+      "name": "flaschenpost",
+      "ats": "workday",
+      "host": "flaschenpost.wd103.myworkdayjobs.com",
+      "tenant": "flaschenpost",
+      "site": "flaschenpost",
+      "found": "2026-12-04",
+      "why": "Münster quick-commerce, data/BI teams; Workday career site"
+    },
+    {
+      "name": "Weleda",
+      "ats": "workday",
+      "host": "weleda.wd3.myworkdayjobs.com",
+      "tenant": "weleda",
+      "site": "weleda_jobs",
+      "found": "2026-12-04",
+      "why": "Schwäbisch Gmünd: Business Intelligence (BI) Developer"
+    },
+    {
+      "name": "Johnson & Johnson (Germany)",
+      "ats": "workday",
+      "host": "jj.wd5.myworkdayjobs.com",
+      "tenant": "jj",
+      "site": "JJ",
+      "found": "2026-12-04",
+      "why": "Norderstedt/Neuss: Data Science Intern / Praktikant:in, working-student roles"
+    },
+    {
+      "name": "Rolls-Royce Power Systems (early careers)",
+      "ats": "workday",
+      "host": "rollsroyce.wd3.myworkdayjobs.com",
+      "tenant": "rollsroyce",
+      "site": "rrpowersystemsearlycareer",
+      "found": "2026-12-04",
+      "why": "Friedrichshafen: interns, working students and graduates incl. data roles"
+    },
+    {
+      "name": "Enpal (SmartRecruiters)",
+      "ats": "smartrecruiters",
+      "slug": "EnpalBV",
+      "found": "2026-12-04",
+      "why": "Berlin: Data Analyst IoT, Analytics Engineer, Energy Data Analyst; Enpal now posts on SmartRecruiters (config example still lists Ashby)"
     }
   ]
 }
