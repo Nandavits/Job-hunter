@@ -1305,6 +1305,76 @@
       "slug": "EnpalBV",
       "found": "2026-12-04",
       "why": "Berlin: Data Analyst IoT, Analytics Engineer, Energy Data Analyst; Enpal now posts on SmartRecruiters (config example still lists Ashby)"
+    },
+    {
+      "name": "ICE (International Copyright Enterprise)",
+      "ats": "greenhouse",
+      "slug": "internationalcopyrightenterpriseservices",
+      "found": "2026-12-04",
+      "why": "Berlin music-tech, Senior Analytics Engineer (EU Greenhouse job page opened)"
+    },
+    {
+      "name": "Rewire",
+      "ats": "recruitee",
+      "slug": "rewire",
+      "found": "2026-12-04",
+      "why": "Data/AI consultancy, Data Engineer in Heidelberg with client work across Germany (Recruitee job page opened)"
+    },
+    {
+      "name": "IONOS (EU board)",
+      "ats": "greenhouse",
+      "slug": "ionos2",
+      "found": "2026-12-04",
+      "why": "IONOS's live EU Greenhouse board is 'ionos2' (working-student jobs incl. data, Regensburg/Karlsruhe/Berlin); the older 'ionos' entry may be empty (job page opened)"
+    },
+    {
+      "name": "Capco",
+      "ats": "greenhouse",
+      "slug": "capco",
+      "found": "2026-12-04",
+      "why": "Financial-services consultancy, Business/Data Analyst roles in Frankfurt, Munich and Düsseldorf (board opened; global board, filter by location)"
+    },
+    {
+      "name": "GESIS Leibniz Institute",
+      "ats": "personio",
+      "slug": "gesis",
+      "found": "2026-12-04",
+      "why": "Social-science research institute (Köln/Mannheim), research-data and Big Data Analytics team roles, student assistant jobs (job page opened)"
+    },
+    {
+      "name": "German Bionic",
+      "ats": "personio",
+      "slug": "german-bionic",
+      "found": "2026-12-04",
+      "why": "Augsburg robotics/exoskeleton company, Data Engineer (job page opened)"
+    },
+    {
+      "name": "Steadforce",
+      "ats": "personio",
+      "slug": "steadforce",
+      "found": "2026-12-04",
+      "why": "Munich data/AI consultancy, Data Engineer (Azure/Databricks), Data Scientist and junior engineering roles (job page opened)"
+    },
+    {
+      "name": "INERATEC",
+      "ats": "personio",
+      "slug": "ineratec-gmbh-1",
+      "found": "2026-12-04",
+      "why": "Karlsruhe e-fuels company, Working Student Business Intelligence/Operational Excellence (Personio board seen in search)"
+    },
+    {
+      "name": "Knauf IT",
+      "ats": "teamtailor",
+      "slug": "careerit.knauf.com",
+      "found": "2026-12-04",
+      "why": "Knauf's IT career site (Iphofen/Kitzingen), Data Steward, Data Scientist/AI Engineer, data-product roles; Teamtailor-style URLs, Job Hunter's own test decides"
+    },
+    {
+      "name": "smartclip",
+      "ats": "teamtailor",
+      "slug": "careers.smartclip.tv",
+      "found": "2026-12-04",
+      "why": "RTL adtech (Hamburg/Berlin/remote Germany), Data Engineer - AI; Teamtailor-style job URLs on own domain, Job Hunter's own test decides"
     }
   ]
 }

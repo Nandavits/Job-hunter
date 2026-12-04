@@ -289,3 +289,16 @@
 - iamexpat.de/career – expat job board with English working-student/data roles (e.g. Working Student Data Science); robots.txt not checked; job alerts offered.
 - datayoshi.com – data-only job aggregator with German Data Analyst listings; robots.txt not checked.
 - Deloitte Germany (job.deloitte.com) – "Trainee Cloud & Data – AI & Data" programmes starting 2027; own career site, would need a custom reader.
+
+## 2026-12-04 (fourth run)
+
+**Searched:** Lever data analysts in Berlin and data roles in Hamburg/Munich/Köln; EU-Greenhouse analytics engineers, working students and data roles in Frankfurt/Hamburg/Köln; Personio data working students in Frankfurt/Düsseldorf/Hamburg, junior BI in Berlin/Leipzig/Potsdam, data engineers in Köln/Bonn/Ruhr and data roles in Nürnberg/Regensburg/Freiburg/Heidelberg; Recruitee/Teamtailor/SmartRecruiters/Workday data roles and working students; Ashby data roles in Germany (again none on Ashby itself); "Traineeprogramm Data 2027"; job-portal tips for data beginners; a public directory of companies hiring data people in Germany by ATS (tools.yukai.uk), used to find named companies (Capco, Dataciders, ]init[, Statista, BearingPoint, KAYAK, DYMATRIX, GESIS, Steadforce, WPP Media, Knauf, IQVIA, Johnson Controls).
+
+**Added to boards.json (10):** ICE (EU Greenhouse), IONOS EU board "ionos2" (the existing entry uses "ionos"), Capco (Greenhouse); Rewire (Recruitee); GESIS, German Bionic, Steadforce, INERATEC (Personio); Knauf IT (careerit.knauf.com) and smartclip (careers.smartclip.tv) as Teamtailor on own domains – Teamtailor-style job URLs, not confirmed in a page footer, so Job Hunter's own test decides. Job pages opened for ICE, Rewire, IONOS, Capco, GESIS, German Bionic, Steadforce, Knauf and smartclip.
+
+**Looked at, not added:** Statista (Personio "statista", already reaches Job Hunter via Arbeitnow), ]init[ (Personio "init-ag", via Arbeitnow, no data role open), DYMATRIX (via Arbeitnow), WPP Media (Greenhouse "wppmedia", Hamburg BI working students – already via Arbeitnow), KAYAK (via Arbeitnow), BearingPoint (Teamtailor "bearingpointag" is Switzerland; German jobs seen only on get-in-IT/StepStone), FGS Global (Greenhouse, no German data roles), Finanzguru (page again could not be opened), Hornetsecurity (BI working student in Hannover, applications by e-mail), IQVIA (jobs.iqvia.com, Radancy front end, Workday tenant not found), Johnson Controls (apply.johnsoncontrols.com, Workday site not found), Dataciders (Personio slug not found).
+
+**Suggested:**
+- tools.yukai.uk/hiring/role/data-analytics/germany – public directory of ~400 companies hiring data people in Germany, each labelled with its ATS (Greenhouse, Personio, Workday …); a reader could feed Job Hunter's discovery; robots.txt not checked.
+- IQVIA (jobs.iqvia.com, Frankfurt) – Business Insights Analyst, Real World Data Analytics, data working-student roles; needs the Workday tenant or a Radancy reader.
+- Johnson Controls Germany (apply.johnsoncontrols.com/johnsoncontrols/johnson-controls-de) – Data Engineer, Senior Data Analyst, Procurement Data Engineer; Workday tenant "jci", site name not found.
