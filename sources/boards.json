@@ -1088,6 +1088,90 @@
       "host": "jobs.kws.com",
       "found": "2026-12-04",
       "why": "Einbeck seed company, Graduate programme 'Growing with Data', Data Analyst/Data Governance roles (SAP career site, rmkcdn.successfactors confirmed)"
+    },
+    {
+      "name": "marta",
+      "ats": "personio",
+      "slug": "marta",
+      "found": "2026-12-04",
+      "why": "Berlin care-tech start-up, Data Engineer (Berlin hybrid; Personio job page opened)"
+    },
+    {
+      "name": "Entrix",
+      "ats": "personio",
+      "slug": "entrix",
+      "found": "2026-12-04",
+      "why": "Munich energy-trading/battery optimisation start-up, (Senior) Data Engineer (Personio job page opened)"
+    },
+    {
+      "name": "envelio",
+      "ats": "personio",
+      "slug": "envelio",
+      "found": "2026-12-04",
+      "why": "Cologne grid-planning software, Project Engineer Data Integration and data roles, remote in Germany (Personio job page opened)"
+    },
+    {
+      "name": "Montamo",
+      "ats": "personio",
+      "slug": "montamo-gmbh",
+      "found": "2026-12-04",
+      "why": "Berlin heat-pump installer software, Analytics Engineer (Personio job page opened)"
+    },
+    {
+      "name": "Chrono24",
+      "ats": "personio",
+      "slug": "chrono24",
+      "found": "2026-12-04",
+      "why": "Karlsruhe watch marketplace, Technical Data Analyst / ML engineer roles (Personio board, job page opened)"
+    },
+    {
+      "name": "autarc",
+      "ats": "personio",
+      "slug": "autarcenergy",
+      "found": "2026-12-04",
+      "why": "Berlin YC heat-pump software start-up, Business Analyst (Personio job page opened)"
+    },
+    {
+      "name": "Temedica",
+      "ats": "personio",
+      "slug": "temedica",
+      "found": "2026-12-04",
+      "why": "Munich health-data company, Data Engineer, remote in Germany (Personio job page opened)"
+    },
+    {
+      "name": "Humanoo",
+      "ats": "personio",
+      "slug": "humanoo",
+      "found": "2026-12-04",
+      "why": "Berlin corporate-health app, Senior Data & AI Platform Engineer (Personio job page opened)"
+    },
+    {
+      "name": "XO Life (brite)",
+      "ats": "personio",
+      "slug": "xolife",
+      "found": "2026-12-04",
+      "why": "Berlin/Munich digital-health scale-up, Founding Product Analyst (Personio job page opened)"
+    },
+    {
+      "name": "Planet Labs (Berlin)",
+      "ats": "greenhouse",
+      "slug": "planetlabs",
+      "found": "2026-12-04",
+      "why": "Satellite-data company with large Berlin office; Berlin working students and a Data Analyst role posted in 2026 (board opened)"
+    },
+    {
+      "name": "Bitpanda",
+      "ats": "greenhouse",
+      "slug": "bitpanda",
+      "found": "2026-12-04",
+      "why": "Crypto/investing platform with Berlin hub (EU Greenhouse), Data Engineer and BI analyst roles across hubs (Berlin job page opened)"
+    },
+    {
+      "name": "Project A / A11 talent",
+      "ats": "greenhouse",
+      "slug": "projectaservicesgmbhcokg",
+      "found": "2026-12-04",
+      "why": "Project A's recruiting board for portfolio companies, e.g. Senior Data Analyst Sales at DKV Mobility (Ratingen) (job page opened)"
     }
   ]
 }

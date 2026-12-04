@@ -263,3 +263,16 @@
 - 50Hertz (career.50hertz.com, Berlin) – about ten open data roles incl. several Working Student Data Analytics positions and a Domain Data Engineer; own career site, would need a custom reader or a check with `python -m jobhunter discover https://career.50hertz.com` on the laptop.
 - JobTeaser (jobteaser.com) – university career-service job board with graduate programmes (Nexi Graduate Program Data Science & Analytics, KION data working students, cbs SAP BI trainees); many universities link to it; account needed for alerts.
 - Avature career sites (careers.tennet.eu, jobs.rohde-schwarz.com) – a reader for the "/careers/JobDetail/" pattern would cover TenneT (Bayreuth data analyst asset management) and Rohde & Schwarz.
+
+## 2026-12-04 (second run)
+
+**Searched:** EU-Greenhouse data analysts in Berlin; Personio BI/data working students in Hamburg and Stuttgart/Karlsruhe/Mannheim; Lever analytics engineers in Berlin; Ashby data roles in Berlin (again none on Ashby itself); Workday/SmartRecruiters/Recruitee/Teamtailor data roles in Germany; graduate programmes 2027 in data analytics; Berlin climate-tech data analysts; health-tech data roles (Kaia, Avi Medical, Temedica, Humanoo); energy-software start-ups (Entrix, envelio, enspired, metergrid); fintech (Mondu, Bitpanda, Finom, Vivid); Chrono24, NEURA Robotics, Cognigy, uberall, Planet Labs, Aurora Energy Research, Finanz Informatik, Teradata; Reddit/blog posts on English-speaking job sites.
+
+**Added to boards.json (12):** marta, Entrix, envelio, Montamo, Chrono24, autarc, Temedica, Humanoo, XO Life (Personio); Planet Labs, Bitpanda (EU), Project A / A11 talent board "projectaservicesgmbhcokg" (Greenhouse). Job pages opened for all of them; the Planet Labs board was opened (Berlin roles incl. working students; its Berlin Data Analyst ad has expired, but it posts such roles).
+
+**Looked at, not added:** NEURA Robotics (onlyfy, not supported; BI Analyst and data-engineer roles in Metzingen), Aurora Energy Research (careers.auroraer.com/postings/…, Pinpoint-style, not supported; Berlin Graduate Analyst Programme opens Feb–Apr), metergrid and Vaayu (ATS not found), Kaia Health (ATS not confirmed), Teradata (own career site), Finanz Informatik (own system; Hannover data working-student roles via get-in-it/Arbeitsagentur), Roland Berger (own site), Mondu/Finom/Vivid (no German data roles found), Allianz Digital Health (join.com only).
+
+**Suggested:**
+- Aurora Energy Research (auroraer.com/careers, Berlin) – Graduate Analyst Programme (21 months, English, applications Feb–Apr) and working-student roles; Pinpoint-style board, would need a small reader.
+- stellenwerk.de – university job portal (Berlin, Hamburg, other cities) with working-student and graduate ads, e.g. Aurora's Graduate Analyst; robots.txt not checked; e-mail alerts offered.
+- NEURA Robotics (jobs.neura-robotics.com, Metzingen) – Business Intelligence Analyst, Senior Data Engineer, data-operations roles; onlyfy ATS, would need a reader.
