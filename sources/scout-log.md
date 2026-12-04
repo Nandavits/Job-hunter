@@ -250,3 +250,16 @@
 - Phenom career sites (jobs.pwc.de – PwC Consultant Advanced Analytics, Marketing Data Scientist, Deal Analytics) – a Phenom reader would also cover other large employers using it.
 - Ströer (karriere.stroeer.com, Köln/Berlin) – Data Scientist / Data Engineer / Sales Data Analyst; try `python -m jobhunter discover https://karriere.stroeer.com` on the laptop to find the SmartRecruiters slug.
 - berufsstart.de – German graduate/entry-level job board (Absolventen, Trainee); job alerts; robots.txt not checked.
+
+## 2026-12-04
+
+**Searched:** Ashby data analysts in Berlin and data roles in Munich (again none on Ashby itself); Personio data roles in Stuttgart, Nürnberg/Würzburg/Augsburg, Leipzig/Dresden and Berlin; EU-Greenhouse healthtech data engineers in Munich and working students; EU-Lever data/BI roles; Teamtailor/Recruitee/SmartRecruiters/Workday data roles; insurance/bank data roles in Köln/Düsseldorf; logistics data working students in Hamburg; Frankfurt BI working students; "Traineeprogramm/Graduate Program Data Analytics 2027"; energy companies (50Hertz, TenneT, Statkraft, Amprion); ImmoScout24, Aleph Alpha, EXXETA, EPAM, con terra, cbs; Reddit/blog posts on job sites.
+
+**Added to boards.json (8):** Snke, Floy, Biesterfeld, H&Z Management Consulting (Personio); Scout24/ImmoScout24 (Greenhouse "scout24" – career site uses gh_jid, Job Hunter's own test decides); Statkraft (SmartRecruiters "Statkraft1", Düsseldorf; the job page opened was expired); Mer Germany (Teamtailor); KWS SAAT (SAP career site jobs.kws.com, SuccessFactors confirmed). Job pages opened for Snke, Floy, Biesterfeld, H&Z, Mer Germany and KWS.
+
+**Looked at, not added:** Brainlab (SmartRecruiters "Brainlab", the two data jobs seen were expired – now posted under Snke), 50Hertz (career.50hertz.com, many data working-student roles, ATS not identified), TenneT (careers.tennet.eu, Avature-style site, not supported), EXXETA (Talents Connect job shop, not supported), EPAM (own site careers.epam.com), Aleph Alpha (already via Arbeitnow), cbs (already via Arbeitnow), ablefy (probably Breezy HR, not supported), Almedia and emnify (again: ATS not identified), Nexi graduate programme (job removed; jobs on JobTeaser), R+V (ejobs.ruv.de, own system), InterWorks Berlin (ATS not confirmed), Wikimedia Deutschland (softgarden, not supported).
+
+**Suggested:**
+- 50Hertz (career.50hertz.com, Berlin) – about ten open data roles incl. several Working Student Data Analytics positions and a Domain Data Engineer; own career site, would need a custom reader or a check with `python -m jobhunter discover https://career.50hertz.com` on the laptop.
+- JobTeaser (jobteaser.com) – university career-service job board with graduate programmes (Nexi Graduate Program Data Science & Analytics, KION data working students, cbs SAP BI trainees); many universities link to it; account needed for alerts.
+- Avature career sites (careers.tennet.eu, jobs.rohde-schwarz.com) – a reader for the "/careers/JobDetail/" pattern would cover TenneT (Bayreuth data analyst asset management) and Rohde & Schwarz.

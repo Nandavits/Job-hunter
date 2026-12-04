@@ -1032,6 +1032,62 @@
       "slug": "newmoonproduction",
       "found": "2026-12-03",
       "why": "Hamburg games studio (Stillfront), Senior Game Data Analyst"
+    },
+    {
+      "name": "Snke (Brainlab group)",
+      "ats": "personio",
+      "slug": "snke",
+      "found": "2026-12-04",
+      "why": "Munich/Heidelberg medtech software, healthcare data modelling and data engineering roles (Personio job page opened)"
+    },
+    {
+      "name": "Floy",
+      "ats": "personio",
+      "slug": "floy",
+      "found": "2026-12-04",
+      "why": "Munich medical-imaging AI start-up, (Senior) Data Engineer Munich/remote (Personio job page opened)"
+    },
+    {
+      "name": "Biesterfeld",
+      "ats": "personio",
+      "slug": "biesterfeld",
+      "found": "2026-12-04",
+      "why": "Hamburg chemicals distributor, Working Student Data Management (Personio slug confirmed, job page opened)"
+    },
+    {
+      "name": "H&Z Management Consulting",
+      "ats": "personio",
+      "slug": "huz",
+      "found": "2026-12-04",
+      "why": "Munich consultancy, Werkstudent:in Data Science & Analytics (Personio job page opened)"
+    },
+    {
+      "name": "Scout24 / ImmoScout24",
+      "ats": "greenhouse",
+      "slug": "scout24",
+      "found": "2026-12-04",
+      "why": "Berlin real-estate platform, Data Platform Engineer, Senior Marketing Analytics Engineer, Data Analyst roles (career site uses gh_jid; boards.greenhouse.io/scout24 redirects to it)"
+    },
+    {
+      "name": "Statkraft (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "Statkraft1",
+      "found": "2026-12-04",
+      "why": "Energy company with Düsseldorf office, Commercial Analyst Renewables Forecasting and Data Engineer roles (SmartRecruiters)"
+    },
+    {
+      "name": "Mer Germany",
+      "ats": "teamtailor",
+      "slug": "mergermany",
+      "found": "2026-12-04",
+      "why": "EV charging operator (Munich/Düsseldorf), Data Analyst in Charger Network Management (Teamtailor job page opened)"
+    },
+    {
+      "name": "KWS SAAT",
+      "ats": "successfactors",
+      "host": "jobs.kws.com",
+      "found": "2026-12-04",
+      "why": "Einbeck seed company, Graduate programme 'Growing with Data', Data Analyst/Data Governance roles (SAP career site, rmkcdn.successfactors confirmed)"
     }
   ]
 }
