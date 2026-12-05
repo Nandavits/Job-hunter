@@ -1375,6 +1375,69 @@
       "slug": "careers.smartclip.tv",
       "found": "2026-12-04",
       "why": "RTL adtech (Hamburg/Berlin/remote Germany), Data Engineer - AI; Teamtailor-style job URLs on own domain, Job Hunter's own test decides"
+    },
+    {
+      "name": "Capgemini Deutschland (incl. Capgemini Invent)",
+      "ats": "greenhouse",
+      "slug": "capgeminideutschlandgmbh",
+      "found": "2026-12-05",
+      "why": "EU Greenhouse board; Data Science / Analytics / GenAI intern and consultant roles in Berlin, Hamburg, Munich, Köln, Frankfurt, Stuttgart (bigcompanies only guesses an SF site for Capgemini)"
+    },
+    {
+      "name": "DeepL",
+      "ats": "ashby",
+      "slug": "DeepL",
+      "found": "2026-12-05",
+      "why": "Köln/Berlin AI company; careers page links jobs.ashbyhq.com/DeepL; Analytics Engineer, Senior Analytics Engineer, Data Scientist roles"
+    },
+    {
+      "name": "Helsing",
+      "ats": "greenhouse",
+      "slug": "helsing",
+      "found": "2026-12-05",
+      "why": "Munich/Berlin defence AI; job IDs on helsing.ai/jobs are EU-Greenhouse style (e.g. Finance Data Engineer, Munich); slug not confirmed, Job Hunter's own test decides"
+    },
+    {
+      "name": "DKB (Deutsche Kreditbank)",
+      "ats": "successfactors",
+      "host": "jobs.dkb.de",
+      "found": "2026-12-05",
+      "why": "Berlin bank; SAP career site jobs.dkb.de; trainee programme with Data & Tech rotation, data/risk working students"
+    },
+    {
+      "name": "Fraunhofer-Gesellschaft",
+      "ats": "successfactors",
+      "host": "jobs.fraunhofer.de",
+      "found": "2026-12-05",
+      "why": "SAP career site; many Berlin student-assistant roles in data integration, applied machine learning and AI"
+    },
+    {
+      "name": "valantic",
+      "ats": "successfactors",
+      "host": "jobs.valantic.com",
+      "found": "2026-12-05",
+      "why": "Munich-based SAP/data consultancy with many German offices; SAP career site with Analyst Cloud Data & AI / Planning & Analytics roles"
+    },
+    {
+      "name": "Dr. Oetker",
+      "ats": "successfactors",
+      "host": "jobs.oetker.com",
+      "found": "2026-12-05",
+      "why": "SAP career site; Bielefeld data roles (Data/Azure Engineer, Citizen Data Analyst, Sustainability Data & Analytics, data intern)"
+    },
+    {
+      "name": "STADA",
+      "ats": "successfactors",
+      "host": "jobs.stada.com",
+      "found": "2026-12-05",
+      "why": "Pharma, Bad Vilbel (Frankfurt area); SAP career site; Data Analytics consultant/architect roles"
+    },
+    {
+      "name": "Grünenthal",
+      "ats": "successfactors",
+      "host": "careers.grunenthal.com",
+      "found": "2026-12-05",
+      "why": "Pharma, Aachen; SAP career site; posts Data Science Platform & Analytics, ML Data Scientist and data analyst roles"
     }
   ]
 }
