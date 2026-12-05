@@ -19,7 +19,9 @@ class FakeWhisper:
 
     def transcribe(self, audio, language=None, **kw):
         self.asked.append(language)
-        return iter([SimpleNamespace(text=" " + self.text)]), SimpleNamespace(language=language or "en")
+        best = language or max(self.probs, key=self.probs.get)
+        return iter([SimpleNamespace(text=" " + self.text)]), SimpleNamespace(
+            language=best, language_probability=self.probs.get(best, 1.0), all_language_probs=list(self.probs.items()))
 
 
 def clip(seconds=2.0):
@@ -32,7 +34,13 @@ def test_picks_only_among_nans_languages(tmp_path):
     w = FakeWhisper({"ta": 0.5, "te": 0.4, "en": 0.1}, "నమస్తే జాకో")
     ears = Ears(tmp_path, languages="en,de,te,hi", model=w)
     out = ears.transcribe(np.zeros(16000, np.float32))
-    assert out["lang"] == "te" and w.asked == ["te"] and out["text"] == "నమస్తే జాకో"
+    assert out["lang"] == "te" and w.asked == [None, "te"] and out["text"] == "నమస్తే జాకో"
+
+
+def test_one_pass_when_the_language_is_one_of_nans(tmp_path):
+    w = FakeWhisper({"de": 0.8, "en": 0.2}, "Wie spät ist es?")
+    out = Ears(tmp_path, languages="en,de,te,hi", model=w).transcribe(np.zeros(16000, np.float32))
+    assert out["lang"] == "de" and w.asked == [None] and out["confidence"] == 0.8
 
 
 def test_too_short_is_nothing(tmp_path):

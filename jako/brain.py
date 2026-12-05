@@ -104,7 +104,9 @@ NEEDS_TOOLS = re.compile(
 HAND_OVER = {"name": "hand_over", "description": (
     "Use this ONLY when answering needs a tool or live information: the laptop, files, email, WhatsApp, calendar, "
     "reminders, jobs, web search, weather, today's news or prices, the team. Answer every knowledge question "
-    "(science, history, maths, coding, explanations, advice, writing) yourself. The full Jako takes over."),
+    "(science, history, maths, coding, explanations, advice, writing) yourself, and questions about Nan himself "
+    "(his jobs, studies, skills, plans, what he told you) from the facts and memories you were given. "
+    "The full Jako takes over."),
     "input_schema": {"type": "object", "properties": {"why": {"type": "string"}}}}
 
 MEETING_TOOL = {"name": "team_meeting", "description": (
@@ -266,7 +268,7 @@ class Brain:
 
     def context_note(self, text: str, channel: str, lang: str) -> str:
         now = datetime.now(self.cfg.tz)
-        memories = self.recall.lookup(text, k=4, skip_recent=self.recall.recent_ids(channel))
+        memories = self.recall.lookup(text, k=5, skip_recent=self.recall.recent_ids(channel))
         note = (f"[Context note from Jako's system, not from {self.cfg.owner_name}] Now: "
                 f"{now.strftime('%A, %d %B %Y, %H:%M')} ({self.cfg.timezone}). {self.cfg.owner_name} spoke {lang}: "
                 f"reply in {lang}.")

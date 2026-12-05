@@ -40,7 +40,7 @@ class Ears:
                 if self._model is None:
                     from faster_whisper import WhisperModel
                     t = time.time()
-                    threads = max(1, min(4, (os.cpu_count() or 2) - 1))
+                    threads = max(1, min(8, os.cpu_count() or 2))
                     self._model = WhisperModel(self.model_name, device="cpu", compute_type="int8",
                                                cpu_threads=threads, download_root=str(self.dir))
                     log.info("Speech recognition ready (Whisper %s, %.1fs)", self.model_name, time.time() - t)
@@ -51,7 +51,11 @@ class Ears:
         def run():
             try:
                 self._load()
-                self.transcribe(np.zeros(RATE // 2, dtype=np.float32))
+                sample = self.dir / "warmup.raw"          # a short spoken sentence: also measures the speed here
+                audio = (np.frombuffer(sample.read_bytes(), dtype="<i2").astype(np.float32) / 32768.0
+                         if sample.is_file() else np.zeros(RATE // 2, dtype=np.float32))
+                out = self.transcribe(audio)
+                log.info("Speech recognition warm-up: %.1fs for %.1fs of speech", out["seconds"], len(audio) / RATE)
             except Exception as exc:
                 self.error = f"{type(exc).__name__}: {exc}"
                 log.warning("Speech recognition not available: %s", self.error)
@@ -61,31 +65,29 @@ class Ears:
         return not self.error
 
     # ------------------------------------------------------------------ hearing
-    def _pick_language(self, model, audio: np.ndarray) -> tuple[str | None, float]:
-        """Which of Nan's languages this is. Whisper scores all languages; only Nan's own count."""
-        if len(self.languages) == 1:
-            return self.languages[0], 1.0
-        try:
-            _, _, probs = model.detect_language(audio)
-            probs = dict(probs)
-        except Exception:                              # older faster-whisper: let transcribe detect it
-            return None, 0.0
-        best = max(self.languages, key=lambda l: probs.get(l, 0.0))
-        return best, float(probs.get(best, 0.0))
+    def _run(self, model, audio, lang):
+        segments, info = model.transcribe(audio, language=lang, beam_size=1, vad_filter=True,
+                                          condition_on_previous_text=False, without_timestamps=True)
+        return " ".join(s.text.strip() for s in segments).strip(), info
 
     def transcribe(self, audio: np.ndarray) -> dict:
-        """audio: 16 kHz mono float32. Returns {"text", "lang", "confidence", "seconds"}."""
+        """audio: 16 kHz mono float32. Returns {"text", "lang", "confidence", "seconds"}.
+        One pass: Whisper detects the language while it writes the text down. Only when it picks a language Nan
+        doesn't speak (Tamil for Telugu, say) does it write it down again in the closest of Nan's languages."""
         t = time.time()
         model = self._load()
         if len(audio) < RATE * 0.3:
             return {"text": "", "lang": None, "confidence": 0.0, "seconds": 0.0}
-        lang, conf = self._pick_language(model, audio)
-        segments, info = model.transcribe(audio, language=lang, beam_size=1, vad_filter=True,
-                                          condition_on_previous_text=False, without_timestamps=True)
-        text = " ".join(s.text.strip() for s in segments).strip()
-        lang = lang or getattr(info, "language", None)
-        if lang not in self.languages and self.languages:  # detected something Nan doesn't speak: say it in English
-            lang = self.languages[0]
+        fixed = self.languages[0] if len(self.languages) == 1 else None
+        text, info = self._run(model, audio, fixed)
+        lang = fixed or getattr(info, "language", None)
+        probs = dict(getattr(info, "all_language_probs", None) or [])
+        conf = float(probs.get(lang, getattr(info, "language_probability", 0.0) or 0.0))
+        if self.languages and lang not in self.languages:
+            best = max(self.languages, key=lambda l: probs.get(l, 0.0))
+            if text and probs.get(best, 0.0) > 0.05:
+                text, _ = self._run(model, audio, best)
+            lang, conf = best, float(probs.get(best, 0.0))
         took = time.time() - t
         log.info("Heard (%s, %.0f%%, %.1fs): %s", lang, conf * 100, took, text[:80])
         return {"text": text, "lang": lang, "confidence": round(conf, 2), "seconds": round(took, 2)}
