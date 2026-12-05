@@ -71,6 +71,7 @@
   #log { position:fixed; top:84px; right:26px; bottom:130px; width:min(420px, 92vw); overflow-y:auto; z-index:6;
          background:rgba(5,9,18,.93); border:1px solid var(--line); padding:14px; display:none; }
   #log.open { display:flex; flex-direction:column; gap:8px; }
+  #log .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
   .msg { padding:9px 11px; line-height:1.4; white-space:pre-wrap; font-size:13.5px; }
   .me { align-self:flex-end; background:#16223f; max-width:85%; }
   .bot { align-self:flex-start; background:rgba(14,20,34,.9); border-left:3px solid var(--who, #5b8cff); max-width:95%; }
@@ -224,7 +225,7 @@ function add(cls, text, who) {
   const d = document.createElement('div'); d.className = 'msg ' + cls;
   if (who) { const a = TEAM[who] || TEAM.jako; d.style.setProperty('--who', a.color);
              const n = document.createElement('span'); n.className = 'name'; n.textContent = (a.emoji || '') + ' ' + a.name; d.appendChild(n); }
-  d.appendChild(document.createTextNode(text)); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  d.appendChild(document.createTextNode(text.replace(/\n\s*---+\s*\n/, '\n\n'))); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
 }
 
 // ================================================================== the scene (canvas)
@@ -772,7 +773,10 @@ $('unlock').onclick = () => { $('unlock').style.display = 'none'; if (audioCtx) 
                               speechSynthesis.speak(new SpeechSynthesisUtterance('')); };
 async function say(parts, lang) {
   speechSynthesis.cancel(); hush = false;
-  for (const p of parts) { if (hush) break; add('bot', p.text, p.who); await speak(p.text, p.who, lang); }
+  for (const p of parts) { if (hush) break; add('bot', p.text, p.who);
+                           const spoken = p.text.split(/\n\s*---+\s*\n/)[0].replace(/```[\s\S]*?```/g, ' (see the window) ');
+                           if (spoken !== p.text) { logEl.classList.add('open'); $('logbtn').classList.add('on'); }
+                           await speak(spoken, p.who, lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
   if (running && !hush) goAwake('Your turn — just talk, no need to say “Jako”.', 12000);   // follow-up questions
   else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Jako …” when you need me.');

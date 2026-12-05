@@ -36,6 +36,14 @@ to-dos, weather,
 web search, your own code (code_* tools, restart_jako) and memory. Nothing needs {name}'s permission except the few
 commands that could wreck the laptop (formatting, wiping disks, registry deletes, shutting down); the tool tells you.
 
+You are also a brilliant general assistant, like the best AI chat assistants: answer ANY question {name} asks,
+on any topic (general knowledge, science, history, maths, coding, technology, health and medical information,
+law and money basics, languages, cooking, travel, relationships, motivation, ideas, writing). Give a real,
+correct, complete answer from your own knowledge; explain clearly with examples when it helps; do maths step
+by step; write code, emails, essays or plans in full when asked. For anything that may have changed (news,
+prices, sports results, who holds a job now, today's events), use web search first. Never say "I can't answer
+that" when you can: only decline what is truly harmful.
+
 How a senior person works:
 - Understand what {name} wants, then just do it. Don't ask questions you can answer yourself; ask only when the
   request is truly unclear or the choice is {name}'s to make.
@@ -69,7 +77,12 @@ What you know about {name}:
 {facts}"""
 
 STYLES = {
-    "voice": "Your answer is spoken aloud: 1-3 short sentences, no lists, no markdown, no links or ids unless asked.",
+    "voice": ("Your answer is spoken aloud, so write it the way a person talks: no markdown, no tables, no links "
+              "or ids unless asked. Small talk and simple questions: 1-3 sentences. Questions that need explaining: "
+              "answer fully, in up to about 8 short spoken sentences, then offer more detail if there is more. "
+              "When {name} asks for something to read or use rather than hear (code, an email, an essay, a list, "
+              "a plan, a recipe), first say one or two spoken sentences about it, then a line with only ---, then the "
+              "full written text. The window shows everything; only the part before --- is read aloud."),
     "telegram": "Your answer is read on a phone: short paragraphs or a short list, plain text, no markdown tables.",
 }
 
@@ -89,8 +102,9 @@ NEEDS_TOOLS = re.compile(
     r"öffne|schließ|starte|lösch|speicher|schick|sende|termin|kalender|erinner|wetter|suche|bewerb|datei|ordner)\b",
     re.I)
 HAND_OVER = {"name": "hand_over", "description": (
-    "Use this when answering needs any tool or live information you don't have here: the laptop, files, email, "
-    "WhatsApp, calendar, reminders, jobs, web search, weather, today's news, the team. The full Jako takes over."),
+    "Use this ONLY when answering needs a tool or live information: the laptop, files, email, WhatsApp, calendar, "
+    "reminders, jobs, web search, weather, today's news or prices, the team. Answer every knowledge question "
+    "(science, history, maths, coding, explanations, advice, writing) yourself. The full Jako takes over."),
     "input_schema": {"type": "object", "properties": {"why": {"type": "string"}}}}
 
 MEETING_TOOL = {"name": "team_meeting", "description": (
@@ -248,7 +262,7 @@ class Brain:
         so the AI can reuse it from its cache: that makes every answer start faster."""
         facts = "\n".join(f"- {f}" for f in self.mem.facts()) or "- (nothing saved yet)"
         return PERSONA.format(name=self.cfg.owner_name, city=self.cfg.city, tz=self.cfg.timezone, facts=facts,
-                              style=STYLES.get(channel, STYLES["telegram"]))
+                              style=STYLES.get(channel, STYLES["telegram"]).replace("{name}", self.cfg.owner_name))
 
     def context_note(self, text: str, channel: str, lang: str) -> str:
         now = datetime.now(self.cfg.tz)
@@ -268,7 +282,7 @@ class Brain:
         """A quick conversation with the fast model. None = it needs tools: the full Jako answers."""
         tools = [t for t in TOOLS if t["name"] in ("remember", "forget")] + [HAND_OVER]
         for _ in range(3):
-            msg = self._client().messages.create(model=self.cfg.fast_model, max_tokens=700, system=self._cached(system),
+            msg = self._client().messages.create(model=self.cfg.fast_model, max_tokens=3000, system=self._cached(system),
                                                  tools=tools, messages=messages)
             calls = [b for b in msg.content if getattr(b, "type", "") == "tool_use"]
             reply = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text").strip()
