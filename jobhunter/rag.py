@@ -94,14 +94,16 @@ def embed(texts: list[str]) -> np.ndarray:
 class Collection:
     """Items (id, text, meta) + their vectors, saved as data/rag/<name>.json + .npy."""
 
-    def __init__(self, name: str):
+    def __init__(self, name: str, folder: Path | None = None):
         self.name = name
+        self.folder = Path(folder) if folder else None
         self.items: list[dict] = []
         self.vectors = np.zeros((0, 1), np.float32)
         self._load()
 
     def _paths(self):
-        return _dir() / f"{self.name}.json", _dir() / f"{self.name}.npy"
+        d = self.folder or _dir()
+        return d / f"{self.name}.json", d / f"{self.name}.npy"
 
     def _load(self):
         meta, vec = self._paths()

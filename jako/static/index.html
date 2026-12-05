@@ -644,7 +644,7 @@ async function startMic() {
   } catch (e) {}
 }
 // ---- voice memory: the last 8 seconds of microphone sound (16 kHz), only ever sent to Jako on this laptop
-const VRATE = 16000, ring = new Float32Array(VRATE * 8); let ringPos = 0;
+const VRATE = 16000, ring = new Float32Array(VRATE * 30); let ringPos = 0;
 function keepAudio(src) {
   const proc = audioCtx.createScriptProcessor(4096, 1, 1), step = audioCtx.sampleRate / VRATE, mute = audioCtx.createGain();
   let t = 0; mute.gain.value = 0;
@@ -662,7 +662,21 @@ function grabAudio(sec) {
   for (let k = 0; k < b.length; k += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000));
   return btoa(bin);
 }
-let voiceOn = false, enrolling = false;
+let voiceOn = false, enrolling = false, hearOn = false, speechStart = 0;
+const LOCALE = { en:'en-US', de:'de-DE', te:'te-IN', hi:'hi-IN', ta:'ta-IN', kn:'kn-IN', ml:'ml-IN', mr:'mr-IN', ur:'ur-PK', fr:'fr-FR', es:'es-ES' };
+(async function loadHear() { try { hearOn = (await (await fetch('/api/hear')).json()).available; } catch (e) { setTimeout(loadHear, 5000); } })();
+setInterval(async () => { try { hearOn = (await (await fetch('/api/hear')).json()).available; } catch (e) {} }, 60000);
+// what Nan just said: from the moment speech started until now (at most 30 s), checked and written down by Jako
+async function hear(kind) {
+  if (!analyser || (!hearOn && !voiceOn)) return null;
+  const sec = Math.max(1.5, Math.min(30, speechStart ? (performance.now() - speechStart) / 1000 + 0.5 : 6));
+  try {
+    const r = await (await fetch('/api/hear', { method:'POST', headers:{'Content-Type':'application/json'},
+                                                body: JSON.stringify({ audio: grabAudio(sec), kind }) })).json();
+    if (r.owner === false) setState('listening', 'Ignored — that didn’t sound like you' + (r.score != null ? ' (match ' + Math.round(r.score * 100) + '%)' : '') + '.');
+    return r;
+  } catch (e) { return null; }
+}
 async function loadVoice() { try { voiceOn = (await (await fetch('/api/voice')).json()).enrolled; } catch (e) {}
                              $('voicebtn').classList.toggle('on', voiceOn);
                              $('voicebtn').title = voiceOn ? 'Jako listens only to your voice (click to re-record)' : 'Teach Jako your voice so it listens only to you'; }
@@ -728,22 +742,26 @@ function chime() {
 function onDoubleClap() { if (busy || speaking) return; chime(); goAwake('Clap heard — what can I do for you?'); }
 
 // ================================================================== voices
-function pickVoice(who) {
-  const all = speechSynthesis.getVoices(), lang = langSel.value, a = TEAM[who] || TEAM.jako;
+function localeFor(lang) {
+  if (!lang || (lang === 'en' && langSel.value.startsWith('en')) || langSel.value.startsWith(lang + '-')) return langSel.value;
+  return LOCALE[lang] || langSel.value;
+}
+function pickVoice(who, loc) {
+  const all = speechSynthesis.getVoices(), lang = loc || langSel.value, a = TEAM[who] || TEAM.jako;
   const same = all.filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
   if (lang.startsWith('en')) for (const want of (a.prefer || [])) { const v = same.find(v => v.name.includes(want)); if (v) return v; }
   const keys = Object.keys(TEAM), i = Math.max(0, keys.indexOf(who));
   const nice = same.filter(v => /Natural|Online|Google/.test(v.name)), pool = nice.length > 1 ? nice : same;
   return pool.length ? pool[i % pool.length] : null;
 }
-function speak(text, who) {
-  who = who || 'jako';
+function speak(text, who, lang) {
+  who = who || 'jako'; const loc = localeFor(lang);
   return new Promise(resolve => {
     if (!('speechSynthesis' in window) || !text) return resolve();
     speaking = true; setState('speaking', '', who); captionEl.textContent = text; startBargeIn();
     const a = TEAM[who] || TEAM.jako, u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, ''));
-    u.lang = langSel.value; u.rate = a.rate || 1; u.pitch = a.pitch || 1;
-    const v = pickVoice(who); if (v) { u.voice = v; u.lang = v.lang; }
+    u.lang = loc; u.rate = a.rate || 1; u.pitch = a.pitch || 1;
+    const v = pickVoice(who, loc); if (v) { u.voice = v; u.lang = v.lang; }
     u.onboundary = () => { wordPulse = 1; };
     u.onend = () => { speaking = false; resolve(); };
     u.onerror = e => { speaking = false; if (e.error === 'not-allowed') $('unlock').style.display = 'flex'; resolve(); };
@@ -752,9 +770,9 @@ function speak(text, who) {
 }
 $('unlock').onclick = () => { $('unlock').style.display = 'none'; if (audioCtx) audioCtx.resume();
                               speechSynthesis.speak(new SpeechSynthesisUtterance('')); };
-async function say(parts) {
+async function say(parts, lang) {
   speechSynthesis.cancel(); hush = false;
-  for (const p of parts) { if (hush) break; add('bot', p.text, p.who); await speak(p.text, p.who); }
+  for (const p of parts) { if (hush) break; add('bot', p.text, p.who); await speak(p.text, p.who, lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
   if (running && !hush) goAwake('Your turn — just talk, no need to say “Jako”.', 12000);   // follow-up questions
   else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Jako …” when you need me.');
@@ -762,15 +780,15 @@ async function say(parts) {
 }
 
 // ================================================================== talking
-async function ask(text) {
+async function ask(text, lang) {
   if (!text.trim() || busy) return;
   busy = true; add('me', text); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
   const ctl = new AbortController(); askCtl = ctl; hush = false; startBargeIn();
   const slow = setTimeout(() => setState('thinking', 'Still working on it — the team is checking…'), 12000);
   const stop = setTimeout(() => ctl.abort(), 120000);
   try {
-    const data = await (await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text }), signal: ctl.signal })).json();
-    busy = false; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }]);
+    const data = await (await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, lang: lang || null }), signal: ctl.signal })).json();
+    busy = false; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
   } catch (e) {
     busy = false;
     if (hush) { startRec(); return; }                                   // the user said "stop" while Jako was working
@@ -785,15 +803,24 @@ async function handleFinal(text) {
   text = text.trim(); if (!text || enrolling) return;
   const m = text.match(WAKE);
   if (!m && !awake) {                                                   // not for Jako: show what was heard, don't act
+    speechStart = 0;
     if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Jako” first — I heard: “' + text.slice(0, 70) + '”');
     return;
   }
-  if (!(await isOwner('command'))) { awake = false; return; }           // someone else's voice: ignore it
+  let lang = null, said = '';
+  if (hearOn) {
+    setState('listening', 'Got it…');
+    const h = await hear('command'); speechStart = 0;
+    if (h && h.owner === false) { awake = false; return; }               // someone else's voice: ignore it
+    if (h && h.text && h.text.replace(/\W/g, '').length > 1) { said = h.text.trim(); lang = h.lang; }
+  } else if (!(await isOwner('command'))) { speechStart = 0; awake = false; return; }
+  speechStart = 0;
   if (m) {
-    const rest = text.slice(m.index + m[0].length).trim();
-    if (/^(wake up|wakeup|wake|aufwachen|roll call)\b/i.test(rest) || (!rest && /^hello$/i.test(m[1] || ''))) { awake = false; ask('wake up'); }
-    else if (rest.split(/\s+/).length >= 2) { awake = false; ask(rest); } else { chime(); goAwake(); }
-  } else if (awake) { awake = false; clearTimeout(awakeTimer); ask(text); }
+    let rest = text.slice(m.index + m[0].length).trim();
+    if (said) { const hm = said.match(WAKE); rest = hm ? said.slice(hm.index + hm[0].length).trim() : (lang && lang !== 'en' ? said : rest); }
+    if (/^(wake up|wakeup|wake|aufwachen|roll call)\b/i.test(rest) || (!rest && /^hello$/i.test(m[1] || ''))) { awake = false; ask('wake up', lang); }
+    else if (rest.split(/\s+/).length >= 2 || (lang && lang !== 'en' && rest)) { awake = false; ask(rest, lang); } else { chime(); goAwake(); }
+  } else if (awake) { awake = false; clearTimeout(awakeTimer); ask(said || text, lang); }
 }
 function startRec() {
   if (quiet || !running || speaking || busy) return;
@@ -801,6 +828,7 @@ function startRec() {
   if (!SR) { setState('idle', 'Voice needs Edge or Chrome. You can still type below.'); return; }
   stopRec(); rec = new SR(); rec.lang = langSel.value; rec.continuous = true; rec.interimResults = true;
   rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript;
+    if (!speechStart) speechStart = performance.now() - 900;
     if (e.results[i].isFinal) handleFinal(t);
     else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
            else if (!awake) statusEl.textContent = 'Heard: “' + t.trim().slice(-60) + '”'; } } };

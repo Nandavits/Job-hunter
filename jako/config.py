@@ -42,6 +42,7 @@ class JakoConfig:
     briefing_time: str = "08:00"
     meeting_time: str = "18:00"
     team_model: str = "claude-sonnet-5-5"
+    fast_model: str = "claude-haiku-5-5"      # quick conversations; "" = always the full model
     hands_url: str = "http://host.docker.internal:8766"
     hands_token: str = ""
 
@@ -79,6 +80,7 @@ def load() -> JakoConfig:
         briefing_time=env("JAKO_BRIEFING_TIME", "08:00"),
         meeting_time=env("JAKO_MEETING_TIME", "18:00"),
         team_model=profile.get("team_model") or env("JAKO_TEAM_MODEL", "") or "claude-sonnet-5-5",
+        fast_model=profile["fast_model"] if "fast_model" in profile else env("JAKO_FAST_MODEL", "claude-haiku-5-5"),
         hands_url=env("JAKO_HANDS_URL", "http://host.docker.internal:8766"),
         hands_token=env("JAKO_HANDS_TOKEN", ""),
     )

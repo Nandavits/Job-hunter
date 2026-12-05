@@ -15,12 +15,14 @@ from pydantic import BaseModel
 from .brain import Brain, as_text
 from .team import voices
 from .voice import VoiceGate, decode
+from .hearing import Ears
 
 STATIC = Path(__file__).parent / "static"
 
 
 class Ask(BaseModel):
     text: str
+    lang: str | None = None          # the language the speech recogniser heard (en, de, te, hi...)
 
 
 class Clip(BaseModel):
@@ -35,10 +37,35 @@ class Enrol(BaseModel):
 log = logging.getLogger("jako.server")
 
 
-def create_app(brain: Brain, voice: VoiceGate | None = None) -> FastAPI:
+def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None = None) -> FastAPI:
     app = FastAPI(title="Jako", docs_url=None, redoc_url=None)
     cfg = getattr(brain, "cfg", None)
     voice = voice or VoiceGate(getattr(cfg, "data_dir", Path("data")))
+    if ears is None:
+        ears = Ears(getattr(cfg, "data_dir", Path("data")))
+        ears.warm_up()
+
+    # ---- hearing: is it Nan's voice, what did he say and in which language (one call, so it's quick)
+    @app.get("/api/hear")
+    def hear_status():
+        return {"available": ears.available(), "model": ears.model_name, "languages": ears.languages}
+
+    @app.post("/api/hear")
+    def hear(body: Clip):
+        audio = decode(body.audio[:4_000_000])
+        try:
+            check = voice.check(audio, body.kind)
+        except Exception as exc:
+            log.exception("voice check failed")
+            check = {"ok": True, "score": None, "reason": f"check failed: {exc}"}
+        out = {"owner": check.get("ok", True), "score": check.get("score"), "text": "", "lang": None}
+        if out["owner"] and ears.available():
+            try:
+                out.update(ears.transcribe(audio))
+            except Exception as exc:
+                log.exception("speech recognition failed")
+                out["error"] = str(exc)
+        return out
 
     # ---- voice check: Jako acts only on its owner's voice
     @app.get("/api/voice")
@@ -79,11 +106,12 @@ def create_app(brain: Brain, voice: VoiceGate | None = None) -> FastAPI:
         if not text:
             return {"reply": "", "parts": []}
         try:
-            parts = (getattr(brain, "talk_soon", None) or brain.talk)(text, channel="voice")
+            fn = getattr(brain, "talk_soon", None) or brain.talk
+            parts = fn(text, channel="voice", lang=body.lang) if body.lang else fn(text, channel="voice")
         except Exception as exc:
             log.exception("ask failed: %s", text[:80])
             parts = [{"who": "jako", "text": "Sorry, something went wrong on my side. Please ask me again."}]
-        return {"reply": as_text(parts), "parts": parts}
+        return {"reply": as_text(parts), "parts": parts, "lang": body.lang}
 
     hud = {"at": 0.0, "data": {}, "lock": threading.Lock()}
 
