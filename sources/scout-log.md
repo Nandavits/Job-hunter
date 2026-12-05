@@ -328,3 +328,16 @@
 - ECB (talent.ecb.europa.eu, Frankfurt) – English traineeships in Statistics & Data Science, Banking Supervision data profile, Analytics & BI; Avature site – the Avature reader suggested earlier would also cover this.
 - Rhenus Group (rhenus.group/career/JR…) – Data Analyst, Data Engineer, Data Scientist and Werkstudent Data Analytics roles; JR-numbers suggest Workday, tenant not found; try `python -m jobhunter discover https://www.rhenus.group/career` on the laptop.
 - praktischkommune.de – public-sector job portal (~54,000 jobs, IT/Digitalisierung filter; municipal utilities, Sparkassen, authorities); mostly German-language; no alerts or API seen; robots.txt not checked.
+
+## 2026-12-05 (third run)
+
+**Searched:** EU-Greenhouse, EU-Lever, Ashby, SmartRecruiters, Teamtailor, Recruitee and Workday data roles and working students in Germany; Karlsruhe/Stuttgart, Köln, Leipzig/Dresden and Frankfurt-fintech data roles; data-analytics trainee programmes 2027; named companies not yet in any list (quantilope, OneFootball, JobRad, Sennheiser, Kantar, Simon-Kucher, Merantix, Hypatos, Marley Spoon, HelloFresh, dunnhumby, McMakler, Engel & Völkers, PAYBACK, Thalia, Everllence); Reddit/blog posts on job portals for English speakers (only boards already listed or suggested came up).
+
+**Added to boards.json (9):** HelloFresh's current Greenhouse board "4lu44n1n37w012k" (open Berlin data-science job; the "hellofresh" slug in the example config looks outdated), GROPYUS (EU Greenhouse, Data Engineer Berlin); OneFootball (Lever); Engel & Völkers and SEB Frankfurt (EU Lever); McMakler (SmartRecruiters "McMakler1"); Hypatos (Personio); Sennheiser (jobs.sennheiser.com) and Everllence (jobs.everllence.com) as SAP career sites – SuccessFactors confirmed on the pages. Job pages opened for all; the McMakler, Sennheiser and Everllence ads opened had ended, but they post such roles.
+
+**Looked at, not added:** quantilope and Merantix Momentum (Personio, already via Arbeitnow), dunnhumby (Greenhouse, no German jobs right now), Marley Spoon (apply.marleyspoon.com, Greenhouse-style IDs, slug not visible), Kapten & Son (Recruitee on own domain, slug not visible), Kantar (own site), Simon-Kucher (own site), JobRad (ATS not found), Thalia (ATS not found), Wikimedia Deutschland (softgarden, not supported), CADENAS (d.vinci, not supported), TK Elevator and Rhenus (again: ATS not identified), Deutsche Börse (already covered).
+
+**Suggested:**
+- PAYBACK (jobs.payback.group, Munich) – Werkstudent Digital Analytics, data-analytics working students (targeting & campaigns); the /careers/JobDetail/ URLs look like Avature – the Avature reader suggested earlier would cover PAYBACK as well as the ECB.
+- Marley Spoon (apply.marleyspoon.com, Berlin) – data/people-data roles on a Greenhouse-backed own domain; try `python -m jobhunter discover https://apply.marleyspoon.com` on the laptop to get the slug.
+- Kapten & Son (karriere.kapten-son.com, Köln) – (Junior) Web Analyst; Recruitee on own domain; `discover` on the laptop should find the Recruitee slug.

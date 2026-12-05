@@ -1480,6 +1480,71 @@
       "slug": "exaktera",
       "found": "2026-12-05",
       "why": "Business Intelligence Data Engineer, Germany (Suhl preferred) (job page opened)"
+    },
+    {
+      "name": "HelloFresh (Berlin board)",
+      "ats": "greenhouse",
+      "slug": "4lu44n1n37w012k",
+      "found": "2026-12-05",
+      "why": "HelloFresh's current Greenhouse board (the 'hellofresh' slug in the example config is old); Berlin data science/analytics roles (job page opened, open)"
+    },
+    {
+      "name": "GROPYUS",
+      "ats": "greenhouse",
+      "slug": "gropyus",
+      "found": "2026-12-05",
+      "why": "Berlin construction-tech scale-up; Data Engineer, Berlin (EU Greenhouse job page opened, open)"
+    },
+    {
+      "name": "OneFootball",
+      "ats": "lever",
+      "slug": "onefootball",
+      "found": "2026-12-05",
+      "why": "Berlin football media app; Data Analyst / product analyst roles (Lever job page opened; latest data ad was remote Portugal, Job Hunter's location filter decides)"
+    },
+    {
+      "name": "Engel & Völkers",
+      "ats": "lever",
+      "slug": "engelvoelkers",
+      "region": "eu",
+      "found": "2026-12-05",
+      "why": "Hamburg real-estate HQ; (Senior) Web Analyst, Hamburg (EU Lever job page opened, open)"
+    },
+    {
+      "name": "SEB Frankfurt",
+      "ats": "lever",
+      "slug": "seb",
+      "region": "eu",
+      "found": "2026-12-05",
+      "why": "SEB bank; Working student Data analysis FICC Markets, Frankfurt (EU Lever job page opened, open; most other jobs are in Sweden)"
+    },
+    {
+      "name": "McMakler",
+      "ats": "smartrecruiters",
+      "slug": "McMakler1",
+      "found": "2026-12-05",
+      "why": "Berlin proptech; posted Intern Data Engineer in Berlin (that ad has expired, board in use)"
+    },
+    {
+      "name": "Hypatos",
+      "ats": "personio",
+      "slug": "hypatos-gmbh",
+      "found": "2026-12-05",
+      "why": "Berlin AI document-processing company; Senior Data Engineer, remote/hybrid (job page opened)"
+    },
+    {
+      "name": "Sennheiser",
+      "ats": "successfactors",
+      "host": "jobs.sennheiser.com",
+      "found": "2026-12-05",
+      "why": "Wedemark (Hannover) audio company; Specialist Data Management, data strategy roles, working students; SuccessFactors confirmed (rmkcdn/SAP cookies; opened ads had ended)"
+    },
+    {
+      "name": "Everllence (ex MAN Energy Solutions)",
+      "ats": "successfactors",
+      "host": "jobs.everllence.com",
+      "found": "2026-12-05",
+      "why": "Augsburg; Werkstudent Data Analytics Digital Services, master-data and IT working students; SuccessFactors confirmed (rmkcdn/SAP cookies)"
     }
   ]
 }
