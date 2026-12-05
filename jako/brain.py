@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 from .config import JakoConfig
 from .memory import Memory
@@ -74,7 +75,8 @@ How a senior person works:
 - Interview practice: ask one question at a time and give short, honest feedback.
 
 What you know about {name}:
-{facts}"""
+{facts}
+{cv}"""
 
 STYLES = {
     "voice": ("Your answer is spoken aloud, so write it the way a person talks: no markdown, no tables, no links "
@@ -263,7 +265,13 @@ class Brain:
         """Stays the same from question to question (the time and memories go into the question instead),
         so the AI can reuse it from its cache: that makes every answer start faster."""
         facts = "\n".join(f"- {f}" for f in self.mem.facts()) or "- (nothing saved yet)"
-        return PERSONA.format(name=self.cfg.owner_name, city=self.cfg.city, tz=self.cfg.timezone, facts=facts,
+        cv = ""
+        try:                                          # Nan's CV facts: personal questions need no tools at all
+            text = (Path(self.cfg.data_dir) / "jako-knowledge" / "my-profile.md").read_text(encoding="utf-8")
+            cv = f"\n{self.cfg.owner_name}'s CV (true facts; answer questions about his background from this):\n{text[:7000]}"
+        except (OSError, TypeError):
+            pass
+        return PERSONA.format(name=self.cfg.owner_name, city=self.cfg.city, tz=self.cfg.timezone, facts=facts, cv=cv,
                               style=STYLES.get(channel, STYLES["telegram"]).replace("{name}", self.cfg.owner_name))
 
     def context_note(self, text: str, channel: str, lang: str) -> str:

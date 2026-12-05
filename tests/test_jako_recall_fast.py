@@ -130,3 +130,11 @@ def test_system_prompt_stays_the_same_between_questions(cfg, mem):
     b.talk("hello there", channel="voice")
     b.talk("how are you?", channel="voice")
     assert client.calls[0]["system"] == client.calls[1]["system"]          # so the cache is reused
+
+
+def test_cv_facts_are_in_the_fixed_instructions(cfg, mem):
+    (cfg.data_dir / "jako-knowledge").mkdir()
+    (cfg.data_dir / "jako-knowledge" / "my-profile.md").write_text("Project: curaFee Analytics Platform", encoding="utf-8")
+    client = Script(say("You built the curaFee Analytics Platform."))
+    make(cfg, mem, client).talk("what projects have I done?", channel="voice")
+    assert "curaFee Analytics Platform" in client.calls[0]["system"][0]["text"]
