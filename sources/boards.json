@@ -1545,6 +1545,93 @@
       "host": "jobs.everllence.com",
       "found": "2026-12-05",
       "why": "Augsburg; Werkstudent Data Analytics Digital Services, master-data and IT working students; SuccessFactors confirmed (rmkcdn/SAP cookies)"
+    },
+    {
+      "name": "Springer Nature (Berlin/Heidelberg)",
+      "ats": "workday",
+      "host": "springernature.wd3.myworkdayjobs.com",
+      "tenant": "springernature",
+      "site": "SpringerNatureCareers",
+      "found": "2026-12-05",
+      "why": "careers.springernature.com job links redirect to this Workday site; Berlin (Senior) Analyst Strategy & Market Intelligence, IT Performance Analyst, data analyst roles"
+    },
+    {
+      "name": "Avanade Deutschland",
+      "ats": "workday",
+      "host": "accenture.wd103.myworkdayjobs.com",
+      "tenant": "accenture",
+      "site": "AvanadeCareers",
+      "found": "2026-12-05",
+      "why": "Microsoft-data consultancy (Accenture group); Data Engineering Consultant (w/m/x) Germany, Kronberg"
+    },
+    {
+      "name": "ResMed / MEDIFOX DAN (Hildesheim)",
+      "ats": "workday",
+      "host": "resmed.wd3.myworkdayjobs.com",
+      "tenant": "resmed",
+      "site": "ResMed_External_Careers",
+      "found": "2026-12-05",
+      "why": "Data Engineer (m/w/d), Data Science Analyst roles at MEDIFOX DAN Hildesheim; ResMed's external Workday site"
+    },
+    {
+      "name": "CompuGroup Medical",
+      "ats": "workday",
+      "host": "cgm.wd3.myworkdayjobs.com",
+      "tenant": "cgm",
+      "site": "cgm",
+      "found": "2026-12-05",
+      "why": "Koblenz healthcare-IT group; Business Intelligence Analyst (m/w/d) on its Workday site (earlier only seen on aggregators)"
+    },
+    {
+      "name": "Debeka",
+      "ats": "workday",
+      "host": "debeka.wd3.myworkdayjobs.com",
+      "tenant": "debeka",
+      "site": "Karriere",
+      "found": "2026-12-05",
+      "why": "Koblenz insurer; Business Analyst generative KI / data roles on Workday site 'Karriere'"
+    },
+    {
+      "name": "constellr",
+      "ats": "greenhouse",
+      "slug": "constellrgmbh",
+      "found": "2026-12-05",
+      "why": "Berlin/Munich/Freiburg space-data company (EU Greenhouse); Financial Planning Data Analyst, Payload Data Processing Engineer"
+    },
+    {
+      "name": "trawa",
+      "ats": "ashby",
+      "slug": "trawa",
+      "found": "2026-12-05",
+      "why": "Berlin energy start-up; Business Analytics Intern"
+    },
+    {
+      "name": "Yepoda",
+      "ats": "ashby",
+      "slug": "yepoda",
+      "found": "2026-12-05",
+      "why": "Berlin skincare e-commerce; Senior Data Analyst (m/f/d)"
+    },
+    {
+      "name": "Flink",
+      "ats": "smartrecruiters",
+      "slug": "Flink3",
+      "found": "2026-12-05",
+      "why": "Berlin quick-commerce; Analytics Engineer (m/f/d), English-speaking (earlier runs could not find its ATS)"
+    },
+    {
+      "name": "AUMOVIO (ex Continental Automotive)",
+      "ats": "smartrecruiters",
+      "slug": "Aumovio",
+      "found": "2026-12-05",
+      "why": "Frankfurt-based spin-off of Continental; working-student and data/Power BI roles in Germany (not covered by the Continental board)"
+    },
+    {
+      "name": "Roland Berger",
+      "ats": "smartrecruiters",
+      "slug": "RolandBerger",
+      "found": "2026-12-05",
+      "why": "Munich consultancy; Consulting Intern AI & Data, Internship Analytics Consulting (earlier noted as own site)"
     }
   ]
 }

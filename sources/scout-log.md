@@ -341,3 +341,15 @@
 - PAYBACK (jobs.payback.group, Munich) – Werkstudent Digital Analytics, data-analytics working students (targeting & campaigns); the /careers/JobDetail/ URLs look like Avature – the Avature reader suggested earlier would cover PAYBACK as well as the ECB.
 - Marley Spoon (apply.marleyspoon.com, Berlin) – data/people-data roles on a Greenhouse-backed own domain; try `python -m jobhunter discover https://apply.marleyspoon.com` on the laptop to get the slug.
 - Kapten & Son (karriere.kapten-son.com, Köln) – (Junior) Web Analyst; Recruitee on own domain; `discover` on the laptop should find the Recruitee slug.
+
+## 2026-12-05 (fourth run)
+
+**Searched:** multinationals with German offices that no list had yet (pharma/medtech on Workday – Daiichi Sankyo, Mars, Springer Nature, ResMed; data-platform vendors Databricks/Snowflake/Confluent; Ericsson/Nokia; ING); site searches on myworkdayjobs.com (Data Engineer Deutschland, Werkstudent Data Analytics, BI Analyst Germany), Greenhouse, Lever/Ashby and SmartRecruiters/Workable for German data roles.
+
+**Added to boards.json (11):** Workday – Springer Nature (careers.springernature.com redirects to springernature/SpringerNatureCareers), Avanade (accenture/AvanadeCareers – separate site from the Accenture entry), ResMed incl. MEDIFOX DAN Hildesheim, CompuGroup Medical (cgm – earlier only seen on aggregators), Debeka (Karriere); constellr (EU Greenhouse); trawa, Yepoda (Ashby); SmartRecruiters – Flink ("Flink3", earlier runs could not find its ATS), AUMOVIO (Continental's automotive spin-off), Roland Berger. Job pages opened for Flink (open, English), Roland Berger (AI & Data intern Munich), constellr board, Avanade; Workday/Ashby pages show only metadata to the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Statista (now on Ashby "statista", but already via Arbeitnow), Yazio and Cosuno (Ashby, already via Arbeitnow), Daiichi Sankyo Europe (jobs.daiichi-sankyo.eu, Munich data-analytics roles; ATS not confirmed – looks like SAP/RMK), Mars/Royal Canin (Viersen/Verden data roles; Radancy front end, Workday tenant not found), ING (careers.ing.com Radancy; the Workday site seen is a non-German hub), Ericsson/Nokia (own sites), Databricks (already listed), Booz Allen Stuttgart (US-clearance roles).
+
+**Suggested:**
+- Daiichi Sankyo Europe (jobs.daiichi-sankyo.eu, Munich) – Data Analytics Senior Specialist, Data Analyst Working Student; try `python -m jobhunter discover https://jobs.daiichi-sankyo.eu` on the laptop (likely an SAP career site).
+- Mars Germany (careers.royalcanin.com / mars.com careers, Viersen, Verden) – Manufacturing Data Analyst, Digital Performance Analyst; Radancy front end, would need the Workday tenant or a Radancy reader.
