@@ -48,7 +48,8 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     # ---- hearing: is it Nan's voice, what did he say and in which language (one call, so it's quick)
     @app.get("/api/hear")
     def hear_status():
-        return {"available": ears.available(), "model": ears.model_name, "languages": ears.languages}
+        return {"available": ears.available(), "model": ears.model_name, "languages": ears.languages,
+                "seconds": getattr(ears, "speed", None)}
 
     @app.post("/api/hear")
     def hear(body: Clip):

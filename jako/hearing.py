@@ -32,6 +32,7 @@ class Ears:
         self._model = model                         # tests pass a fake
         self._lock = threading.Lock()
         self.error = ""
+        self.speed = None                           # seconds the last warm-up took (shown in /api/hear)
 
     # ------------------------------------------------------------------ the model
     def _load(self):
@@ -54,8 +55,10 @@ class Ears:
                 sample = self.dir / "warmup.raw"          # a short spoken sentence: also measures the speed here
                 audio = (np.frombuffer(sample.read_bytes(), dtype="<i2").astype(np.float32) / 32768.0
                          if sample.is_file() else np.zeros(RATE // 2, dtype=np.float32))
-                out = self.transcribe(audio)
-                log.info("Speech recognition warm-up: %.1fs for %.1fs of speech", out["seconds"], len(audio) / RATE)
+                for n in (1, 2):                            # the second run shows the normal speed
+                    out = self.transcribe(audio)
+                    log.info("Speech recognition warm-up %d: %.1fs for %.1fs of speech", n, out["seconds"], len(audio) / RATE)
+                    self.speed = out["seconds"]
             except Exception as exc:
                 self.error = f"{type(exc).__name__}: {exc}"
                 log.warning("Speech recognition not available: %s", self.error)

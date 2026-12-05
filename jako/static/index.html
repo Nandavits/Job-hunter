@@ -803,7 +803,11 @@ function goAwake(msg, ms) {
   awake = true; setState('listening', msg || 'Listening — what can I do for you?'); clearTimeout(awakeTimer);
   awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Jako …” or clap twice'); }, ms || 8000);
 }
-async function handleFinal(text) {
+// The browser understands the window's language almost instantly. When it is sure, Jako uses its text right away;
+// when it is unsure (Nan spoke another language, or it misheard), Whisper on this laptop writes it down and says
+// which language it was. confidence 0 means the browser didn't say: then Whisper decides too.
+const SURE = 0.8;
+async function handleFinal(text, conf) {
   text = text.trim(); if (!text || enrolling) return;
   const m = text.match(WAKE);
   if (!m && !awake) {                                                   // not for Jako: show what was heard, don't act
@@ -812,12 +816,14 @@ async function handleFinal(text) {
     return;
   }
   let lang = null, said = '';
-  if (hearOn) {
+  const sure = conf >= SURE && text.split(/\s+/).length >= 2;
+  if (hearOn && !sure) {
     setState('listening', 'Got it…');
     const h = await hear('command'); speechStart = 0;
     if (h && h.owner === false) { awake = false; return; }               // someone else's voice: ignore it
     if (h && h.text && h.text.replace(/\W/g, '').length > 1) { said = h.text.trim(); lang = h.lang; }
   } else if (!(await isOwner('command'))) { speechStart = 0; awake = false; return; }
+  else lang = langSel.value.slice(0, 2);                                // the browser was sure: the window's language
   speechStart = 0;
   if (m) {
     let rest = text.slice(m.index + m[0].length).trim();
@@ -833,7 +839,7 @@ function startRec() {
   stopRec(); rec = new SR(); rec.lang = langSel.value; rec.continuous = true; rec.interimResults = true;
   rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript;
     if (!speechStart) speechStart = performance.now() - 900;
-    if (e.results[i].isFinal) handleFinal(t);
+    if (e.results[i].isFinal) handleFinal(t, e.results[i][0].confidence || 0);
     else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
            else if (!awake) statusEl.textContent = 'Heard: “' + t.trim().slice(-60) + '”'; } } };
   rec.onerror = e => { if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click the core.'); } };
