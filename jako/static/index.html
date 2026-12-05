@@ -837,7 +837,8 @@ function startRec() {
   try { rec.start(); if (!awake) setState('listening', 'Say “Hey Jako …” or clap twice'); } catch (e) {}
 }
 // ---- "stop": interrupt Jako while it speaks or works (say stop / enough / quiet, press Esc, or click the core)
-const STOP = /\b(stop|stopp|enough|quiet|silence|shut up|cancel|halt|ruhe|hör auf|aufhören)\b/i;
+// English, German, Telugu (aapu / aagu / chaalu, as the recogniser writes them), Hindi (ruko / bas karo)
+const STOP = /\b(stop|stopp|stopped|enough|quiet|silence|shut up|cancel|halt|wait|ruhe|hör auf|aufhören|halt stop|aapu|apu|aapandi|aagu|agu|chaalu|chalu|ruko|ruk jao|bas karo|bas)\b|ఆపు|ఆగు|చాలు|रुको|बस/i;
 let hush = false, askCtl = null, checkingStop = false;
 function shutUp() {
   if (!speaking && !busy) return;
@@ -858,9 +859,7 @@ function startBargeIn() {
   if (!SR || (rec && rec.barge)) return;
   stopRec(); rec = new SR(); rec.barge = true; rec.lang = langSel.value; rec.continuous = true; rec.interimResults = true;
   rec.onresult = async e => { for (let i = e.resultIndex; i < e.results.length; i++)
-                          if (heardStop(e.results[i][0].transcript) && !checkingStop) {
-                            checkingStop = true; const mine = await isOwner('stop'); checkingStop = false;
-                            if (mine) shutUp(); return; } };
+                          if (heardStop(e.results[i][0].transcript)) { shutUp(); return; } };   // at once: stopping is always safe
   rec.onerror = () => {};
   rec.onend = () => { if (rec && rec.barge) rec = null; if (speaking || busy) setTimeout(startBargeIn, 250); };
   try { rec.start(); } catch (e) {}
