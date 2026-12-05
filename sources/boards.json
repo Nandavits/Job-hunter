@@ -1438,6 +1438,48 @@
       "host": "careers.grunenthal.com",
       "found": "2026-12-05",
       "why": "Pharma, Aachen; SAP career site; posts Data Science Platform & Analytics, ML Data Scientist and data analyst roles"
+    },
+    {
+      "name": "Nemetschek Group",
+      "ats": "successfactors",
+      "host": "careers.nemetschek.com",
+      "found": "2026-12-05",
+      "why": "Munich AEC software group; SAP career site (rmkcdn assets); Senior Data Engineer (BI), Market Intelligence and analyst roles, working students"
+    },
+    {
+      "name": "Kärcher",
+      "ats": "successfactors",
+      "host": "careers.kaercher.com",
+      "found": "2026-12-05",
+      "why": "Winnenden (Stuttgart area); SAP career site (rmkcdn/jobs2web); IT Product Owner Data Platform and other data/IT roles"
+    },
+    {
+      "name": "Bertrandt",
+      "ats": "successfactors",
+      "host": "bertrandt.jobs.hr.cloud.sap",
+      "found": "2026-12-05",
+      "why": "Engineering services, many German sites; SAP career site (SAP cookies confirmed); Senior Data Engineer roles"
+    },
+    {
+      "name": "HolidayCheck Group",
+      "ats": "personio",
+      "slug": "holidaycheck",
+      "found": "2026-12-05",
+      "why": "Munich travel platform; open Data Scientist / Analyst (Munich, Bottighofen) and Data Platform Engineer (job page opened)"
+    },
+    {
+      "name": "Ambrosys",
+      "ats": "personio",
+      "slug": "ambrosys",
+      "found": "2026-12-05",
+      "why": "Potsdam (Berlin area) R&D company; Senior Data Engineer, hybrid (job page opened)"
+    },
+    {
+      "name": "Exaktera",
+      "ats": "personio",
+      "slug": "exaktera",
+      "found": "2026-12-05",
+      "why": "Business Intelligence Data Engineer, Germany (Suhl preferred) (job page opened)"
     }
   ]
 }

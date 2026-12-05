@@ -315,3 +315,16 @@
 - Fielmann (jobs.fielmann.com, Hamburg) – several Data Analyst (Central, Marketing, Category Management, Supply Chain) and Data/Analytics Engineer roles; ATS not identified; try `python -m jobhunter discover https://jobs.fielmann.com` on the laptop.
 - Reply Deutschland (reply.com careers; also on JobTeaser/get-in-IT) – Junior Data Engineer, Junior Data Scientist and AI/data-engineering working students in many German cities; own site, would need a custom reader.
 - sparkasse.de/jobboerse – nationwide Sparkassen job board (e.g. Berliner Sparkasse, Haspa working students in risk controlling, HR data management); robots.txt not checked; job alerts offered.
+
+## 2026-12-05 (second run)
+
+**Searched:** mid-caps and software companies not yet covered (Nemetschek, ATOSS, CompuGroup Medical, Kärcher, Hermes, Sky Deutschland, freenet, HolidayCheck, Riverty, LucaNet, Decathlon/s.Oliver); banks and insurers (HUK-COBURG, Helaba, BayernLB, LBBW, Aareal, comdirect, Debeka, Techniker Krankenkasse, Barmer); IT/engineering service providers (Elektrobit, Bertrandt, Senacor, Lufthansa Industry Solutions, Zühlke, Nagarro, Computacenter, Atruvia, Rhenus); ECB traineeships; site searches on EU-Greenhouse, Ashby, Lever, SmartRecruiters, Recruitee, Personio and SAP career sites for German data roles; Potsdam/Leipzig/Dresden data roles; utilities; Reddit/blog posts on job sites for English speakers.
+
+**Added to boards.json (6):** Nemetschek (careers.nemetschek.com), Kärcher (careers.kaercher.com), Bertrandt (bertrandt.jobs.hr.cloud.sap) – SAP career sites, SuccessFactors confirmed on the pages (the opened data ads had been filled, but they post such roles); HolidayCheck, Ambrosys (Potsdam), Exaktera (Personio – job pages opened, all open).
+
+**Looked at, not added:** ATOSS (ATS not found, Senior Data Engineer ad removed), CompuGroup Medical (jobs only seen on aggregators), Hermes Germany (ATS not found), Sky Deutschland (careers.sky.com, Phenom-style, not supported), Riverty and LucaNet (ATS not found), Decathlon (joinus.decathlon-karriere.de, not supported), HUK-COBURG, Techniker Krankenkasse, KKH, Atruvia (own portals), Elektrobit and q.beyond (rexx-style pages, not supported), Lufthansa Group (innovation-runway site; Lufthansa already in big companies), Nagarro (SmartRecruiters "Nagarro1", only an expired Romania data job seen), Dataiku and Palantir (already via Arbeitnow; German roles mostly sales/engineering), Rheinmetall (already in big companies), Thales (Phenom), TK Elevator (jobs.tkelevator.com, open Working Student Data Analytics in Düsseldorf; ATS not identified), Leapsome / DS Destination Solutions (again: ATS not identified).
+
+**Suggested:**
+- ECB (talent.ecb.europa.eu, Frankfurt) – English traineeships in Statistics & Data Science, Banking Supervision data profile, Analytics & BI; Avature site – the Avature reader suggested earlier would also cover this.
+- Rhenus Group (rhenus.group/career/JR…) – Data Analyst, Data Engineer, Data Scientist and Werkstudent Data Analytics roles; JR-numbers suggest Workday, tenant not found; try `python -m jobhunter discover https://www.rhenus.group/career` on the laptop.
+- praktischkommune.de – public-sector job portal (~54,000 jobs, IT/Digitalisierung filter; municipal utilities, Sparkassen, authorities); mostly German-language; no alerts or API seen; robots.txt not checked.
