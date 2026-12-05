@@ -776,7 +776,7 @@ async function say(parts, lang) {
   for (const p of parts) { if (hush) break; add('bot', p.text, p.who);
                            const spoken = p.text.split(/\n\s*---+\s*\n/)[0].replace(/```[\s\S]*?```/g, ' (see the window) ');
                            if (spoken !== p.text) { logEl.classList.add('open'); $('logbtn').classList.add('on'); }
-                           await speak(spoken, p.who, lang); }
+                           await speak(spoken, p.who, p.lang || lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
   if (running && !hush) goAwake('Your turn — just talk, no need to say “Jako”.', 12000);   // follow-up questions
   else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Jako …” when you need me.');

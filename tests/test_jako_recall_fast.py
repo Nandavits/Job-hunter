@@ -138,3 +138,11 @@ def test_cv_facts_are_in_the_fixed_instructions(cfg, mem):
     client = Script(say("You built the curaFee Analytics Platform."))
     make(cfg, mem, client).talk("what projects have I done?", channel="voice")
     assert "curaFee Analytics Platform" in client.calls[0]["system"][0]["text"]
+
+
+def test_on_it_message_in_nans_language(cfg, mem):
+    import time as _t
+    b = make(cfg, mem, Script())
+    b.talk = lambda text, channel, lang=None: _t.sleep(0.5) or [{"who": "jako", "text": "done"}]
+    parts = b.talk_soon("ఈ రోజు నేను ఏమి చేయాలి?", wait=0.05, lang="te")
+    assert parts[0]["text"].startswith("చేస్తున్నాను")

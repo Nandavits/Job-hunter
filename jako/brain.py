@@ -88,6 +88,12 @@ STYLES = {
     "telegram": "Your answer is read on a phone: short paragraphs or a short list, plain text, no markdown tables.",
 }
 
+ON_IT = {   # said when a task takes longer than a few seconds, in the language Nan spoke
+    "en": "I'm on it: “{short}”. It takes a little longer, so keep talking to me. I'll tell you as soon as it's done.",
+    "de": "Ich kümmere mich darum: „{short}“. Das dauert etwas länger, rede ruhig weiter mit mir. Ich sage dir Bescheid, sobald es fertig ist.",
+    "te": "చేస్తున్నాను: “{short}”. కొంచెం సమయం పడుతుంది, మీరు నాతో మాట్లాడుతూ ఉండండి. పూర్తవగానే చెబుతాను.",
+    "hi": "मैं इस पर काम कर रहा हूँ: “{short}”. इसमें थोड़ा समय लगेगा, आप मुझसे बात करते रहिए। पूरा होते ही बताऊँगा।",
+}
 LANGS = {"en": "English", "de": "German", "te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada",
          "ml": "Malayalam", "mr": "Marathi", "ur": "Urdu", "fr": "French", "es": "Spanish"}
 
@@ -216,7 +222,7 @@ class Brain:
                 job = self.jobs.pop(jid, None)
             if job and job.get("detached"):
                 for p in holder["parts"]:
-                    self.mem.say_later(f"[{p['who']}] {p['text']}")
+                    self.mem.say_later(f"[{p['who']}|{lang}] {p['text']}" if lang else f"[{p['who']}] {p['text']}")
                 log.info("Finished in the background: %s", text[:80])
 
         with self._jobs_lock:
@@ -229,8 +235,7 @@ class Brain:
                 return holder.get("parts") or []
             self.jobs[jid]["detached"] = True
         short = text if len(text) < 60 else text[:57] + "..."
-        return [{"who": "jako", "text": f"I'm on it: “{short}”. It takes a little longer, so keep talking to me. "
-                                        "I'll tell you as soon as it's done."}]
+        return [{"who": "jako", "text": ON_IT.get(lang or "", ON_IT["en"]).format(short=short)}]
 
     def stop_all(self) -> str:
         """Nan said stop: every running job ends at its next step."""

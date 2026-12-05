@@ -89,3 +89,11 @@ def test_ask_passes_the_language_on(tmp_path):
     app = create_app(brain, voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
     r = TestClient(app).post("/api/ask", json={"text": "ela unnav", "lang": "te"}).json()
     assert brain.asked == [("ela unnav", "te")] and r["lang"] == "te"
+
+
+def test_delayed_results_keep_their_language(tmp_path):
+    brain = FakeBrain()
+    brain.mem = SimpleNamespace(take_outbox=lambda: ["[jako|te] పూర్తయింది", "[hawkeye] 3 new jobs"])
+    app = create_app(brain, voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
+    items = TestClient(app).get("/api/outbox").json()["items"]
+    assert items == [{"who": "jako", "text": "పూర్తయింది", "lang": "te"}, {"who": "hawkeye", "text": "3 new jobs", "lang": None}]

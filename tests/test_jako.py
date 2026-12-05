@@ -139,5 +139,5 @@ def test_web_page_and_api(cfg, mem):
     assert data["parts"] == [{"who": "thor", "text": "heard hi via voice"}]
     assert data["reply"].startswith("⚡ Thor:")
     mem.say_later("[captain_america] Reminder: stretch")
-    assert client.get("/api/outbox").json() == {"items": [{"who": "captain_america", "text": "Reminder: stretch"}]}
+    assert client.get("/api/outbox").json() == {"items": [{"who": "captain_america", "text": "Reminder: stretch", "lang": None}]}
     assert client.get("/api/team").json()["iron_man"]["name"] == "Iron Man"

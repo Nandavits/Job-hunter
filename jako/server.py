@@ -156,10 +156,12 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     def outbox():
         items = []
         for raw in brain.mem.take_outbox():
-            who, text = "jako", raw
+            who, text, lang = "jako", raw, None
             if raw.startswith("[") and "] " in raw:
                 who, text = raw[1:raw.index("] ")], raw[raw.index("] ") + 2:]
-            items.append({"who": who, "text": text})
+                if "|" in who:                            # "[jako|te] ..." = said in Telugu
+                    who, lang = who.split("|", 1)
+            items.append({"who": who, "text": text, "lang": lang})
         return {"items": items}
 
     live = {"who": "jako", "state": "idle", "text": "", "at": 0.0}
