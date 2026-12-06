@@ -353,3 +353,16 @@
 **Suggested:**
 - Daiichi Sankyo Europe (jobs.daiichi-sankyo.eu, Munich) – Data Analytics Senior Specialist, Data Analyst Working Student; try `python -m jobhunter discover https://jobs.daiichi-sankyo.eu` on the laptop (likely an SAP career site).
 - Mars Germany (careers.royalcanin.com / mars.com careers, Viersen, Verden) – Manufacturing Data Analyst, Digital Performance Analyst; Radancy front end, would need the Workday tenant or a Radancy reader.
+
+## 2026-12-06
+
+**Searched:** banks/fintechs and insurers not yet in any list (flatexDEGIRO, C24 Bank, Qonto, Moonfare, HypoVereinsbank/UniCredit, Santander Consumer Bank, apoBank, Provinzial, LVM, Gothaer, W&W, Lloyds Bank Berlin); FMCG/multinationals with German offices (Mondelez, Danone, Coca-Cola Europacific Partners, Philip Morris, HERE, TomTom, Kyndryl, DXC, Endava); media/gaming (Joyn, Zattoo, ZEAL, Tipico, Ableton); IT/data consultancies (Camelot, zeb, Scalefree); site searches on EU-Greenhouse, Ashby, Lever, Teamtailor, SmartRecruiters, Recruitee and Workday for German data roles and working students; StepStone result pages for working-student BI/analytics roles (used to find employer names); Reddit/blog posts on job sites for data jobs (only boards already listed came up).
+
+**Added to boards.json (7):** flatexDEGIRO (SAP career site jobs.flatexdegiro.com – SuccessFactors confirmed), Too Good To Go (Greenhouse "toogoodtogo" – job pages could not be opened, Job Hunter's own test decides), eyeo (Greenhouse, board opened), YouGov Deutschland (EU Greenhouse "yougov"), Scalefree (Personio, job page opened, open), MKS / Atotech Berlin (Workday mksinst/MKSCareersEMEA), Almedia (Ashby "almedia" – earlier runs had not found its ATS).
+
+**Looked at, not added:** Qonto (Lever, Berlin roles – already via Arbeitnow), Moonfare, Kyrall, DataGuard, Appsfactory, Lautsprecher Teufel, Zattoo, ZEAL Network, TomTom (EU Lever), Jimdo (Ashby "jimdo.com") – all already via Arbeitnow; Climate Analytics (Personio "climate" – the company behind it, open Data Engineer Berlin; via Arbeitnow); Endava (SmartRecruiters, no German jobs), DXC (careers.dxc.com, no German data role seen), HERE Technologies (iCIMS, not supported), Gothaer (onlyfy), LVM (karriere.lvm.de own portal), Tipico (tipico-careers.com own site), CCEP (ccep.jobs own site), Mondelez/Danone/Philip Morris (Workday or own sites not found), C24 Bank and apoBank (ATS not found).
+
+**Suggested:**
+- Lloyds Bank GmbH (Berlin) – BI Business Analyst, Business Data Analyst Corporate Banking, Senior Data Analyst, Business Data Steward; English-speaking; ATS not identified – try `python -m jobhunter discover` with its careers page on the laptop.
+- HypoVereinsbank / UniCredit (careers.unicredit.eu, Munich) – working students in Data Visualization & Analysis, Data Science & AI, Data Governance; JobDetail URLs look like Avature, so the Avature reader suggested earlier would cover it (with ECB and PAYBACK).
+- connexion-emploi.com – Franco-German job board (Danone Frankfurt: Junior Data Analyst, Werkstudent Strategic Insights & Analytics, market-research working students); German/French/English ads; robots.txt not checked; job alerts not checked.

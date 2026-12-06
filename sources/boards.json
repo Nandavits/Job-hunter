@@ -1632,6 +1632,57 @@
       "slug": "RolandBerger",
       "found": "2026-12-05",
       "why": "Munich consultancy; Consulting Intern AI & Data, Internship Analytics Consulting (earlier noted as own site)"
+    },
+    {
+      "name": "flatexDEGIRO",
+      "ats": "successfactors",
+      "host": "jobs.flatexdegiro.com",
+      "found": "2026-12-06",
+      "why": "Frankfurt online broker; BI & Data Analyst, Senior Data Engineer, Data Reporting & Analytics roles (SAP career site, SuccessFactors confirmed on the page)"
+    },
+    {
+      "name": "Too Good To Go",
+      "ats": "greenhouse",
+      "slug": "toogoodtogo",
+      "found": "2026-12-06",
+      "why": "Food-waste app with a Berlin office; analyst/planning roles, some German-language ads on the board (job pages could not be opened from here, Job Hunter's own test decides)"
+    },
+    {
+      "name": "eyeo",
+      "ats": "greenhouse",
+      "slug": "eyeo",
+      "found": "2026-12-06",
+      "why": "Köln/Berlin ad-filtering company (Adblock Plus); has posted Data Engineer Berlin/Cologne; board opened, Berlin roles open (no data role right now)"
+    },
+    {
+      "name": "Scalefree",
+      "ats": "personio",
+      "slug": "scalefree",
+      "found": "2026-12-06",
+      "why": "Hannover/Köln Data Vault & BI consultancy; Consultant Data & AI Engineering, Graduate Data & AI Consultant, BI/data-warehouse interns (job page opened, open)"
+    },
+    {
+      "name": "YouGov Deutschland",
+      "ats": "greenhouse",
+      "slug": "yougov",
+      "found": "2026-12-06",
+      "why": "Market research (Köln, Nürnberg, Frankfurt, Hamburg); Werkstudent Datenanalyse / DA&I team / quantitative research roles (EU Greenhouse job URLs; board not opened from here)"
+    },
+    {
+      "name": "MKS / Atotech (Berlin)",
+      "ats": "workday",
+      "host": "mksinst.wd1.myworkdayjobs.com",
+      "tenant": "mksinst",
+      "site": "MKSCareersEMEA",
+      "found": "2026-12-06",
+      "why": "Atotech Berlin (MKS Inc.): many working-student roles in Berlin on the MKS EMEA Workday site; Job Hunter's Germany filter decides"
+    },
+    {
+      "name": "Almedia",
+      "ats": "ashby",
+      "slug": "almedia",
+      "found": "2026-12-06",
+      "why": "Berlin app-rewards start-up; Data Analyst, Junior Data & Marketing Analyst, Analytics Engineer (Ashby job URL seen; earlier runs had not found its ATS)"
     }
   ]
 }
