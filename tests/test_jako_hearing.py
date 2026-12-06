@@ -97,3 +97,11 @@ def test_delayed_results_keep_their_language(tmp_path):
     app = create_app(brain, voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
     items = TestClient(app).get("/api/outbox").json()["items"]
     assert items == [{"who": "jako", "text": "పూర్తయింది", "lang": "te"}, {"who": "hawkeye", "text": "3 new jobs", "lang": None}]
+
+
+def test_window_reports_reach_the_log(tmp_path, caplog):
+    import logging
+    app = create_app(FakeBrain(), voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
+    with caplog.at_level(logging.INFO, logger="jako"):
+        assert TestClient(app).post("/api/log", json={"msg": 'heard: "hey sahaya open job hunter"'}).status_code == 200
+    assert "Window: heard" in caplog.text

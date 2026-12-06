@@ -20,6 +20,10 @@ from .hearing import Ears
 STATIC = Path(__file__).parent / "static"
 
 
+class Note(BaseModel):
+    msg: str
+
+
 class Ask(BaseModel):
     text: str
     lang: str | None = None          # the language the speech recogniser heard (en, de, te, hi...)
@@ -194,9 +198,6 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     @app.get("/api/background")
     def background_info():
         return {"video": _bg_video() is not None}
-
-    class Note(BaseModel):
-        msg: str
 
     @app.post("/api/log")
     def window_log(body: Note):                    # what the window hears and does, for finding problems
