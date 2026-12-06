@@ -29,8 +29,8 @@ WEB_SEARCH = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3
 # Voices for the laptop page: different pitch/speed and, where the browser has them, a different voice.
 AGENTS = {
     "jako": {"name": "Sahaya", "emoji": "🌼", "color": "#5b8cff",
-             "voice": {"prefer": ["Google US English", "Microsoft Aria", "Microsoft Jenny", "Zira"],
-                       "pitch": 1.0, "rate": 1.03}},
+             "voice": {"prefer": ["Neerja", "Aria", "Jenny", "Ava", "Emma", "Sonia", "Zira", "Katja", "Shruti", "Swara"],
+                       "pitch": 1.04, "rate": 1.0}},          # Sahaya: a warm female voice
     "iron_man": {"name": "Laptop", "emoji": "💻", "color": "#e0473b",
                  "voice": {"prefer": ["Google UK English Male", "Microsoft Ryan", "Microsoft Guy", "Mark"],
                            "pitch": 1.05, "rate": 1.15}},
