@@ -140,17 +140,33 @@ class Recall:
         threading.Thread(target=self.sync, daemon=True, name="jako-recall").start()
 
     # ------------------------------------------------------------------ looking things up
-    def lookup(self, question: str, k: int = 4, skip_recent: set | None = None) -> list[str]:
+    def lookup(self, question: str, k: int = 4, skip_recent: set | None = None, budget: float = 1.5) -> list[str]:
+        """Never makes Sahaya wait: if memory is busy (re-indexing after a start) or slow, answer without it."""
         if not self.ready or not (question or "").strip():
             return []
+        box: dict = {}
+
+        def run():
+            if not self._lock.acquire(timeout=budget):
+                return
+            try:
+                box["hits"] = self._collection().search(question, k=k + 6)
+            except Exception:
+                log.exception("Memory lookup failed")
+            finally:
+                self._lock.release()
+        th = threading.Thread(target=run, daemon=True, name="jako-recall-lookup")
+        th.start()
+        th.join(budget)
+        if "hits" not in box:
+            log.info("Memory lookup skipped (busy or slow); answering without it")
+            return []
+        hits = box["hits"]
         try:
             from jobhunter.rag import backend
             floor = MIN_SCORE.get(backend(), 0.3)
-            with self._lock:
-                hits = self._collection().search(question, k=k + 6)
         except Exception:
-            log.exception("Memory lookup failed")
-            return []
+            floor = 0.3
         out = []
         for score, item in hits:
             if score < floor or (skip_recent and item["id"] in skip_recent):

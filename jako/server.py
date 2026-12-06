@@ -195,6 +195,14 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     def background_info():
         return {"video": _bg_video() is not None}
 
+    class Note(BaseModel):
+        msg: str
+
+    @app.post("/api/log")
+    def window_log(body: Note):                    # what the window hears and does, for finding problems
+        log.info("Window: %s", body.msg[:300].replace("\n", " "))
+        return {"ok": True}
+
     @app.get("/three.min.js")
     def three():                                   # the 3D library for Sahaya's face, served locally (works offline)
         return FileResponse(STATIC / "three.min.js", media_type="application/javascript",

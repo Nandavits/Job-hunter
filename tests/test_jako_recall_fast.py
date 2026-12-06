@@ -146,3 +146,16 @@ def test_on_it_message_in_nans_language(cfg, mem):
     b.talk = lambda text, channel, lang=None: _t.sleep(0.5) or [{"who": "jako", "text": "done"}]
     parts = b.talk_soon("ఈ రోజు నేను ఏమి చేయాలి?", wait=0.05, lang="te")
     assert parts[0]["text"].startswith("చేస్తున్నాను")
+
+
+def test_memory_lookup_never_blocks_a_question(cfg, mem):
+    import time as _t
+    r = Recall(mem, cfg.data_dir)
+    r.sync()
+    r._lock.acquire()                                  # re-indexing in progress
+    try:
+        t = _t.time()
+        assert r.lookup("anything", budget=0.3) == []
+        assert _t.time() - t < 1.0
+    finally:
+        r._lock.release()

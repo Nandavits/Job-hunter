@@ -336,6 +336,7 @@ class Brain:
         if not self.cfg.api_key and self.client is None:
             return [{"who": "jako", "text": "I need a Claude API key first. Add ANTHROPIC_API_KEY to the .env file."}]
 
+        log.info("Asked (%s%s): %s", channel, f", {lang}" if lang else "", text[:120])
         if lang in LANGS:                             # the speech recogniser heard which language Nan spoke
             lang = LANGS[lang]
         elif not lang or lang not in LANGS.values():
