@@ -281,6 +281,7 @@ const robot = (function () {
       new THREE.MeshBasicMaterial({ color: [0xffc6a8, 0xd9ccff, 0xbfeedd, 0xffe3a3][i % 4], transparent: true, opacity: 0.45 }));
     b.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, -2 - Math.random() * 2); b.userData.s = 0.2 + Math.random() * 0.4; scene.add(b); bubbles.push(b); }
 
+  let asleep = false, drewAsleep = false;
   let mood = 'idle', accent = new THREE.Color(0xff8a5b), target = { x: 0, y: 0 }, look = { x: 0, y: 0 }, waveUntil = 0, blinkAt = 2, last = 0, t0 = performance.now();
   function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
                     bot.position.y = HOME_Y(); bot.scale.setScalar(Math.min(1, w / 1100) * 0.55 + 0.15); }
@@ -288,7 +289,7 @@ const robot = (function () {
   addEventListener('pointermove', e => { if (!motionSeen()) { target.x = (e.clientX / innerWidth - 0.5) * 2; target.y = (e.clientY / innerHeight - 0.5) * 2; } });
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) return;
+    if (document.hidden || (asleep && drewAsleep)) return;              // resting: nothing is drawn (almost no CPU)
     const fps = DESKTOP || (mood === 'idle' && !speaking) ? 10 : 30;
     if (now - last < 1000 / fps) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -300,6 +301,7 @@ const robot = (function () {
     head.rotation.z = mood === 'listening' ? 0.08 + micLevel * 0.8 : Math.sin(t * 0.7) * 0.03;
     if (t > blinkAt) { const k = t - blinkAt; const s = k < 0.07 ? 1 - k / 0.07 * 0.9 : k < 0.14 ? 0.1 + (k - 0.07) / 0.07 * 0.9 : 1;
                        for (const e of eyes) e.scale.y = 1.3 * Math.max(0.1, s); if (k > 0.14) blinkAt = t + 2 + Math.random() * 4; }
+    if (asleep) { for (const e of eyes) e.scale.y = 0.12; head.rotation.set(0.18, 0, 0.12); bulb.scale.setScalar(0.7); }
     const talk = speaking ? Math.max(wordPulse, 0.25 + 0.25 * Math.sin(t * 18)) : 0; wordPulse *= 0.85;
     mouth.scale.set(1 + talk * 0.3, 1 + talk * 4, 1);
     const pulse = mood === 'listening' ? 0.5 + Math.min(1, micLevel * 12) * 0.5 : mood === 'speaking' ? 0.4 + talk * 0.5 : 0;
@@ -313,6 +315,7 @@ const robot = (function () {
     shadow.position.y = HOME_Y() - 1.45; shadow.scale.setScalar(0.75 - (bot.position.y - HOME_Y()) * 0.3);
     for (const b of bubbles) { b.position.y += b.userData.s * dt * 0.3; if (b.position.y > 3.2) b.position.y = -3.2; }
     R.render(scene, cam);
+    if (asleep) drewAsleep = true;
   }
   requestAnimationFrame(frame);
   return {
@@ -321,6 +324,7 @@ const robot = (function () {
                  eyeMat.color.set(s === 'thinking' ? '#ffd166' : '#68e0c4'); },
     look(x, y) { target.x = x; target.y = y; },
     wave(ms) { waveUntil = performance.now() + (ms || 2200); },
+    sleep(on) { asleep = on; drewAsleep = false; bulbMat.color.set(on ? '#b9b3c9' : accent); eyeMat.color.set(on ? '#7fa79c' : '#68e0c4'); },
     hit(e) { return Math.hypot(e.clientX - innerWidth / 2, e.clientY - innerHeight * 0.36) < Math.min(innerWidth, innerHeight) * 0.2; },
   };
 })();
@@ -336,8 +340,9 @@ async function startMotion() {
   catch (e) { motionOn = false; $('motionbtn').classList.remove('on'); $('motionbtn').title = 'Camera not allowed — click to try again'; return; }
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = mStream; await v.play().catch(() => {});
   const c = document.createElement('canvas'); c.width = 80; c.height = 60; const g = c.getContext('2d', { willReadFrequently: true });
+  let mTick = 0;
   mTimer = setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || (resting && ++mTick % 6)) return;
     g.drawImage(v, 0, 0, 80, 60); const px = g.getImageData(0, 0, 80, 60).data, gray = new Uint8Array(80 * 60);
     for (let i = 0; i < gray.length; i++) gray[i] = (px[i * 4] * 3 + px[i * 4 + 1] * 6 + px[i * 4 + 2]) / 10;
     if (mPrev) {
@@ -348,13 +353,30 @@ async function startMotion() {
         const now = Date.now();
         robot.look(-((sx / n) / 80 - 0.5) * 2, ((sy / n) / 60 - 0.5) * 1.5);     // mirror: the camera faces you
         if (now - mLastSeen > 5 * 60000 && now - mGreeted > 10 * 60000) welcomeBack();
-        mLastSeen = now;
+        mLastSeen = now; active();
       } else if (Date.now() - mLastSeen > 4000) robot.look(0, 0);
     }
     mPrev = gray;
   }, 500);
 }
 function stopMotion() { clearInterval(mTimer); mTimer = null; if (mStream) mStream.getTracks().forEach(t => t.stop()); mStream = null; mPrev = null; robot.look(0, 0); }
+// ---- resting: after 15 minutes with nobody around (no motion, voice, clap, mouse or typing) Sahaya sleeps.
+// It still hears "Hey Sahaya" and claps, and notices motion every few seconds, so it wakes the moment you are back.
+const REST_AFTER = 15 * 60000;
+let lastActive = Date.now(), resting = false;
+function active() { lastActive = Date.now(); if (resting) wakeUp(); }
+function rest() {
+  if (resting || DESKTOP) return; resting = true;
+  setState('idle', 'Resting — say “Hey Sahaya”, clap twice or wave to wake me.'); robot.sleep(true);
+}
+function wakeUp() {
+  if (!resting) return; resting = false; robot.sleep(false); robot.wave(1800);
+  setState(running ? 'listening' : 'idle', running ? 'I’m awake — say “Hey Sahaya …”' : 'Paused');
+  robot.mood(state, (TEAM[current] || TEAM.jako).color);
+}
+setInterval(() => { if (!resting && !busy && !speaking && Date.now() - lastActive > REST_AFTER) rest(); }, 30000);
+for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, active, { passive: true });
+addEventListener('pointermove', (() => { let n = 0; return () => { if (++n % 20 === 0) active(); }; })(), { passive: true });
 function welcomeBack() {
   mGreeted = Date.now(); robot.wave(2500);
   if (!running || busy || speaking || quiet) return;
@@ -473,7 +495,7 @@ function chime() {
     g.gain.exponentialRampToValueAtTime(0.0001, n + d + 0.22); o.connect(g).connect(audioCtx.destination); o.start(n + d); o.stop(n + d + 0.25);
   }
 }
-function onDoubleClap() { if (busy || speaking) return; chime(); goAwake('Clap heard — what can I do for you?'); }
+function onDoubleClap() { if (busy || speaking) return; active(); chime(); goAwake('Clap heard — what can I do for you?'); }
 
 // ================================================================== voices
 function localeFor(lang) {
@@ -534,6 +556,7 @@ async function say(parts, lang) {
 // ================================================================== talking
 async function ask(text, lang) {
   if (!text.trim() || busy) return;
+  active();
   busy = true; busySince = Date.now(); add('me', text); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
   const ctl = new AbortController(); askCtl = ctl; hush = false; startBargeIn();
   const slow = setTimeout(() => setState('thinking', 'Still working on it — the team is checking…'), 12000);
@@ -588,7 +611,7 @@ function startRec() {
   rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript;
     if (!speechStart) speechStart = performance.now() - 900;
     if (e.results[i].isFinal) handleFinal(t, e.results[i][0].confidence || 0);
-    else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
+    else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t)) active(); if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
            else if (!awake) statusEl.textContent = 'Heard: “' + t.trim().slice(-60) + '”'; } } };
   rec.onerror = e => { if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click Sahaya.'); } };
   rec.onend = () => { if (running && !speaking && !busy) setTimeout(startRec, 250); };
@@ -676,7 +699,7 @@ if (DESKTOP) {                                                          // mirro
 if (!DESKTOP) setInterval(async () => {
   if (quiet || busy || speaking) return;
   try { const items = (await (await fetch('/api/outbox')).json()).items || [];
-        if (items.length) await say(items.map(t => typeof t === 'string' ? { who:'jako', text:t } : t)); } catch (e) {}
+        if (items.length) { if (resting) wakeUp(); } if (items.length) await say(items.map(t => typeof t === 'string' ? { who:'jako', text:t } : t)); } catch (e) {}
 }, 15000);
 speechSynthesis && speechSynthesis.getVoices();
 if (!DESKTOP) setInterval(() => {
