@@ -1760,6 +1760,48 @@
       "slug": "trivago",
       "found": "2026-12-06",
       "why": "Düsseldorf travel-tech, many English Data Analyst roles (Product, Marketplace, Deals, Advertiser Intelligence); Greenhouse customer with Greenhouse-style job IDs on careers.trivago.com, slug inferred – Job Hunter's own test decides"
+    },
+    {
+      "name": "Nelly Solutions",
+      "ats": "lever",
+      "slug": "nelly",
+      "found": "2026-12-06",
+      "why": "Berlin healthtech, Senior Manager Data Analytics / (Senior) Data Analyst / data platform roles; Lever job page opened"
+    },
+    {
+      "name": "Vinted (Berlin)",
+      "ats": "greenhouse",
+      "slug": "vinted",
+      "found": "2026-12-06",
+      "why": "Second-hand marketplace with a Berlin office; many Data Analyst / Decision Scientist / Analytics Engineer roles (e.g. Senior People Data Analyst, Berlin); EU-Greenhouse job IDs on careers.vinted.com, slug inferred – Job Hunter's own test decides"
+    },
+    {
+      "name": "Crewmeister (ATOSS Aloud)",
+      "ats": "greenhouse",
+      "slug": "crewmeister",
+      "found": "2026-12-06",
+      "why": "Munich HR-tech; Data Science Work Student / Internship open on its EU Greenhouse board (earlier run saw no data roles)"
+    },
+    {
+      "name": "Sportradar (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "Sportradar",
+      "found": "2026-12-06",
+      "why": "Sports-data company; SmartRecruiters board has Leipzig and Bremen jobs (Sports Data Operator, AI engineers) plus data analyst roles"
+    },
+    {
+      "name": "Sonova (Berlin)",
+      "ats": "successfactors",
+      "host": "jobs.sonova.com",
+      "found": "2026-12-06",
+      "why": "Hearing-care group with a Berlin digital hub; Digital Data Analyst Berlin seen (filled); SuccessFactors confirmed on the page"
+    },
+    {
+      "name": "BestSecret",
+      "ats": "successfactors",
+      "host": "careersportal.bestsecret.com",
+      "found": "2026-12-06",
+      "why": "Munich fashion e-commerce; Data Analyst Accounting / Loss Prevention roles; SuccessFactors confirmed (ad seen was no longer online)"
     }
   ]
 }
