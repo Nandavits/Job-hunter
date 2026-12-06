@@ -253,55 +253,58 @@ const robot = (function () {
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.35, metalness: 0.05 }, o || {}));
   const glow = c => new THREE.MeshBasicMaterial({ color: c });
   const bot = new THREE.Group(), head = new THREE.Group(); bot.add(head); scene.add(bot);
-  // Sahaya: a friendly lady assistant (stylised, soft shapes)
-  const SKIN = 0xc98a62, HAIR = 0x2a1b17, BLOUSE = 0xc7b8f0;
-  const skin = M(SKIN, { roughness: 0.6 }), hairM = M(HAIR, { roughness: 0.55 }), dark = new THREE.MeshBasicMaterial({ color: 0x2b1a14 });
-  // body, neck, collar, pendant (the pendant glows in the speaker's colour)
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 40, 28), M(BLOUSE)); body.scale.set(0.98, 0.72, 0.58); body.position.y = -1.68; bot.add(body);
-  const collar = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 3), M(0xfff6ee)); collar.rotation.set(Math.PI, 0, 0); collar.position.set(0, -1.15, 0.5); collar.scale.set(1, 1, 0.25); bot.add(collar);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.5, 20), skin); neck.position.y = -0.95; bot.add(neck);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), glow(0xff8a5b)); belly.position.set(0, -1.32, 0.56); belly.material.transparent = true; belly.material.opacity = 0.95; bot.add(belly);
-  // long hair behind the head and shoulders
-  const back = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.9, 1.5, 32, 1, true), hairM); back.position.set(0, -0.7, -0.35); back.scale.set(1, 1, 0.45); bot.add(back);
-  const backEnd = new THREE.Mesh(new THREE.SphereGeometry(0.98, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), hairM); backEnd.scale.set(0.92, 0.22, 0.42); backEnd.position.set(0, -1.45, -0.35); bot.add(backEnd);
+  // Sahaya: the moon bunny (original character)
+  const FUR = 0xa58fe6, FUR2 = 0xf1eaff, PINK = 0xf2a6c4;
+  const fur = M(FUR, { roughness: 0.7 }), fur2 = M(FUR2, { roughness: 0.7 }), pinkM = M(PINK, { roughness: 0.6 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x2e2448 });
+  // body with a light tummy, little feet and a fluffy tail
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.78, 40, 28), fur); body.scale.set(1.0, 0.92, 0.88); body.position.y = -1.35; bot.add(body);
+  const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 20), fur2); tummy.scale.set(1, 1.05, 0.5); tummy.position.set(0, -1.38, 0.5); bot.add(tummy);
+  for (const sx of [-1, 1]) { const foot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 14), fur2); foot.scale.set(1, 0.55, 1.35); foot.position.set(0.32 * sx, -2.05, 0.25); bot.add(foot); }
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), fur2); tail.position.set(0, -1.6, -0.72); bot.add(tail);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), glow(0xff8a5b)); belly.position.set(0, -0.9, 0.62); belly.visible = false; bot.add(belly);
   // head
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.8, 48, 32), skin); face.scale.set(0.9, 1.0, 0.86); head.add(face);
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.88, 48, 32), hairM); hairBack.scale.set(0.98, 1.04, 0.8); hairBack.position.set(0, 0.08, -0.32); head.add(hairBack);
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.84, 48, 24, 0, Math.PI * 2, 0, 0.98), hairM); fringe.rotation.set(0.22, 0, -0.14); fringe.position.set(0.02, 0.05, 0.0); fringe.scale.set(0.95, 1.02, 0.94); head.add(fringe);
-  for (const sx of [-1, 1]) { const lock = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), hairM); lock.scale.set(0.26, 1.2, 0.36); lock.position.set(0.72 * sx, -0.32, 0.0); lock.rotation.z = 0.12 * sx; head.add(lock); }
-  // eyes: dark irises with a sparkle, lashes and brows
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x3b2418 }), eyes = [];
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.85, 48, 32), fur); face.scale.set(1.0, 0.92, 0.9); head.add(face);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.32, 28, 18), fur2); muzzle.scale.set(1.15, 0.8, 0.55); muzzle.position.set(0, -0.28, 0.62); head.add(muzzle);
+  // long ears with pink insides (they perk up, wiggle and droop)
+  const ears = [];
   for (const sx of [-1, 1]) {
-    const g = new THREE.Group(); g.position.set(0.27 * sx, 0.0, 0.66);
-    const white = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); white.scale.set(1.2, 0.95, 0.3); white.position.z = -0.01; g.add(white);
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, 24, 16), eyeMat); iris.scale.set(0.95, 1.05, 0.4); iris.position.z = 0.02; g.add(iris);
-    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); spark.position.set(0.03 * sx, 0.04, 0.06); g.add(spark);
-    const lash = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 20, Math.PI), dark); lash.position.set(0, 0.0, 0.04); lash.scale.set(1.05, 0.85, 1); lash.rotation.z = sx > 0 ? -0.08 : 0.08; g.add(lash);
-    head.add(g); eyes.push(g);
-    const brow = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.013, 6, 20, Math.PI * 0.6), dark); brow.position.set(0.27 * sx, 0.14, 0.66); brow.rotation.z = Math.PI * 0.2; brow.scale.set(1, 0.45, 1); head.add(brow);
+    const pivot = new THREE.Group(); pivot.position.set(0.3 * sx, 0.62, -0.05);
+    const outer = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), fur); outer.scale.set(0.85, 3.0, 0.45); outer.position.y = 0.62; pivot.add(outer);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 12), pinkM); inner.scale.set(0.75, 3.1, 0.3); inner.position.set(0, 0.62, 0.07); pivot.add(inner);
+    pivot.rotation.z = -0.18 * sx; head.add(pivot); ears.push(pivot);
   }
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), M(0xc98b66)); nose.position.set(0, -0.15, 0.71); head.add(nose);
-  // mouth: a smile, and an open mouth for talking
-  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24, Math.PI), new THREE.MeshBasicMaterial({ color: 0xc4566a })); smile.rotation.z = Math.PI; smile.position.set(0, -0.3, 0.66); head.add(smile);
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 12), new THREE.MeshBasicMaterial({ color: 0x8e2f43 })); mouth.scale.set(1.2, 0.05, 0.4); mouth.position.set(0, -0.33, 0.66); head.add(mouth);
-  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.09, 20), new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.45 }));
-                              c.position.set(0.44 * sx, -0.17, 0.6); c.rotation.y = 0.55 * sx; head.add(c);
-                              const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), M(0xf2c14e, { metalness: 0.6, roughness: 0.25 })); ear.position.set(0.66 * sx, -0.42, 0.22); head.add(ear); }
-  // a flower clip in her hair: it glows in the speaker's colour (Sahaya's light)
-  const bulbMat = glow(0xff8a5b), bulb = new THREE.Group(); bulb.position.set(0.5, 0.6, 0.42); bulb.rotation.set(0.3, 0.5, 0);
-  for (let i = 0; i < 5; i++) { const pe = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), bulbMat); const a = i / 5 * Math.PI * 2; pe.position.set(Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0); pe.scale.set(1, 1, 0.5); bulb.add(pe); }
-  const centre = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff1c9 })); centre.position.z = 0.03; bulb.add(centre); head.add(bulb);
-  // arms (the right one waves)
+  // eyes: big and dark with a sparkle
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x2e2448 }), eyes = [];
+  for (const sx of [-1, 1]) {
+    const g = new THREE.Group(); g.position.set(0.32 * sx, 0.04, 0.7);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), eyeMat); iris.scale.set(0.85, 1.15, 0.4); g.add(iris);
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); spark.position.set(0.035 * sx, 0.05, 0.05); g.add(spark);
+    const spark2 = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); spark2.position.set(-0.03 * sx, -0.05, 0.05); g.add(spark2);
+    head.add(g); eyes.push(g);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), M(0xe2779a)); nose.scale.set(1.3, 0.9, 0.8); nose.position.set(0, -0.17, 0.8); head.add(nose);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 8, 24, Math.PI), dark); smile.rotation.z = Math.PI; smile.position.set(0, -0.27, 0.79); head.add(smile);
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 12), new THREE.MeshBasicMaterial({ color: 0x9c3b5a })); mouth.scale.set(1.1, 0.05, 0.4); mouth.position.set(0, -0.31, 0.78); head.add(mouth);
+  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), new THREE.MeshBasicMaterial({ color: 0xff8fb0, transparent: true, opacity: 0.5 }));
+                              c.position.set(0.5 * sx, -0.16, 0.66); c.rotation.y = 0.6 * sx; head.add(c); }
+  // the golden moon on her forehead glows in the speaker's colour
+  const bulbMat = glow(0xffcf5a), bulb = new THREE.Group(); bulb.position.set(0, 0.44, 0.735); bulb.rotation.x = -0.5;
+  const cres = new THREE.Shape();                                   // a crescent moon, opening to the right
+  cres.absarc(0, 0, 0.12, Math.PI / 2, Math.PI * 1.5, false);
+  cres.absarc(0.06, 0, 0.134, -2.034, 2.034, true);
+  const moon = new THREE.Mesh(new THREE.ShapeGeometry(cres, 24), bulbMat); bulb.add(moon); head.add(bulb);
+  // little paws (the right one waves)
   const arms = [];
-  for (const sx of [-1, 1]) { const pivot = new THREE.Group(); pivot.position.set(0.82 * sx, -1.38, 0);
-    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.6, 16), M(BLOUSE)); sleeve.position.set(0.1 * sx, -0.25, 0); sleeve.rotation.z = 0.35 * sx; pivot.add(sleeve);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), skin); hand.position.set(0.22 * sx, -0.58, 0.04); pivot.add(hand);
+  for (const sx of [-1, 1]) { const pivot = new THREE.Group(); pivot.position.set(0.7 * sx, -1.1, 0.15);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), fur); paw.scale.set(0.8, 1.25, 0.8); paw.position.set(0.12 * sx, -0.25, 0.08); pivot.add(paw);
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), pinkM); pad.scale.set(1, 1, 0.4); pad.position.set(0.12 * sx, -0.38, 0.2); pivot.add(pad);
     bot.add(pivot); arms.push(pivot); }
   // thinking sparkles, listening ring, soft shadow
   const dots = new THREE.Group(); for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), bulbMat); dots.add(d); }
-  dots.position.y = 1.05; head.add(dots); dots.visible = false;
+  dots.position.y = 0.95; head.add(dots); dots.visible = false;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.025, 8, 80), new THREE.MeshBasicMaterial({ color: 0xff8a5b, transparent: true, opacity: 0 }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = -2.45; bot.add(ring);
+  ring.rotation.x = Math.PI / 2; ring.position.y = -2.15; bot.add(ring);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), new THREE.MeshBasicMaterial({ color: 0x5a4a7a, transparent: true, opacity: 0.0 }));
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = -2.47; scene.add(shadow);
   // a few drifting bubbles for life
@@ -310,7 +313,7 @@ const robot = (function () {
       new THREE.MeshBasicMaterial({ color: [0xffc6a8, 0xd9ccff, 0xbfeedd, 0xffe3a3][i % 4], transparent: true, opacity: 0.45 }));
     b.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, -2 - Math.random() * 2); b.userData.s = 0.2 + Math.random() * 0.4; scene.add(b); bubbles.push(b); }
 
-  let asleep = false, drewAsleep = false;
+  let asleep = false, drewAsleep = false, asleepFrames = 0;
   let mood = 'idle', accent = new THREE.Color(0xff8a5b), target = { x: 0, y: 0 }, look = { x: 0, y: 0 }, waveUntil = 0, blinkAt = 2, last = 0, t0 = performance.now();
   function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
                     bot.position.y = HOME_Y(); bot.scale.setScalar(Math.min(1, w / 1100) * 0.55 + 0.15); }
@@ -328,32 +331,37 @@ const robot = (function () {
     head.rotation.y = look.x * 0.45 + (mood === 'thinking' ? Math.sin(t * 0.8) * 0.15 : 0);
     head.rotation.x = look.y * 0.25 + (mood === 'thinking' ? -0.15 : 0) + (mood === 'listening' ? Math.sin(t * 2) * 0.03 : 0);
     head.rotation.z = mood === 'listening' ? 0.08 + micLevel * 0.8 : Math.sin(t * 0.7) * 0.03;
+    if (!asleep && t <= blinkAt) for (const e of eyes) e.scale.y = 1;
     if (t > blinkAt) { const k = t - blinkAt; const s = k < 0.07 ? 1 - k / 0.07 * 0.9 : k < 0.14 ? 0.1 + (k - 0.07) / 0.07 * 0.9 : 1;
                        for (const e of eyes) e.scale.y = Math.max(0.08, s); if (k > 0.14) blinkAt = t + 2 + Math.random() * 4; }
     if (asleep) { for (const e of eyes) e.scale.y = 0.08; head.rotation.set(0.15, 0, 0.12); bulb.scale.setScalar(0.85); }
+    const earTarget = asleep ? 0.75 : mood === 'listening' ? 0.02 : mood === 'thinking' ? 0.35 : 0.14;
+    ears.forEach((e, i) => { const sx = i ? 1 : -1, wig = speaking ? Math.sin(t * 9 + i) * 0.08 : Math.sin(t * 1.3 + i * 2) * 0.03;
+                             e.rotation.z += ((-earTarget - wig) * sx - e.rotation.z) * 0.12; e.rotation.x += ((asleep ? 0.5 : 0) - e.rotation.x) * 0.12; });
+    tail.position.x = Math.sin(t * (speaking ? 8 : 2)) * 0.04;
     const talk = speaking ? Math.max(wordPulse, 0.25 + 0.25 * Math.sin(t * 18)) : 0; wordPulse *= 0.85;
-    mouth.scale.set(1.2, 0.05 + talk * 0.9, 0.4); smile.visible = talk < 0.15;
+    mouth.scale.set(1.1, 0.05 + talk * 0.9, 0.4); smile.visible = talk < 0.15;
     const pulse = mood === 'listening' ? 0.5 + Math.min(1, micLevel * 12) * 0.5 : mood === 'speaking' ? 0.4 + talk * 0.5 : 0;
     ring.material.opacity += (pulse * 0.7 - ring.material.opacity) * 0.15; ring.scale.setScalar(1 + pulse * 0.08 + Math.sin(t * 3) * 0.02);
-    bulb.scale.setScalar(1 + (mood === 'idle' ? 0.03 : 0.12) * Math.sin(t * (mood === 'thinking' ? 8 : 3))); bulb.rotation.z = t * (mood === 'thinking' ? 1.5 : 0.2);
+    bulb.scale.setScalar(1 + (mood === 'idle' ? 0.03 : 0.12) * Math.sin(t * (mood === 'thinking' ? 8 : 3))); bulb.rotation.z = mood === 'thinking' ? Math.sin(t * 4) * 0.3 : 0;
     dots.visible = mood === 'thinking';
     if (dots.visible) dots.children.forEach((d, i) => { const a = t * 3 + i * 2.1; d.position.set(Math.cos(a) * 0.5, 0.1 + Math.sin(a * 2) * 0.05, Math.sin(a) * 0.5); });
     const waving = now < waveUntil;
-    arms[1].rotation.z += ((waving ? 2.2 + Math.sin(t * 10) * 0.3 : 0.05 + Math.sin(t * 1.6) * 0.03) - arms[1].rotation.z) * 0.2;
+    arms[1].rotation.z += ((waving ? 2.4 + Math.sin(t * 10) * 0.3 : 0.1 + Math.sin(t * 1.6) * 0.04) - arms[1].rotation.z) * 0.2;
     arms[0].rotation.z += ((-0.05 - Math.sin(t * 1.6 + 1) * 0.03) - arms[0].rotation.z) * 0.2;
     
     for (const b of bubbles) { b.position.y += b.userData.s * dt * 0.3; if (b.position.y > 3.2) b.position.y = -3.2; }
     R.render(scene, cam);
-    if (asleep) drewAsleep = true;
+    if (asleep && ++asleepFrames > 45) drewAsleep = true;              // let the ears droop, then stop drawing
   }
   requestAnimationFrame(frame);
   return {
     mood(s, c) { mood = s; try { accent.set(c || '#ff8a5b'); } catch (e) {}
-                 bulbMat.color.copy(accent); ring.material.color.copy(accent); belly.material.color.copy(accent);
+                 ring.material.color.copy(accent); belly.material.color.copy(accent);
                  },
     look(x, y) { target.x = x; target.y = y; },
     wave(ms) { waveUntil = performance.now() + (ms || 2200); },
-    sleep(on) { asleep = on; drewAsleep = false; bulbMat.color.set(on ? '#c9bfd9' : accent); },
+    sleep(on) { asleep = on; drewAsleep = false; asleepFrames = 0; bulbMat.color.set(on ? '#d9cfa8' : '#ffcf5a'); },
     hit(e) { return Math.hypot(e.clientX - innerWidth / 2, e.clientY - innerHeight * 0.36) < Math.min(innerWidth, innerHeight) * 0.2; },
   };
 })();
