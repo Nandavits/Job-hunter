@@ -1,4 +1,4 @@
-"""Jako's hands: a small helper that runs directly on Windows (not in Docker) so Iron Man can use the laptop.
+"""Jako's hands: a small helper that runs directly on Windows (not in Docker) so Laptop can use the laptop.
 
 Safety rules, enforced here and not by the AI:
 - Only takes jobs from Jako on this computer, using the secret JAKO_HANDS_TOKEN.
@@ -586,7 +586,7 @@ PERF_FILE = ROOT / "data" / "perf.csv"
 
 
 def sample_performance() -> None:
-    """One line every 10 minutes for Hulk's day-to-day report (data/perf.csv, last 30 days kept)."""
+    """One line every 10 minutes for Health's day-to-day report (data/perf.csv, last 30 days kept)."""
     import psutil
     bat = psutil.sensors_battery()
     disk = psutil.disk_usage(str(HOME.anchor or HOME))
@@ -846,7 +846,7 @@ def whatsapp_call(contact: str, video: bool = False) -> str:
         return str(exc)
 
 
-# ---------------------------------------------------------------- Jako's own code (Vision, the engineer)
+# ---------------------------------------------------------------- Jako's own code (Eyes, the engineer)
 PROJECT = ROOT
 CODE_SKIP = {".git", ".venv", ".venv-hands", "data", "logs", "output", "node_modules", "__pycache__", ".pytest_cache"}
 CODE_BACKUPS = ROOT / "data" / "code-backups"

@@ -16,11 +16,11 @@ log = logging.getLogger("jako")
 # How long before the same hardware warning is said again (seconds).
 REPEAT = {"battery_low": 20 * 60, "disk_full": 6 * 3600, "disk_low": 24 * 3600, "battery_wear": 7 * 86400,
           "ssd_health": 24 * 3600, "ssd_wear": 7 * 86400, "ssd_hot": 3 * 3600, "memory_full": 7 * 86400}
-CHECK_EVERY = 15 * 60
+CHECK_EVERY = 30 * 60          # every 30 minutes: lighter on the laptop
 
 
 def hardware_alerts(brain: Brain, telegram: Telegram, clock: float | None = None) -> list[str]:
-    """Hulk checks battery, disk, drive and memory every 15 minutes and warns (without repeating himself)."""
+    """Health checks battery, disk, drive and memory every 30 minutes and warns (without repeating himself)."""
     cfg, mem = brain.cfg, brain.mem
     clock = clock if clock is not None else time.time()
     state_file = cfg.data_dir / "jako_alerts.json"
@@ -38,9 +38,9 @@ def hardware_alerts(brain: Brain, telegram: Telegram, clock: float | None = None
     if hands is not None and hands.online():
         out = hands.do("hardware_health", {})
         if out.get("error"):
-            log.warning("Hulk's hardware check failed: %s", out["error"])
+            log.warning("Health's hardware check failed: %s", out["error"])
         else:
-            log.info("Hulk's hardware check: %s", (out.get("text") or "").replace("\n", " | ")[:600])
+            log.info("Health's hardware check: %s", (out.get("text") or "").replace("\n", " | ")[:600])
         for line in (out.get("text") or "").splitlines():
             m = re.match(r"WARNING \[(\w+)\]: (.+)", line.strip())
             if m:
@@ -56,9 +56,9 @@ def hardware_alerts(brain: Brain, telegram: Telegram, clock: float | None = None
         if key in state and clock - state[key] < REPEAT.get(key, 24 * 3600):
             continue
         state[key] = clock
-        log.info("Hulk warns (%s): %s", key, text)
+        log.info("Health warns (%s): %s", key, text)
         mem.say_later(f"[hulk] {text}")
-        telegram.send(f"💪 Hulk: ⚠️ {text}")
+        telegram.send(f"💪 Health: ⚠️ {text}")
         said.append(text)
     state_file.write_text(json.dumps(state))
     return said
@@ -70,7 +70,7 @@ def tick(brain: Brain, telegram: Telegram, now: datetime | None = None) -> list[
     now = now or datetime.now(cfg.tz)
     said = []
     for r in mem.due_reminders(now):
-        text = f"🛡️ Captain America: Reminder: {r['text']}"
+        text = f"🛡️ Planner: Reminder: {r['text']}"
         mem.finish_reminder(r["id"])
         mem.say_later(f"[captain_america] Reminder: {r['text']}")
         telegram.send(text)
@@ -89,12 +89,12 @@ def tick(brain: Brain, telegram: Telegram, now: datetime | None = None) -> list[
             log.warning("Briefing failed: %s", exc)
     hulk_stamp = cfg.data_dir / "jako_last_health.txt"
     last_health = hulk_stamp.read_text().strip() if hulk_stamp.is_file() else ""
-    if now.strftime("%H:%M") >= "19:00" and last_health != today:     # Hulk's daily laptop health report
+    if now.strftime("%H:%M") >= "19:00" and last_health != today:     # Health's daily laptop health report
         hulk_stamp.write_text(today)
         from .team import performance_report
         report = performance_report(cfg.data_dir / "perf.csv", 1)
         if not report.startswith("No performance log"):
-            telegram.send(f"💪 Hulk: Laptop health today. {report}")
+            telegram.send(f"💪 Health: Laptop health today. {report}")
             mem.say_later(f"[hulk] Laptop health today. {report}")
             said.append(report)
     meet_stamp = cfg.data_dir / "jako_last_meeting.txt"

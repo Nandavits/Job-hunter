@@ -75,8 +75,8 @@ def make(cfg, mem, client, hands=None):
 
 def test_jako_gives_task_to_iron_man_who_reports_in_own_voice(cfg, mem):
     client = Script(use("ask_team", member="iron_man", task="Open Notepad"),   # Jako delegates
-                    use("open_app", name="notepad"),                            # Iron Man uses his tool
-                    say("Notepad is open."),                                    # Iron Man reports
+                    use("open_app", name="notepad"),                            # Laptop uses his tool
+                    say("Notepad is open."),                                    # Laptop reports
                     say(""))                                                    # Jako adds nothing
     hands = FakeHands()
     parts = make(cfg, mem, client, hands).talk("open notepad", channel="voice")
@@ -84,13 +84,13 @@ def test_jako_gives_task_to_iron_man_who_reports_in_own_voice(cfg, mem):
     assert hands.done == [("open_app", {"name": "notepad"})]
     jako_tools = [t["name"] for t in client.calls[0]["tools"]]
     assert {"remember", "ask_team", "team_meeting", "run_command", "whatsapp_call", "read_email", "web_search"} <= set(jako_tools)
-    assert "Iron Man" in client.calls[1]["system"] and "open_app" in [t["name"] for t in client.calls[1]["tools"]]
+    assert "Laptop" in client.calls[1]["system"] and "open_app" in [t["name"] for t in client.calls[1]["tools"]]
 
 
 def test_members_only_get_their_own_tools(cfg, mem):
     client = Script(use("ask_team", member="hawkeye", task="mark Flink applied"),
-                    use("read_email"),                          # not Hawkeye's tool
-                    say("I can't read email, that's Black Widow."), say("Ask me again for email."))
+                    use("read_email"),                          # not Jobs's tool
+                    say("I can't read email, that's Mail."), say("Ask me again for email."))
     parts = make(cfg, mem, client).talk("mark flink applied")
     tool_result = client.calls[2]["messages"][-1]["content"][0]
     assert tool_result["is_error"] and tool_result["content"] == "Not your tool."
@@ -141,7 +141,7 @@ def test_roll_call_everyone_reports(cfg, mem):
     text = {p["who"]: p["text"] for p in parts}
     assert "LAPTOP-FDG" in text["iron_man"] and "aren't connected" in text["black_widow"]
     assert "1 thing on your to-do list" in text["captain_america"] and "light rain" in text["thor"]
-    assert "🦾 Iron Man:" in as_text(parts)
+    assert "💻 Laptop:" in as_text(parts)
 
 
 def test_roll_call_survives_offline_laptop(cfg, mem):
@@ -238,7 +238,7 @@ def test_hands_starts_without_a_console(home, monkeypatch, tmp_path):
 
 
 def test_laptop_link_end_to_end(home, cfg, mem):
-    """Jako (server) <- helper polls -> reads a real file -> Iron Man gets the text. Also: wrong token is refused."""
+    """Jako (server) <- helper polls -> reads a real file -> Laptop gets the text. Also: wrong token is refused."""
     import socket
     import threading
     import urllib.error
@@ -308,7 +308,7 @@ def test_each_member_only_gets_its_own_laptop_tools(cfg, mem):
     client = Script(use("ask_team", member="vision", task="delete my code"), use("delete", path="x.py"),
                     say("I can only look, not delete."), say(""))
     make(cfg, mem, client, hands).talk("delete x.py")
-    assert hands.done == []                              # Vision's delete never reached the laptop
+    assert hands.done == []                              # Eyes's delete never reached the laptop
 
 
 def test_hulk_reads_the_performance_log(cfg, mem, tmp_path):
@@ -321,7 +321,7 @@ def test_hulk_reads_the_performance_log(cfg, mem, tmp_path):
     (cfg.data_dir / "perf.csv").write_text("\n".join(rows) + "\n")
     text = performance_report(cfg.data_dir / "perf.csv", 1)
     assert "CPU average 40%, peak 80%" in text and "above 85% in 1 samples" in text and "chrome.exe" in text
-    assert "Hulk here. CPU 30%" in Team(cfg, Skills(cfg, mem), hands=FakeHands())._hulk()
+    assert "Health here. CPU 30%" in Team(cfg, Skills(cfg, mem), hands=FakeHands())._hulk()
 
 
 def test_cleanup_runs_when_asked(home, monkeypatch, tmp_path):

@@ -114,7 +114,7 @@ def test_due_reminder_is_announced_once(cfg, mem):
     brain = SimpleNamespace(cfg=cfg, mem=mem, briefing=lambda: "brief")
     tick(brain, tg, now=noon)
     tick(brain, tg, now=noon)
-    assert sent == ["🛡️ Captain America: Reminder: drink water"]
+    assert sent == ["🛡️ Planner: Reminder: drink water"]
     assert mem.take_outbox() == ["[captain_america] Reminder: drink water"]
 
 
@@ -137,7 +137,7 @@ def test_web_page_and_api(cfg, mem):
     assert "clap twice" in client.get("/").text
     data = client.post("/api/ask", json={"text": "hi"}).json()
     assert data["parts"] == [{"who": "thor", "text": "heard hi via voice"}]
-    assert data["reply"].startswith("⚡ Thor:")
+    assert data["reply"].startswith("🌤️ Web:")
     mem.say_later("[captain_america] Reminder: stretch")
     assert client.get("/api/outbox").json() == {"items": [{"who": "captain_america", "text": "Reminder: stretch", "lang": None}]}
-    assert client.get("/api/team").json()["iron_man"]["name"] == "Iron Man"
+    assert client.get("/api/team").json()["iron_man"]["name"] == "Laptop"

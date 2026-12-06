@@ -3,193 +3,196 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jako</title>
+<title>Sahaya</title>
+<meta name="theme-color" content="#f6efe8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23fff7ee' stroke='%23ff9f6b' stroke-width='4'/%3E%3Crect x='17' y='24' width='30' height='18' rx='9' fill='%23302f45'/%3E%3Ccircle cx='26' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='38' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%23ff9f6b'/%3E%3C/svg%3E">
 <style>
-  :root { --glow:#5b8cff; --text:#e6eefb; --muted:#7a88a3; --line:rgba(120,160,255,.22); --card:rgba(8,14,26,.62); }
+  /* Sahaya: a warm, friendly helper. Soft daylight colours, rounded cards, one small 3D robot in the middle. */
+  :root { --accent:#ff8a5b; --text:#2c2a36; --muted:#7b7689; --card:rgba(255,255,255,.74); --line:rgba(60,40,90,.08);
+          --shadow:0 10px 30px rgba(80,50,120,.10); }
   * { box-sizing:border-box; }
   html, body { height:100%; }
-  body { margin:0; overflow:hidden; color:var(--text); background:#000;
-         font-family: "Segoe UI", "Bahnschrift", system-ui, sans-serif; }
-  #fx { position:fixed; inset:0; width:100vw; height:100vh; }
-  #bgvid { position:fixed; inset:0; width:100vw; height:100vh; object-fit:cover; opacity:0; transition:opacity 2s;
-           filter: brightness(.55) saturate(.9); pointer-events:none; }
-  #bgvid.on { opacity:.6; }
-  .scan { position:fixed; inset:0; pointer-events:none; z-index:1; opacity:.07;
-          background: repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px); }
-  .vignette { position:fixed; inset:0; pointer-events:none; z-index:1;
-              background: radial-gradient(ellipse at 50% 46%, transparent 45%, rgba(0,0,0,.75) 100%); }
+  body { margin:0; overflow:hidden; color:var(--text); font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+         background: radial-gradient(1200px 700px at 15% 10%, #ffe9dc 0%, transparent 60%),
+                     radial-gradient(1000px 700px at 90% 15%, #e9e3ff 0%, transparent 60%),
+                     radial-gradient(1000px 800px at 50% 110%, #dff6ee 0%, transparent 60%), #fbf7f3; }
+  body.night { --text:#ecebf5; --muted:#a7a3bd; --card:rgba(32,30,52,.72); --line:rgba(255,255,255,.08);
+               background: radial-gradient(1200px 700px at 15% 10%, #2b2550 0%, transparent 60%),
+                           radial-gradient(1000px 700px at 90% 15%, #1d3550 0%, transparent 60%), #15142a; }
+  #stage { position:fixed; inset:0; width:100vw; height:100vh; cursor:pointer; }
+  #fallback { position:fixed; left:50%; top:42%; width:180px; height:180px; margin:-90px 0 0 -90px; border-radius:50%;
+              background:radial-gradient(circle at 35% 30%, #fff, #ffe7d6 60%, #ffc8a8); box-shadow:0 20px 50px rgba(255,138,91,.35);
+              display:none; animation:float 4s ease-in-out infinite; }
+  @keyframes float { 50% { transform:translateY(-12px); } }
 
-  header { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; justify-content:space-between;
-           align-items:flex-start; padding:18px 26px; }
-  .brand { display:flex; flex-direction:column; gap:3px; }
-  .brand b { font-size:22px; letter-spacing:9px; font-weight:600; color:#d8e6ff; text-shadow:0 0 18px var(--glow); }
-  .brand span { font-size:11px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
-  .tools { display:flex; gap:8px; }
-  .btn, select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:4px;
-                 padding:7px 11px; font-size:12px; letter-spacing:1px; cursor:pointer; backdrop-filter:blur(6px);
-                 clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-  .btn.on { border-color:var(--glow); color:#fff; box-shadow:0 0 12px var(--glow) inset; }
+  header { position:fixed; top:0; left:0; right:0; z-index:5; display:flex; justify-content:space-between; align-items:center; padding:16px 24px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:42px; height:42px; border-radius:14px; background:linear-gradient(135deg, #ffb48a, var(--accent)); display:grid; place-items:center;
+          color:#fff; font-weight:700; font-size:20px; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .brand b { display:block; font-size:22px; font-weight:650; letter-spacing:.3px; }
+  .brand span { display:block; font-size:12.5px; color:var(--muted); }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .btn, select { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:8px 14px;
+                 font-size:13px; cursor:pointer; backdrop-filter:blur(8px); box-shadow:var(--shadow); font-family:inherit; }
+  .btn.on { background:color-mix(in srgb, var(--accent) 16%, var(--card)); border-color:color-mix(in srgb, var(--accent) 50%, transparent); }
 
-  .panel { position:fixed; z-index:4; width:300px; display:flex; flex-direction:column; gap:12px; }
-  #left { left:26px; top:96px; } #right { right:26px; top:96px; }
-  .card { background:var(--card); border:1px solid var(--line); padding:14px 16px; position:relative;
-          backdrop-filter: blur(8px);
-          clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
-  .card::before { content:""; position:absolute; left:0; top:0; width:40%; height:2px; background:var(--glow);
-                  box-shadow:0 0 10px var(--glow); }
-  .card h3 { margin:0 0 9px; font-size:10px; letter-spacing:3px; color:var(--glow); font-weight:600; text-transform:uppercase; }
-  #clock { font-size:44px; font-weight:300; letter-spacing:2px; line-height:1; font-variant-numeric:tabular-nums; }
-  #clock small { font-size:18px; color:var(--muted); }
-  #date { color:var(--muted); font-size:13px; margin-top:6px; letter-spacing:1px; }
-  .row { display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.35; padding:5px 0;
-         border-top:1px solid rgba(120,160,255,.08); }
+  .panel { position:fixed; z-index:4; width:290px; display:flex; flex-direction:column; gap:12px; }
+  #left { left:24px; top:88px; } #right { right:24px; top:88px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px 16px; backdrop-filter:blur(10px); box-shadow:var(--shadow); }
+  .card h3 { margin:0 0 8px; font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.4px; }
+  #clock { font-size:42px; font-weight:300; line-height:1; font-variant-numeric:tabular-nums; }
+  #clock small { font-size:17px; color:var(--muted); }
+  #date { color:var(--muted); font-size:13px; margin-top:6px; }
+  .row { display:flex; gap:10px; align-items:flex-start; font-size:13.5px; line-height:1.4; padding:6px 0; border-top:1px solid var(--line); }
   .row:first-of-type { border-top:none; }
-  .row .ic { width:20px; text-align:center; flex:none; }
-  .row .tx { color:#cdd8ec; }
-  .member { display:flex; gap:10px; align-items:center; padding:6px 0; font-size:12.5px; border-top:1px solid rgba(120,160,255,.08); }
-  .member:first-of-type { border-top:none; }
-  .dot { width:8px; height:8px; border-radius:50%; flex:none; background:var(--c); box-shadow:0 0 8px var(--c); }
-  .member b { font-weight:600; color:var(--c); min-width:118px; font-size:11px; letter-spacing:1px; text-transform:uppercase; }
-  .member span { color:#b9c5da; }
-  .member.active { background:linear-gradient(90deg, color-mix(in srgb, var(--c) 18%, transparent), transparent); }
+  .row .ic { width:22px; text-align:center; flex:none; }
+  .member { display:flex; gap:10px; align-items:center; padding:6px 8px; margin:0 -8px; font-size:13px; border-radius:12px; }
+  .dot { width:9px; height:9px; border-radius:50%; flex:none; background:var(--c); }
+  .member b { font-weight:600; min-width:92px; }
+  .member span { color:var(--muted); }
+  .member.active { background:color-mix(in srgb, var(--c) 14%, transparent); }
 
-  #center { position:fixed; left:50%; top:70%; transform:translateX(-50%); z-index:4;
-            text-align:center; width:min(760px, 60vw); }
-  #who { font-size:13px; letter-spacing:6px; text-transform:uppercase; color:var(--glow); text-shadow:0 0 14px var(--glow); }
-  #status { color:var(--muted); font-size:13px; margin-top:4px; letter-spacing:1px; min-height:18px; }
-  #caption { margin-top:8px; font-size:19px; line-height:1.45; min-height:28px; color:#eef3fc; text-shadow:0 0 18px rgba(0,0,0,.8); }
+  #center { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); z-index:4; text-align:center; width:min(720px, 70vw); pointer-events:none; }
+  #who { display:inline-block; font-size:13px; font-weight:600; padding:4px 12px; border-radius:999px; color:#fff; background:var(--accent); }
+  #status { color:var(--muted); font-size:14px; margin-top:8px; min-height:20px; }
+  #caption { margin:10px auto 0; font-size:19px; line-height:1.5; min-height:0; max-height:30vh; overflow:hidden; color:var(--text);
+             background:var(--card); border-radius:18px; padding:0; box-shadow:none; transition:padding .2s; }
+  #caption:not(:empty) { padding:12px 18px; box-shadow:var(--shadow); }
+  form { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:min(720px, 92vw); z-index:5; display:flex; gap:8px; }
+  input { flex:1; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:13px 18px; font-size:15px;
+          outline:none; backdrop-filter:blur(8px); box-shadow:var(--shadow); font-family:inherit; }
+  input:focus { border-color:var(--accent); }
+  .send { background:var(--accent); color:#fff; border:none; border-radius:999px; padding:0 22px; font-size:14px; font-weight:600; cursor:pointer; box-shadow:var(--shadow); }
 
-  #bars { position:fixed; left:0; right:0; bottom:66px; height:46px; width:100vw; z-index:3; opacity:.9; pointer-events:none; }
-  form { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); width:min(760px, 92vw); z-index:5; display:flex; gap:8px; }
-  input { flex:1; background:var(--card); color:var(--text); border:1px solid var(--line); padding:12px 14px; font-size:14px;
-          outline:none; backdrop-filter:blur(6px);
-          clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
-  input:focus { border-color:var(--glow); }
-  .send { background:var(--glow); color:#fff; border:none; padding:0 20px; font-size:13px; letter-spacing:2px; cursor:pointer;
-          clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
-
-  #log { position:fixed; top:84px; right:26px; bottom:130px; width:min(420px, 92vw); overflow-y:auto; z-index:6;
-         background:rgba(5,9,18,.93); border:1px solid var(--line); padding:14px; display:none; }
+  #log { position:fixed; top:80px; right:24px; bottom:150px; width:min(440px, 92vw); overflow-y:auto; z-index:6; border-radius:20px;
+         background:var(--card); backdrop-filter:blur(14px); border:1px solid var(--line); box-shadow:var(--shadow); padding:14px; display:none; }
   #log.open { display:flex; flex-direction:column; gap:8px; }
-  #log .msg { white-space:pre-wrap; overflow-wrap:anywhere; }
-  .msg { padding:9px 11px; line-height:1.4; white-space:pre-wrap; font-size:13.5px; }
-  .me { align-self:flex-end; background:#16223f; max-width:85%; }
-  .bot { align-self:flex-start; background:rgba(14,20,34,.9); border-left:3px solid var(--who, #5b8cff); max-width:95%; }
-  .name { display:block; font-size:10px; font-weight:600; letter-spacing:1.5px; margin-bottom:3px; color:var(--who, #5b8cff); text-transform:uppercase; }
-  #unlock { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9;
-            background:rgba(3,5,9,.78); font-size:18px; letter-spacing:1px; cursor:pointer; text-align:center; line-height:1.6; }
+  .msg { padding:10px 13px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; border-radius:16px; }
+  .me { align-self:flex-end; background:color-mix(in srgb, var(--accent) 18%, transparent); max-width:85%; }
+  .bot { align-self:flex-start; background:rgba(127,120,160,.10); border-left:3px solid var(--who, var(--accent)); max-width:95%; }
+  .name { display:block; font-size:11.5px; font-weight:650; margin-bottom:3px; color:var(--who, var(--accent)); }
+  #unlock { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:9; background:rgba(250,246,242,.85);
+            font-size:18px; cursor:pointer; text-align:center; line-height:1.6; }
   @media (max-width: 1150px) { .panel { display:none; } }
-  body.desktop .tools, body.desktop form, body.desktop #log, body.desktop #unlock, body.desktop #enrol { display:none !important; }
-  #enrol { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:10; background:rgba(3,6,14,.86); }
+  #enrol { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:10; background:rgba(40,30,60,.35); }
   #enrol.open { display:flex; }
-  #enrol .card { width:min(560px, 92vw); background:var(--card); border:1px solid var(--glow); border-radius:8px; padding:26px 28px;
-                 box-shadow:0 0 40px rgba(91,140,255,.25); color:var(--text); text-align:center; }
-  #enrol h3 { margin:0 0 6px; letter-spacing:.2em; font-size:14px; color:#9fb6ff; }
-  #enrol .say { font-size:22px; line-height:1.4; margin:18px 0; color:#fff; min-height:62px; }
-  #enrol .bar { height:6px; background:#18223a; border-radius:3px; overflow:hidden; margin:10px 0 16px; }
-  #enrol .bar i { display:block; height:100%; width:0; background:var(--glow); transition:width .1s linear; }
-  #enrol small { color:#7a88a3; } #enrol .row { display:flex; gap:10px; justify-content:center; margin-top:14px; }
-  body.desktop #center { pointer-events:none; }
-  body.desktop .brand b { font-size:30px; }
-  body.desktop header { left:auto; right:0; text-align:right; }
-  body.desktop .brand { align-items:flex-end; }
-  body.desktop #left { left:auto; right:26px; top:92px; }
-  body.desktop #right { display:none; }
+  #enrol .card { width:min(560px, 92vw); padding:26px 28px; text-align:center; background:#fffdfa; }
+  body.night #enrol .card { background:#23213a; }
+  #enrol h3 { margin:0 0 6px; font-size:16px; color:var(--text); }
+  #enrol .say { font-size:21px; line-height:1.45; margin:18px 0; min-height:62px; }
+  #enrol .bar { height:8px; background:rgba(127,120,160,.15); border-radius:4px; overflow:hidden; margin:10px 0 16px; }
+  #enrol .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .1s linear; }
+  #enrol small { color:var(--muted); } #enrol .row { justify-content:center; border:none; }
+  body.desktop .tools, body.desktop form, body.desktop #log, body.desktop #unlock, body.desktop #enrol { display:none !important; }
+  body.desktop #center { bottom:40px; } body.desktop #stage { cursor:default; }
+  body.desktop #left { left:auto; right:24px; } body.desktop #right { display:none; }
+  body.desktop header { justify-content:flex-end; }
+  @media (prefers-reduced-motion: reduce) { #fallback { animation:none; } }
 </style>
 </head>
 <body>
-<video id="bgvid" muted loop playsinline autoplay></video>
-<canvas id="fx"></canvas>
-<div class="scan"></div><div class="vignette"></div>
+<canvas id="stage"></canvas>
+<div id="fallback"></div>
 
 <header>
-  <div class="brand"><b>J·A·K·O</b><span id="sub">Personal assistant · online</span></div>
+  <div class="brand"><div class="logo">स</div><div><b>Sahaya</b><span id="sub">Your helper · starting</span></div></div>
   <div class="tools">
-    <span id="clapbtn" class="btn on" title="Clap twice to wake Jako">👏 CLAP ×2</span>
-    <span id="voicebtn" class="btn" title="Teach Jako your voice so it listens only to you">🎙 MY VOICE</span>
-    <span id="logbtn" class="btn" title="Show the conversation">💬 LOG</span>
-    <select id="lang" title="Language Jako listens for"><option value="en-US">EN</option><option value="de-DE">DE</option></select>
+    <span id="clapbtn" class="btn on" title="Clap twice to wake Sahaya">👏 Clap ×2</span>
+    <span id="motionbtn" class="btn" title="Sahaya notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
+    <span id="voicebtn" class="btn" title="Teach Sahaya your voice so it listens only to you">🎙 My voice</span>
+    <span id="logbtn" class="btn" title="Show the conversation">💬 Chat</span>
+    <select id="lang" title="Language Sahaya listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
   </div>
 </header>
 
 <div id="left" class="panel">
-  <div class="card"><h3>Local time</h3><div id="clock">--:--<small>:--</small></div><div id="date"></div></div>
-  <div class="card"><h3>Status</h3>
-    <div class="row"><span class="ic">⚡</span><span class="tx" id="h-weather">Checking the sky…</span></div>
-    <div class="row"><span class="ic">🛡️</span><span class="tx" id="h-plan">—</span></div>
+  <div class="card"><h3>Now</h3><div id="clock">--:--<small>:--</small></div><div id="date"></div></div>
+  <div class="card"><h3>Today</h3>
+    <div class="row"><span class="ic">🌤️</span><span class="tx" id="h-weather">Checking the sky…</span></div>
+    <div class="row"><span class="ic">🗓️</span><span class="tx" id="h-plan">—</span></div>
     <div class="row"><span class="ic">🔋</span><span class="tx" id="h-battery">—</span></div>
-    <div class="row"><span class="ic">💪</span><span class="tx" id="h-health">—</span></div>
+    <div class="row"><span class="ic">🩺</span><span class="tx" id="h-health">—</span></div>
   </div>
 </div>
 
 <div id="right" class="panel">
-  <div class="card"><h3>Mission board</h3>
+  <div class="card"><h3>Job hunt &amp; mail</h3>
     <div class="row"><span class="ic">🎯</span><span class="tx" id="h-jobs">—</span></div>
-    <div class="row"><span class="ic">🕷️</span><span class="tx" id="h-mail">—</span></div>
+    <div class="row"><span class="ic">✉️</span><span class="tx" id="h-mail">—</span></div>
   </div>
-  <div class="card"><h3>Team</h3><div id="members"></div></div>
+  <div class="card"><h3>Helpers</h3><div id="members"></div></div>
 </div>
 
-<div id="center"><div id="who">Jako</div><div id="status">Starting…</div><div id="caption"></div></div>
-<canvas id="bars"></canvas>
+<div id="center"><div id="who">Sahaya</div><div id="status">Starting…</div><div id="caption"></div></div>
 <div id="log"></div>
-<form id="form"><input id="text" placeholder="Type to Jako — or say “Hey Jako …” — or clap twice" autocomplete="off"><button class="send">SEND</button></form>
+<form id="form"><input id="text" placeholder="Type to Sahaya — or say “Hey Sahaya …” — or clap twice" autocomplete="off"><button class="send">Send</button></form>
 <div id="enrol"><div class="card">
-  <h3>🎙 TEACH JAKO YOUR VOICE</h3>
-  <div id="enrol-msg"><small>Jako will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small></div>
+  <h3>🎙 Teach Sahaya your voice</h3>
+  <div id="enrol-msg"><small>Sahaya will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small></div>
   <div class="say" id="enrol-say"></div>
   <div class="bar"><i id="enrol-bar"></i></div>
-  <div class="row"><span class="btn on" id="enrol-go">START</span><span class="btn" id="enrol-forget">FORGET MY VOICE</span><span class="btn" id="enrol-close">CLOSE</span></div>
+  <div class="row"><span class="btn on" id="enrol-go">Start</span><span class="btn" id="enrol-forget">Forget my voice</span><span class="btn" id="enrol-close">Close</span></div>
 </div></div>
-<div id="unlock">🔊 Click anywhere once so Jako can speak.<br><small style="color:#7a88a3">Opening Jako with start-jako.bat skips this.</small></div>
-
+<div id="unlock">🔊 Click anywhere once so Sahaya can speak.<br><small style="color:var(--muted)">Opening Sahaya with start-jako.bat skips this.</small></div>
+<script src="/three.min.js"></script>
 <script>
 // ================================================================== state
-const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Jako, doesn't listen or speak
+const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Sahaya, doesn't listen or speak
 if (DESKTOP) document.body.classList.add('desktop');
-if (DESKTOP) addEventListener('DOMContentLoaded', () => {       // one column on the right: your desktop icons are on the left
-  const mission = document.querySelector('#right .card'); if (mission) $('left').appendChild(mission);
-});
-// "Jako …", "Hey Jako …", "Hello Jako, wake up" — plus names speech recognition often hears instead of Jako
-const NAMES = 'jako|jacko|jakko|jacco|yako|yacko|jaco|jacob|jakob|jaku|jago|chako|jako\'s|jack o|jacuzzi';
-const WAKE = new RegExp('(?:^|\\b(hey|hi|hello|hallo|okay|ok)[\\s,]+)(' + NAMES + ')\\b[\\s,.!?]*', 'i');
+// "Sahaya …", "Hey Sahaya …" (and the old name "Jako") — plus what speech recognition often hears instead
+const NAMES = 'sahaya|sahaaya|sahaiya|sahai|sahay|sahayaa|saha ya|sahaja|sahara|sahyadri|sahiya|saya|jako|jacko|jakko|jacco|yako|jaco|jakob|jacob';
+const WAKE = new RegExp('(?:^|\\b(hey|hi|hello|hallo|okay|ok|o)[\\s,]+)(' + NAMES + ')\\b[\\s,.!?]*', 'i');
 const $ = id => document.getElementById(id);
 const statusEl = $('status'), whoEl = $('who'), captionEl = $('caption'), logEl = $('log'), langSel = $('lang');
-let TEAM = { jako:{ name:'Jako', color:'#5b8cff', emoji:'🔵', prefer:[], pitch:1, rate:1.03 } };
+// friendly helper names shown on screen (the server may still send its own)
+const FRIENDLY = { jako:{ name:'Sahaya', emoji:'🌼', role:'Your helper', color:'#ff8a5b' },
+                   iron_man:{ name:'Laptop', emoji:'💻', role:'Uses your laptop', color:'#5b8def' },
+                   black_widow:{ name:'Mail', emoji:'✉️', role:'Email & calendar', color:'#b46bd6' },
+                   hawkeye:{ name:'Jobs', emoji:'🎯', role:'Job hunt', color:'#7c5cff' },
+                   captain_america:{ name:'Planner', emoji:'🗓️', role:'Plans & reminders', color:'#2fa4d6' },
+                   thor:{ name:'Web', emoji:'🌤️', role:'Web & weather', color:'#f2a32c' },
+                   hulk:{ name:'Health', emoji:'🩺', role:'Laptop health', color:'#3fbf7f' },
+                   vision:{ name:'Eyes', emoji:'👁️', role:'Looks at your screen', color:'#22b8c0' } };
+let TEAM = { jako:{ ...FRIENDLY.jako, prefer:[], pitch:1, rate:1.03 } };
 const ORBIT = ['iron_man', 'black_widow', 'hawkeye', 'captain_america', 'thor', 'hulk', 'vision'];
 let rec = null, running = false, awake = false, awakeTimer = null, busy = false, speaking = false;
-let state = 'idle', current = 'jako', micLevel = 0, wordPulse = 0, clapOn = true, freq = null;
-const boot0 = performance.now();
+let state = 'idle', current = 'jako', micLevel = 0, wordPulse = 0, clapOn = true, freq = null, motionOn = true;
+let busySince = 0, speakSince = 0;
 
-try { langSel.value = localStorage.getItem('jako-lang') || 'en-US'; clapOn = localStorage.getItem('jako-clap') !== 'off'; } catch (e) {}
-$('clapbtn').classList.toggle('on', clapOn);
+try { langSel.value = localStorage.getItem('jako-lang') || 'en-US'; clapOn = localStorage.getItem('jako-clap') !== 'off';
+      motionOn = localStorage.getItem('sahaya-motion') !== 'off'; } catch (e) {}
+if (!langSel.value) langSel.value = 'en-US';
+$('clapbtn').classList.toggle('on', clapOn); $('motionbtn').classList.toggle('on', motionOn);
 langSel.onchange = () => { try { localStorage.setItem('jako-lang', langSel.value); } catch (e) {} restart(); };
 $('clapbtn').onclick = () => { clapOn = !clapOn; $('clapbtn').classList.toggle('on', clapOn);
                                try { localStorage.setItem('jako-clap', clapOn ? 'on' : 'off'); } catch (e) {} };
+$('motionbtn').onclick = () => { motionOn = !motionOn; $('motionbtn').classList.toggle('on', motionOn);
+                                 try { localStorage.setItem('sahaya-motion', motionOn ? 'on' : 'off'); } catch (e) {}
+                                 motionOn ? startMotion() : stopMotion(); };
 $('logbtn').onclick = () => { logEl.classList.toggle('open'); $('logbtn').classList.toggle('on'); };
 
-(function loadTeam() {                                       // keep asking until Jako has started
-  fetch('/api/team').then(r => r.json()).then(t => { TEAM = t; drawMembers(); refreshHud(); })
-                    .catch(() => setTimeout(loadTeam, 3000));
+(function loadTeam() {                                       // keep asking until Sahaya has started
+  fetch('/api/team').then(r => r.json()).then(t => {
+    TEAM = t; for (const k in FRIENDLY) TEAM[k] = Object.assign({}, TEAM[k] || {}, FRIENDLY[k]);
+    drawMembers(); refreshHud(); }).catch(() => setTimeout(loadTeam, 3000));
 })();
 const color = who => (TEAM[who] || TEAM.jako).color;
 
-// ================================================================== side panels
+// ================================================================== side cards
 let HUD = {};
 function drawMembers() {
   const box = $('members'); box.innerHTML = '';
   for (const key of ORBIT) {
-    const a = TEAM[key]; if (!a) continue;
-    const d = document.createElement('div'); d.className = 'member' + (key === current && speaking ? ' active' : '');
+    const a = TEAM[key] || FRIENDLY[key]; if (!a) continue;
+    const d = document.createElement('div'); d.className = 'member' + (key === current && (speaking || busy) ? ' active' : '');
     d.style.setProperty('--c', a.color);
-    d.innerHTML = `<i class="dot"></i><b>${a.emoji || ''} ${a.name}</b><span></span>`;
-    d.querySelector('span').textContent = { iron_man:'Laptop', black_widow:'Email & calendar', hawkeye:'Job hunt',
-                                            captain_america:'Plans & reminders', thor:'Web & weather',
-                                            hulk:'Laptop health', vision:'Screen review' }[key] || '';
+    d.innerHTML = '<i class="dot"></i><b></b><span></span>';
+    d.querySelector('b').textContent = (a.emoji || '') + ' ' + a.name;
+    d.querySelector('span').textContent = (FRIENDLY[key] || {}).role || '';
     box.appendChild(d);
   }
 }
-function setText(id, txt) { if (txt) $(id).textContent = txt; }
+function setText(id, txt) { if (txt) $(id).textContent = txt.replace(/^(Iron Man|Black Widow|Hawkeye|Captain America|Thor|Hulk|Vision|Laptop|Mail|Jobs|Planner|Web|Health|Eyes) here\. /, ''); }
 async function refreshHud() {
   try { HUD = await (await fetch('/api/hud')).json(); } catch (e) { return; }
   const strip = s => (s || '').replace(/,? ?(but )?I'm ready to search the web for you\.?/, '').replace(/^I can't see the sky right now$/, 'Weather not available right now.').trim();
@@ -206,19 +209,22 @@ function tick() {
   const n = new Date(), p = v => String(v).padStart(2, '0');
   $('clock').innerHTML = `${p(n.getHours())}:${p(n.getMinutes())}<small>:${p(n.getSeconds())}</small>`;
   $('date').textContent = n.toLocaleDateString(langSel.value, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  document.body.classList.toggle('night', n.getHours() >= 20 || n.getHours() < 7);
 }
 tick(); setInterval(tick, 1000);
 
 function setState(s, text, who) {
   state = s; if (text !== undefined) statusEl.textContent = text;
   current = who || (s === 'speaking' ? current : 'jako');
+  if (s === 'thinking') busySince = busySince || Date.now(); else if (!busy) busySince = 0;
   if (!DESKTOP) fetch('/api/state', { method:'POST', headers:{'Content-Type':'application/json'},
                     body: JSON.stringify({ who: current, state: s, text: s === 'speaking' ? captionEl.textContent : '' }) }).catch(() => {});
-  const c = color(current);
-  whoEl.textContent = (TEAM[current] || TEAM.jako).name;
-  document.documentElement.style.setProperty('--glow', c);
-  $('sub').textContent = 'Personal assistant · ' + ({ idle:'standby', listening: awake ? 'listening' : 'online',
-                                                      thinking:'thinking', speaking:'speaking' }[s] || 'online');
+  const a = TEAM[current] || TEAM.jako;
+  whoEl.textContent = (a.emoji ? a.emoji + ' ' : '') + a.name;
+  document.documentElement.style.setProperty('--accent', a.color || '#ff8a5b');
+  $('sub').textContent = 'Your helper · ' + ({ idle:'resting', listening: awake ? 'listening to you' : 'ready',
+                                              thinking:'thinking', speaking:'talking' }[s] || 'ready');
+  if (window.robot) robot.mood(s, a.color);
   drawMembers();
 }
 function add(cls, text, who) {
@@ -228,408 +234,135 @@ function add(cls, text, who) {
   d.appendChild(document.createTextNode(text.replace(/\n\s*---+\s*\n/, '\n\n'))); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ================================================================== the scene (canvas)
-const cv = $('fx'), ctx = cv.getContext('2d'), bars = $('bars'), bctx = bars.getContext('2d');
-let W = 0, H = 0, DPR = 1, L = {};
-function layout() {                       // where the core and the orbit go, in CSS pixels
-  const w = innerWidth, h = innerHeight, panels = w > 1150;
-  if (DESKTOP && panels) {                                     // panels on the right only: centre the core in the free space
-    let R = Math.min(h * 0.24, (w - 360) * 0.2); const cx = (w - 340) / 2 + 20, cy = Math.max(h * 0.44, 70 + R * 1.2 + 40);
-    let orx = Math.min(R * 1.85, cx - 150); if (orx < R * 1.3) R = orx / 1.3;
-    L = { cx, cy, R, orx, ory: R * 1.2, node: R * 0.125 };
-    $('center').style.top = Math.round(cy + R * 1.2 + R * 0.125 * 1.9 + 18) + 'px'; $('center').style.left = cx + 'px';
-    return;
-  }
-  let R = Math.min(h * 0.24, w * 0.2);
-  const cy = Math.max(h * 0.42, 70 + R * 1.2 + 40);
-  const room = panels ? w / 2 - 390 : w * 0.42;
-  let orx = Math.min(R * 1.85, room);
-  if (orx < R * 1.3) { R = orx / 1.3; }
-  const ory = R * 1.2, node = R * 0.125;
-  L = { cx: w / 2, cy, R, orx, ory, node };
-  $('center').style.top = Math.round(cy + ory + node * 1.9 + 18) + 'px';
-}
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-  W = cv.width = innerWidth * DPR; H = cv.height = innerHeight * DPR;
-  bars.width = innerWidth * DPR; bars.height = 46 * DPR; layout();
-}
-addEventListener('resize', resize); resize();
-const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
-const stars = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random() * 0.8 + 0.2, p: Math.random() * 6 }));
-const bigStars = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random() * 0.85, r: 2 + Math.random() * 3,
-                                                   p: Math.random() * 6, hue: Math.random() < 0.25 ? '255,226,190' : Math.random() < 0.5 ? '190,225,255' : '235,240,255' }));
-const nebulae = [{ x: 0.18, y: 0.28, r: 0.42, c: '90,140,255' }, { x: 0.82, y: 0.22, r: 0.36, c: '150,110,255' },
-                 { x: 0.70, y: 0.78, r: 0.40, c: '60,180,255' }, { x: 0.28, y: 0.80, r: 0.30, c: '110,90,240' }];
+// ================================================================== Sahaya, the little 3D helper
+// One small scene (about 20 shapes), drawn at most 30 times a second (10 when resting or on the desktop wallpaper),
+// and not at all when the window is hidden: friendly, but light on the laptop.
+const robot = (function () {
+  const cv = $('stage');
+  if (!window.THREE) { $('fallback').style.display = 'block'; return { mood() {}, look() {}, wave() {}, hit() { return true; } }; }
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' });
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  cam.position.set(0, 0.4, 9);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xe6dcff, 1.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-3, 5, 6); scene.add(sun);
+  const HOME_Y = () => innerWidth < 900 ? 1.0 : 0.85;
+  const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.35, metalness: 0.05 }, o || {}));
+  const glow = c => new THREE.MeshBasicMaterial({ color: c });
+  const bot = new THREE.Group(), head = new THREE.Group(); bot.add(head); scene.add(bot);
+  // body + head
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 40, 28), M(0xfffaf4)); body.scale.set(1, 0.9, 0.95); body.position.y = -1.05; bot.add(body);
+  const belly = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), glow(0xff8a5b)); belly.position.set(0, -1.0, 0.81); belly.material.transparent = true; belly.material.opacity = 0.85; bot.add(belly);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), M(0xfffaf4)); shell.scale.set(1.15, 0.98, 1); head.add(shell);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.86, 48, 32), M(0x2f2d45, { roughness: 0.18, metalness: 0.2 }));
+  visor.scale.set(1.0, 0.64, 0.3); visor.position.set(0, -0.02, 0.86); head.add(visor);
+  const eyeMat = glow(0x68e0c4), eyes = [];
+  for (const x of [-0.32, 0.32]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), eyeMat); e.position.set(x, 0.05, 1.11); e.scale.set(1, 1.3, 0.5); head.add(e); eyes.push(e); }
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.03), eyeMat); mouth.position.set(0, -0.2, 1.12); head.add(mouth);
+  for (const x of [-0.62, 0.62]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), new THREE.MeshBasicMaterial({ color: 0xff9db0, transparent: true, opacity: 0.55 }));
+                                   c.position.set(x, -0.2, 0.83); c.rotation.y = x * 0.6; head.add(c); }
+  for (const x of [-1.13, 1.13]) { const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 24), M(0xffd9c4)); ear.rotation.z = Math.PI / 2; ear.position.set(x, 0, 0); head.add(ear); }
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 10), M(0xd9cfe8)); stalk.position.y = 1.1; head.add(stalk);
+  const bulbMat = glow(0xff8a5b), bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), bulbMat); bulb.position.y = 1.32; head.add(bulb);
+  // arms (the right one waves)
+  const arms = [];
+  for (const s of [-1, 1]) { const pivot = new THREE.Group(); pivot.position.set(0.9 * s, -0.85, 0.1); const hand = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), M(0xffd9c4));
+                             hand.position.set(0.4 * s, -0.28, 0); pivot.add(hand); bot.add(pivot); arms.push(pivot); }
+  // thinking dots, listening ring, soft shadow
+  const dots = new THREE.Group(); for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), bulbMat); dots.add(d); }
+  dots.position.y = 1.32; head.add(dots); dots.visible = false;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.025, 8, 80), new THREE.MeshBasicMaterial({ color: 0xff8a5b, transparent: true, opacity: 0 }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = -2.0; bot.add(ring);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), new THREE.MeshBasicMaterial({ color: 0x5a4a7a, transparent: true, opacity: 0.12 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -2.02; scene.add(shadow);
+  // a few drifting bubbles for life
+  const bubbles = [];
+  for (let i = 0; i < 10; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.08 + Math.random() * 0.14, 16, 12),
+      new THREE.MeshBasicMaterial({ color: [0xffc6a8, 0xd9ccff, 0xbfeedd, 0xffe3a3][i % 4], transparent: true, opacity: 0.45 }));
+    b.position.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 5, -2 - Math.random() * 2); b.userData.s = 0.2 + Math.random() * 0.4; scene.add(b); bubbles.push(b); }
 
-// ---- space battle in the background: two of our ships fight distant enemy fighters
-const battle = { enemies: [], bolts: [], booms: [], last: 0, nextShot: [1, 1.8] };
-function ourShips(R, t) {        // left and right, low on the screen, bobbing gently
-  return [{ x: W * 0.13 + Math.sin(t * 0.5) * R * 0.08, y: H * 0.70 + Math.sin(t * 0.8) * R * 0.04 },
-          { x: W * 0.87 + Math.sin(t * 0.45 + 2) * R * 0.08, y: H * 0.70 + Math.sin(t * 0.7 + 1) * R * 0.04 }];
-}
-function spawnEnemy() {
-  battle.enemies.push({ x: 0.15 + Math.random() * 0.7, y: 0.08 + Math.random() * 0.45, vx: (Math.random() - 0.5) * 0.04,
-                        vy: (Math.random() - 0.5) * 0.015, size: 0.6 + Math.random() * 0.6, ph: Math.random() * 6, born: performance.now() });
-}
-function drawEnemy(x, y, sz, t, ph, a) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(sz, sz); ctx.rotate(Math.sin(t * 0.8 + ph) * 0.25); ctx.globalAlpha = a;
-  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(9, 7); ctx.lineTo(3, 4); ctx.lineTo(0, 9); ctx.lineTo(-3, 4); ctx.lineTo(-9, 7); ctx.closePath();
-  ctx.fillStyle = '#2b1216'; ctx.fill(); ctx.strokeStyle = 'rgba(255,70,90,0.8)'; ctx.lineWidth = 1; ctx.stroke();
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 5); g.addColorStop(0, 'rgba(255,60,80,0.95)'); g.addColorStop(1, 'rgba(255,60,80,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-function drawBattle(t, R, ease) {
-  const now = performance.now(), dt = Math.min(0.05, (now - (battle.last || now)) / 1000); battle.last = now;
-  while (battle.enemies.length < 5) spawnEnemy();
-  const ships = ourShips(R, t), S = DPR;
-  // enemies drift about in the distance
-  for (const e of battle.enemies) {
-    e.x += e.vx * dt + Math.sin(t * 0.6 + e.ph) * 0.0004; e.y += e.vy * dt + Math.cos(t * 0.5 + e.ph) * 0.0003;
-    if (e.x < 0.12 || e.x > 0.88) e.vx *= -1; if (e.y < 0.06 || e.y > 0.55) e.vy *= -1;
-    const fade = Math.min(1, (now - e.born) / 1500);
-    drawEnemy(e.x * W, e.y * H, e.size * S, t, e.ph, 0.85 * fade * ease);
-  }
-  // our ships fire at a random enemy now and then; enemies fire back (and miss)
-  ships.forEach((sh, i) => {
-    battle.nextShot[i] -= dt;
-    if (battle.nextShot[i] <= 0 && battle.enemies.length) {
-      const e = battle.enemies[Math.random() * battle.enemies.length | 0];
-      for (const off of [-1, 1]) battle.bolts.push({ x0: sh.x + off * R * 0.12, y0: sh.y, tx: e.x * W, ty: e.y * H, p: 0,
-                                                    speed: 1.6, col: '255,150,40', target: e, hit: off === 1 });
-      battle.nextShot[i] = 1.2 + Math.random() * 2;
-    }
-  });
-  if (Math.random() < dt * 0.7 && battle.enemies.length) {
-    const e = battle.enemies[Math.random() * battle.enemies.length | 0], sh = ships[Math.random() * 2 | 0];
-    battle.bolts.push({ x0: e.x * W, y0: e.y * H, tx: sh.x + (Math.random() - 0.5) * R * 0.9, ty: sh.y - R * (0.15 + Math.random() * 0.3),
-                        p: 0, speed: 1.1, col: '90,255,140', target: null, hit: false });
-  }
-  // laser bolts: short bright streaks that shrink as they fly into the distance
-  ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
-  battle.bolts = battle.bolts.filter(b => {
-    b.p += dt * b.speed;
-    if (b.p >= 1) {
-      if (b.hit && b.target && battle.enemies.includes(b.target)) {
-        battle.booms.push({ x: b.target.x * W, y: b.target.y * H, t0: now, size: b.target.size });
-        battle.enemies.splice(battle.enemies.indexOf(b.target), 1);
-      } else if (!b.target) battle.booms.push({ x: b.tx, y: b.ty, t0: now, size: 0.35 });   // enemy shot hits the shield
-      return false;
-    }
-    const x = b.x0 + (b.tx - b.x0) * b.p, y = b.y0 + (b.ty - b.y0) * b.p;
-    const x2 = b.x0 + (b.tx - b.x0) * Math.max(0, b.p - 0.07), y2 = b.y0 + (b.ty - b.y0) * Math.max(0, b.p - 0.07);
-    const w = (b.target ? 3.2 * (1 - b.p * 0.7) : 1.2 + 2 * b.p) * S;
-    ctx.strokeStyle = `rgba(${b.col},0.9)`; ctx.lineWidth = w; ctx.shadowColor = `rgba(${b.col},1)`; ctx.shadowBlur = 10 * S;
-    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke();
-    return true;
-  });
-  // explosions: flash, fireball and an expanding ring
-  battle.booms = battle.booms.filter(e => {
-    const k = (now - e.t0) / 900; if (k >= 1) return false;
-    const r = (8 + 38 * e.size) * S * (0.3 + k);
-    const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
-    g.addColorStop(0, `rgba(255,250,220,${(1 - k) * 0.95})`); g.addColorStop(0.3, `rgba(255,170,50,${(1 - k) * 0.8})`);
-    g.addColorStop(0.7, `rgba(230,60,20,${(1 - k) * 0.4})`); g.addColorStop(1, 'rgba(120,20,0,0)');
-    ctx.shadowBlur = 0; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = `rgba(255,190,120,${(1 - k) * 0.6})`; ctx.lineWidth = 1.5 * S;
-    ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.3, 0, Math.PI * 2); ctx.stroke();
-    return true;
-  });
-  ctx.restore();
-  if (!bgVideo) drawGround(t, dt, ease);                              // a real video replaces the drawn soldiers
-  // our two ships, smaller, on top of the battle
-  for (const sh of ships) drawShip(sh.x, sh.y, R * 0.36, t, 0.85 * ease);
-}
-
-// ---- ground battle on the horizon: blue squad (left) against red squad (right). Stylised: a hit soldier
-// gets a shield flash, kneels for a moment and gets back up.
-const ground = { troops: [], bolts: [], dust: [] };
-let bgVideo = false;                                                  // data/background.mp4 plays behind Jako when it exists
-(async () => { try { if ((await (await fetch('/api/background')).json()).video) {
-  const v = $('bgvid'); v.src = '/background-video'; v.oncanplay = () => { v.classList.add('on'); bgVideo = true; }; v.play().catch(() => {});
-} } catch (e) {} })();
-for (let i = 0; i < 6; i++) ground.troops.push({ side: -1, x: 0.27 + i * 0.022 + Math.random() * 0.01, y: 0.715 + Math.random() * 0.045, ph: Math.random() * 6, cool: Math.random() * 2, down: 0, home: 0 });
-for (let i = 0; i < 6; i++) ground.troops.push({ side: 1, x: 0.61 + i * 0.022 + Math.random() * 0.01, y: 0.715 + Math.random() * 0.045, ph: Math.random() * 6, cool: Math.random() * 2, down: 0, home: 0 });
-ground.troops.forEach(tr => tr.home = tr.x);
-function drawSoldier(tr, t, a) {
-  const X = tr.x * W, Y = tr.y * H, u = (0.75 + (tr.y - 0.71) * 6) * DPR * 1.45;     // nearer = a little bigger
-  const col = tr.side < 0 ? '74,168,255' : '255,74,90', face = -tr.side;              // face the other squad
-  const kneel = tr.down > 0, step = kneel ? 0 : Math.sin(t * 6 + tr.ph) * 2.2;
-  ctx.save(); ctx.translate(X, Y); ctx.scale(u, u); ctx.globalAlpha = a; ctx.lineCap = 'round';
-  ctx.strokeStyle = '#1c2230'; ctx.lineWidth = 2.6;                                   // legs
-  ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(-2 + step * 0.4, kneel ? -2 : 0); ctx.moveTo(0, -7); ctx.lineTo(2 - step * 0.4, 0); ctx.stroke();
-  const bodyY = kneel ? -9 : -13;
-  ctx.fillStyle = '#20283a'; ctx.strokeStyle = `rgba(${col},0.9)`; ctx.lineWidth = 0.9;
-  ctx.beginPath(); ctx.roundRect(-3, bodyY, 6, 7, 1.5); ctx.fill(); ctx.stroke();      // armoured body
-  ctx.beginPath(); ctx.arc(0, bodyY - 2.6, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();   // helmet
-  ctx.fillStyle = `rgba(${col},1)`; ctx.fillRect(face > 0 ? 0.3 : -2.3, bodyY - 3.3, 2, 1);  // glowing visor
-  ctx.strokeStyle = '#59627a'; ctx.lineWidth = 1.3;                                   // rifle
-  ctx.beginPath(); ctx.moveTo(0, bodyY + 2.5); ctx.lineTo(face * 7, bodyY + 1.8); ctx.stroke();
-  if (tr.flash > 0) {                                                                // shield flash when hit
-    ctx.strokeStyle = `rgba(160,220,255,${tr.flash})`; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.ellipse(0, bodyY, 6, 9, 0, 0, Math.PI * 2); ctx.stroke();
-  }
-  ctx.restore();
-}
-function drawCover(x, y, a) {                                                        // low barricade
-  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#141925'; ctx.strokeStyle = 'rgba(120,140,180,0.35)'; ctx.lineWidth = DPR;
-  ctx.beginPath(); ctx.moveTo(x - 22 * DPR, y); ctx.lineTo(x - 16 * DPR, y - 9 * DPR); ctx.lineTo(x + 18 * DPR, y - 9 * DPR); ctx.lineTo(x + 24 * DPR, y); ctx.closePath();
-  ctx.fill(); ctx.stroke(); ctx.restore();
-}
-function drawGround(t, dt, ease) {
-  const now = performance.now(), a = 0.8 * ease;
-  for (const [cx2, cy2] of [[0.33, 0.745], [0.42, 0.765], [0.58, 0.745], [0.67, 0.765]]) drawCover(cx2 * W, cy2 * H, a * 0.9);
-  for (const tr of ground.troops) {
-    tr.flash = Math.max(0, (tr.flash || 0) - dt * 2.5); tr.down = Math.max(0, tr.down - dt);
-    if (!tr.down) tr.x = tr.home + Math.sin(t * 0.35 + tr.ph) * 0.012;              // dash between covers
-    tr.cool -= dt;
-    if (tr.cool <= 0 && !tr.down) {
-      const foes = ground.troops.filter(f => f.side !== tr.side), f = foes[Math.random() * foes.length | 0];
-      ground.bolts.push({ x0: tr.x, y0: tr.y - 0.016, tx: f.x, ty: f.y - 0.016 + (Math.random() - 0.5) * 0.02, p: 0, side: tr.side,
-                          target: Math.random() < 0.35 ? f : null });
-      tr.cool = 0.8 + Math.random() * 2.2;
-    }
-    drawSoldier(tr, t, a);
-  }
-  if (Math.random() < dt * 0.35) ground.dust.push({ x: 0.44 + Math.random() * 0.12, y: 0.73 + Math.random() * 0.04, t0: now });
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  ground.bolts = ground.bolts.filter(b => {
-    b.p += dt * 1.9;
-    if (b.p >= 1) { if (b.target) { b.target.flash = 1; b.target.down = 1.2; } return false; }
-    const x = (b.x0 + (b.tx - b.x0) * b.p) * W, y = (b.y0 + (b.ty - b.y0) * b.p) * H;
-    const len = 0.018 * W * -Math.sign(b.tx - b.x0), c = b.side < 0 ? '110,200,255' : '255,90,90';
-    ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 1.8 * DPR; ctx.shadowColor = `rgba(${c},1)`; ctx.shadowBlur = 8 * DPR;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (b.y0 - b.ty) * H * 0.018 / Math.max(0.01, Math.abs(b.tx - b.x0))); ctx.stroke();
-    return true;
-  });
-  ctx.shadowBlur = 0;
-  ground.dust = ground.dust.filter(d => {                                            // blast dust bursts between the lines
-    const k = (now - d.t0) / 1100; if (k >= 1) return false;
-    const X = d.x * W, Y = d.y * H, r = (6 + 26 * k) * DPR;
-    const g = ctx.createRadialGradient(X, Y, 0, X, Y, r);
-    g.addColorStop(0, `rgba(255,200,120,${(1 - k) * (k < 0.15 ? 0.9 : 0.35)})`); g.addColorStop(1, 'rgba(120,80,40,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y - r * 0.4, r, 0, Math.PI * 2); ctx.fill();
-    return true;
-  });
-  ctx.restore();
-}
-
-// A spaceship seen from behind (original design): wide wings, twin tail fins, three main engines.
-function drawShip(x, y, s, t, a) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = a;
-  ctx.lineJoin = 'round'; ctx.lineWidth = 0.008;
-  const hull = ctx.createLinearGradient(0, -0.6, 0, 0.35);
-  hull.addColorStop(0, '#3a3f4a'); hull.addColorStop(0.5, '#1c1f26'); hull.addColorStop(1, '#0b0c10');
-  const wing = ctx.createLinearGradient(-1.6, 0, 1.6, 0);
-  wing.addColorStop(0, '#ff3b1f'); wing.addColorStop(0.25, '#2a1410'); wing.addColorStop(0.5, '#1a1c22');
-  wing.addColorStop(0.75, '#2a1410'); wing.addColorStop(1, '#ff3b1f');
-  const fin = ctx.createLinearGradient(0, -0.62, 0, -0.12);
-  fin.addColorStop(0, '#ffb020'); fin.addColorStop(0.5, '#e0341a'); fin.addColorStop(1, '#2a1410');
-  const heat = 0.7 + 0.3 * Math.sin(t * 9) * Math.sin(t * 3.7);
-  const edge = `rgba(255,${120 + 60 * heat | 0},40,${0.9 * heat})`;
-  ctx.shadowColor = 'rgba(255,90,20,0.9)'; ctx.shadowBlur = 0.04;
-  const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
-                                ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke(); };
-  for (const k of [-1, 1]) {                                                       // wings and wing engines
-    poly([[0.25 * k, -0.02], [1.55 * k, 0.12], [1.62 * k, 0.17], [1.55 * k, 0.2], [0.28 * k, 0.12]], wing);
-    poly([[1.42 * k, 0.06], [1.68 * k, 0.08], [1.70 * k, 0.24], [1.44 * k, 0.24]], '#24262e');
-    poly([[0.16 * k, -0.18], [0.30 * k, -0.62], [0.36 * k, -0.62], [0.30 * k, -0.12]], fin);    // tail fins
-    ctx.strokeStyle = `rgba(255,${150 + 80 * heat | 0},60,0.95)`; ctx.lineWidth = 0.014;          // glowing hot stripe
-    ctx.beginPath(); ctx.moveTo(0.35 * k, 0.05); ctx.lineTo(1.5 * k, 0.15); ctx.stroke(); ctx.lineWidth = 0.008;
-  }
-  poly([[-0.34, -0.2], [-0.16, -0.32], [0.16, -0.32], [0.34, -0.2], [0.38, 0.14], [0.2, 0.26], [-0.2, 0.26], [-0.38, 0.14]], hull);
-  ctx.fillStyle = `rgba(255,${70 + 60 * heat | 0},20,0.9)`; ctx.fillRect(-0.36, -0.06, 0.72, 0.05);   // glowing band across the body
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(40,50,70,0.35)';                                         // panel lines
-  for (const yy of [-0.12, 0.02]) { ctx.beginPath(); ctx.moveTo(-0.34, yy); ctx.lineTo(0.34, yy); ctx.stroke(); }
-  for (const xx of [-0.6, -0.95, -1.3, 0.6, 0.95, 1.3]) { ctx.beginPath(); ctx.moveTo(xx, 0.06 + Math.abs(xx) * 0.02); ctx.lineTo(xx, 0.13 + Math.abs(xx) * 0.04); ctx.stroke(); }
-  const pulse = 0.8 + 0.2 * Math.sin(t * 7) * Math.sin(t * 2.3);
-  ctx.globalAlpha = Math.min(1, a * 1.6);                                          // engines and lights shine brighter than the hull
-  const engine = (ex, ey, r) => {                                                  // engine on full blast: white-hot core, fire around it
-    const fl = pulse * (0.85 + 0.3 * Math.random());                                // flicker
-    const R2 = r * (5.5 + 1.5 * Math.random());
-    const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, R2);
-    g.addColorStop(0, `rgba(255,255,240,${fl})`); g.addColorStop(0.15, `rgba(255,230,120,${0.95 * fl})`);
-    g.addColorStop(0.35, `rgba(255,140,30,${0.75 * fl})`); g.addColorStop(0.65, `rgba(230,50,20,${0.35 * fl})`);
-    g.addColorStop(1, 'rgba(120,10,0,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, R2, 0, Math.PI * 2); ctx.fill();
-    for (let k = 0; k < 7; k++) {                                                   // flame tongues licking outward
-      const ang = (k / 7) * Math.PI * 2 + t * 2 + Math.random() * 0.5, len = r * (2.5 + Math.random() * 2.5);
-      const fg = ctx.createLinearGradient(ex, ey, ex + Math.cos(ang) * len, ey + Math.sin(ang) * len);
-      fg.addColorStop(0, `rgba(255,200,80,${0.7 * fl})`); fg.addColorStop(1, 'rgba(255,60,10,0)');
-      ctx.strokeStyle = fg; ctx.lineWidth = r * 0.5;
-      ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(ang) * len, ey + Math.sin(ang) * len); ctx.stroke();
-    }
-    ctx.lineWidth = 0.008; ctx.strokeStyle = 'rgba(255,190,120,0.95)'; ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.stroke();
-  };
-  engine(-0.19, 0.08, 0.075); engine(0, 0.1, 0.09); engine(0.19, 0.08, 0.075);
-  engine(-1.56, 0.16, 0.05); engine(1.56, 0.16, 0.05);
-  const blink = Math.sin(t * 3) > 0.6;                                             // navigation lights
-  for (const [lx, col] of [[-1.62, '255,80,90'], [1.62, '90,255,150']]) {
-    const g = ctx.createRadialGradient(lx, 0.1, 0, lx, 0.1, 0.06);
-    g.addColorStop(0, `rgba(${col},${blink ? 1 : 0.25})`); g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, 0.1, 0.06, 0, Math.PI * 2); ctx.fill();
-  }
-  for (let i = -3; i <= 3; i++) {                                                  // little cabin windows
-    ctx.fillStyle = `rgba(255,170,60,${0.55 + 0.35 * Math.sin(t * 0.7 + i)})`; ctx.fillRect(i * 0.07 - 0.015, -0.24, 0.03, 0.025);
-  }
-  ctx.restore();
-}
-let energy = 0.3, beamT = 0;
-
-function hexagon(x, y, r) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6;
-  i ? ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); } ctx.closePath(); }
-function arcText(text, cx, cy, r, start, size, col) {
-  ctx.save(); ctx.font = `600 ${size}px Bahnschrift, Segoe UI, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center';
-  let a = start;
-  for (const ch of text) { const w = ctx.measureText(ch).width / r;
-    ctx.save(); ctx.translate(cx + r * Math.cos(a + w / 2), cy + r * Math.sin(a + w / 2)); ctx.rotate(a + w / 2 + Math.PI / 2);
-    ctx.fillText(ch, 0, 0); ctx.restore(); a += w + 0.012; }
-  ctx.restore();
-}
-
-function frame() {
-  const now = performance.now();                 // own clock: some Edge builds give rAF a different time base
-  const t = Math.max(0, now - boot0) / 1000, boot = Math.min(1, t / 0.9), ease = 1 - Math.pow(1 - boot, 3);
-  const c = color(current), cx = L.cx * DPR, cy = L.cy * DPR, R = L.R * DPR;
-  const target = ({ idle:0.25, listening:0.45 + micLevel * 2.2, thinking:0.75, speaking:0.8 + wordPulse * 0.6 }[state] || 0.3) + (awake ? 0.3 : 0);
-  energy += (Math.min(target, 1.7) - energy) * 0.1; wordPulse *= 0.9;
-  const spin = ({ idle:0.15, listening:0.35, thinking:1.8, speaking:0.6 }[state] || 0.2);
-  ctx.clearRect(0, 0, W, H);
-
-  // soft blue and violet nebula clouds
-  for (const n of nebulae) {
-    const ng = ctx.createRadialGradient(n.x * W, n.y * H, 0, n.x * W, n.y * H, n.r * Math.max(W, H));
-    ng.addColorStop(0, `rgba(${n.c},0.0)`); ng.addColorStop(1, `rgba(${n.c},0)`);
-    ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
-  }
-  // small stars drifting slowly
-  for (const s of stars) {
-    s.x -= 0.00004 * s.z; if (s.x < 0) s.x = 1;
-    ctx.fillStyle = `rgba(200,220,255,${0.25 + 0.45 * s.z * (0.6 + 0.4 * Math.sin(t * 1.5 + s.p))})`;
-    ctx.fillRect(s.x * W, s.y * H, 1.6 * s.z * DPR, 1.6 * s.z * DPR);
-  }
-  // big glowing stars with a sparkle
-  for (const s of bigStars) {
-    s.x -= 0.00002; if (s.x < -0.02) s.x = 1.02;
-    const tw = 0.65 + 0.35 * Math.sin(t * 1.2 + s.p), r = s.r * DPR * tw, X = s.x * W, Y = s.y * H;
-    const sg = ctx.createRadialGradient(X, Y, 0, X, Y, r * 5);
-    sg.addColorStop(0, `rgba(${s.hue},${0.95 * tw})`); sg.addColorStop(0.2, `rgba(${s.hue},${0.35 * tw})`); sg.addColorStop(1, `rgba(${s.hue},0)`);
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(X, Y, r * 5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = `rgba(${s.hue},${0.5 * tw})`; ctx.lineWidth = DPR * 0.8;
-    ctx.beginPath(); ctx.moveTo(X - r * 6, Y); ctx.lineTo(X + r * 6, Y); ctx.moveTo(X, Y - r * 6); ctx.lineTo(X, Y + r * 6); ctx.stroke();
-  }
-  // a space battle in the distance, with our two ships (seen from behind) on the left and right
-  drawBattle(t, R, ease);
-  // perspective floor grid
-  ctx.save(); ctx.strokeStyle = rgba(c, 0.10); ctx.lineWidth = DPR;
-  const hz = H * 0.70;
-  for (let i = -14; i <= 14; i++) { ctx.beginPath(); ctx.moveTo(cx + i * W * 0.012, hz); ctx.lineTo(cx + i * W * 0.11, H); ctx.stroke(); }
-  for (let j = 0; j < 9; j++) { const y = hz + Math.pow(((j + (t * 0.25) % 1) / 9), 2) * (H - hz);
-    ctx.globalAlpha = j / 9; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  ctx.restore();
-
-  // big halo
-  let g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.9);
-  g.addColorStop(0, rgba(c, 0.20 * energy)); g.addColorStop(0.5, rgba(c, 0.06 * energy)); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.lineCap = 'round';
-
-  // orbit + team nodes
-  const ORX = L.orx * DPR, ORY = L.ory * DPR;
-  ctx.save(); ctx.strokeStyle = rgba(c, 0.2 * ease); ctx.setLineDash([3 * DPR, 9 * DPR]); ctx.lineWidth = DPR;
-  ctx.beginPath(); ctx.ellipse(cx, cy, ORX, ORY, 0, 0, Math.PI * 2 * ease); ctx.stroke(); ctx.restore();
-  beamT = (beamT + 0.012) % 1;
-  ORBIT.forEach((key, i) => {
-    const a = TEAM[key]; if (!a) return;
-    const ang = -Math.PI / 2 + i / ORBIT.length * Math.PI * 2 + t * 0.04;
-    const x = cx + Math.cos(ang) * ORX * ease, y = cy + Math.sin(ang) * ORY * ease;
-    const active = speaking && current === key, s = R * (active ? 0.17 : 0.125) * (1 + (active ? wordPulse * 0.08 : 0));
-    // link to the core
-    const la = Math.atan2(y - cy, x - cx), ex = cx + Math.cos(la) * R * 1.02, ey = cy + Math.sin(la) * R * 1.02;
-    const nx = x - Math.cos(la) * s, ny = y - Math.sin(la) * s;
-    ctx.strokeStyle = rgba(a.color, active ? 0.75 : 0.16); ctx.lineWidth = (active ? 2.2 : 1) * DPR;
-    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(nx, ny); ctx.stroke();
-    if (active) for (let k = 0; k < 3; k++) { const f = (beamT + k / 3) % 1;
-      const px = nx + (ex - nx) * f, py = ny + (ey - ny) * f;
-      ctx.fillStyle = a.color; ctx.shadowColor = a.color; ctx.shadowBlur = 12 * DPR;
-      ctx.beginPath(); ctx.arc(px, py, 2.6 * DPR, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; }
-    // hexagon badge
-    ctx.save(); ctx.shadowColor = a.color; ctx.shadowBlur = (active ? 30 : 10) * DPR;
-    hexagon(x, y, s); ctx.fillStyle = 'rgba(6,10,20,0.92)'; ctx.fill();
-    ctx.strokeStyle = rgba(a.color, active ? 1 : 0.7); ctx.lineWidth = (active ? 2.5 : 1.5) * DPR; ctx.stroke(); ctx.restore();
-    hexagon(x, y, s * 0.78); ctx.strokeStyle = rgba(a.color, 0.25); ctx.lineWidth = DPR; ctx.stroke();
-    ctx.font = `${s * 0.75}px "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(a.emoji || '•', x, y + s * 0.04);
-    ctx.font = `600 ${Math.max(10, R * 0.045)}px Bahnschrift, Segoe UI, sans-serif`; ctx.fillStyle = rgba(a.color, active ? 1 : 0.8);
-    ctx.fillText(a.name.toUpperCase(), x, y + s + R * 0.07);
-  });
-
-  // outer tick ring with a radar sweep
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.05 * spin);
-  for (let i = 0; i < 144 * ease; i++) { const a = i / 144 * Math.PI * 2, long = i % 12 === 0;
-    ctx.strokeStyle = rgba(c, long ? 0.8 : 0.28); ctx.lineWidth = (long ? 2 : 1) * DPR;
-    ctx.beginPath(); ctx.moveTo(Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02);
-    ctx.lineTo(Math.cos(a) * R * (long ? 0.95 : 0.985), Math.sin(a) * R * (long ? 0.95 : 0.985)); ctx.stroke(); }
-  ctx.restore();
-  const sweep = t * (state === 'thinking' ? 3 : 0.9);
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(sweep);
-  g = ctx.createLinearGradient(0, 0, R, 0); g.addColorStop(0, rgba(c, 0)); g.addColorStop(1, rgba(c, 0.25 * ease));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R * 0.93, -0.35, 0); ctx.closePath(); ctx.fill(); ctx.restore();
-
-  // status text running around the core
-  const label = ({ idle:'STANDBY', listening: awake ? 'LISTENING' : 'ONLINE', thinking:'PROCESSING', speaking:'TRANSMITTING' }[state] || 'ONLINE');
-  arcText(`JAKO · ${label} · ${(TEAM[current] || TEAM.jako).name.toUpperCase()} · `, cx, cy, R * 0.885, -Math.PI / 2 - t * 0.08, Math.max(9, R * 0.04), rgba(c, 0.75 * ease));
-
-  // segmented rings
-  const rings = [ { r:0.80, n:16, w:0.04, dir: 1, gap:0.14, a:0.9 }, { r:0.70, n:3, w:0.012, dir:-1.8, gap:0.5, a:0.7 },
-                  { r:0.62, n:36, w:0.05, dir: 0.7, gap:0.3, a:0.5 }, { r:0.52, n:6, w:0.02, dir:-1.1, gap:0.25, a:0.8 } ];
-  for (const ring of rings) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * spin * 0.35 * ring.dir); const seg = Math.PI * 2 / ring.n;
-    for (let i = 0; i < ring.n * ease; i++) {
-      const lit = 0.4 + 0.6 * Math.max(0, Math.sin(t * 3 + i * 0.8)) * Math.min(1, energy);
-      ctx.strokeStyle = rgba(c, ring.a * lit); ctx.lineWidth = R * ring.w; ctx.shadowColor = c; ctx.shadowBlur = R * 0.05 * energy;
-      ctx.beginPath(); ctx.arc(0, 0, R * ring.r, i * seg + seg * ring.gap / 2, (i + 1) * seg - seg * ring.gap / 2); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  // voice wave
-  ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = rgba(c, 0.95); ctx.lineWidth = R * 0.013; ctx.shadowColor = c; ctx.shadowBlur = R * 0.08;
-  const amp = state === 'speaking' ? 0.03 + wordPulse * 0.07 : state === 'listening' ? micLevel * 0.28 + (awake ? 0.015 : 0) : 0.006;
-  for (const ph of [0, 2.1]) { ctx.globalAlpha = ph ? 0.45 : 1; ctx.beginPath();
-    for (let i = 0; i <= 200; i++) { const a = i / 200 * Math.PI * 2;
-      const rr = R * (0.42 + amp * (Math.sin(a * 6 + t * 7 + ph) * 0.6 + Math.sin(a * 11 - t * 5 + ph) * 0.4));
-      i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    ctx.closePath(); ctx.stroke(); }
-  ctx.restore();
-  // inner triangle and core
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-t * spin * 0.25); ctx.strokeStyle = rgba(c, 0.55); ctx.lineWidth = R * 0.012;
-  for (const k of [0.32, 0.27]) { ctx.beginPath(); for (let i = 0; i <= 3; i++) { const a = i / 3 * Math.PI * 2 - Math.PI / 2;
-    i ? ctx.lineTo(Math.cos(a) * R * k, Math.sin(a) * R * k) : ctx.moveTo(Math.cos(a) * R * k, Math.sin(a) * R * k); } ctx.stroke(); ctx.rotate(Math.PI); }
-  ctx.restore();
-  const coreR = R * (0.17 + 0.04 * Math.sin(t * 2.2) * energy + wordPulse * 0.05) * ease;
-  g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR * 1.9);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, rgba(c, 0.95)); g.addColorStop(1, rgba(c, 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, coreR * 1.9, 0, Math.PI * 2); ctx.fill();
-  if (boot < 1) { ctx.fillStyle = rgba(c, 0.9); ctx.font = `600 ${Math.max(11, R * 0.05)}px Bahnschrift, Segoe UI`; ctx.textAlign = 'center';
-                  ctx.fillText(boot < 0.85 ? `INITIALIZING ${Math.round(boot * 100)}%` : 'ALL SYSTEMS ONLINE', cx, cy + R * 1.2); }
-
-  // sound bars along the bottom
-  const BW = bars.width, BH = bars.height, n = 96; bctx.clearRect(0, 0, BW, BH);
-  if (freq && analyser) analyser.getByteFrequencyData(freq);
-  for (let i = 0; i < n; i++) {
-    const mid = Math.abs(i - n / 2) / (n / 2);
-    let v = speaking ? (0.25 + 0.75 * wordPulse) * (0.5 + 0.5 * Math.sin(t * 9 + i * 0.6)) * (1 - mid * 0.7)
-                     : freq ? freq[Math.floor((1 - mid) * 90) + 2] / 255 * (state === 'listening' ? 1 : 0.4) : 0;
-    v = Math.max(0.04, v);
-    bctx.fillStyle = rgba(c, 0.25 + 0.6 * v);
-    const w = BW / n, h = v * BH; bctx.fillRect(i * w + w * 0.2, BH - h, w * 0.6, h);
+  let mood = 'idle', accent = new THREE.Color(0xff8a5b), target = { x: 0, y: 0 }, look = { x: 0, y: 0 }, waveUntil = 0, blinkAt = 2, last = 0, t0 = performance.now();
+  function size() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+                    bot.position.y = HOME_Y(); bot.scale.setScalar(Math.min(1, w / 1100) * 0.55 + 0.15); }
+  addEventListener('resize', size); size();
+  addEventListener('pointermove', e => { if (!motionSeen()) { target.x = (e.clientX / innerWidth - 0.5) * 2; target.y = (e.clientY / innerHeight - 0.5) * 2; } });
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    const fps = DESKTOP || (mood === 'idle' && !speaking) ? 10 : 30;
+    if (now - last < 1000 / fps) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000;
+    bot.position.y += (HOME_Y() + Math.sin(t * 1.6) * 0.06 - bot.position.y) * 0.08;
+    look.x += (target.x - look.x) * 0.08; look.y += (target.y - look.y) * 0.08;
+    head.rotation.y = look.x * 0.45 + (mood === 'thinking' ? Math.sin(t * 0.8) * 0.15 : 0);
+    head.rotation.x = look.y * 0.25 + (mood === 'thinking' ? -0.15 : 0) + (mood === 'listening' ? Math.sin(t * 2) * 0.03 : 0);
+    head.rotation.z = mood === 'listening' ? 0.08 + micLevel * 0.8 : Math.sin(t * 0.7) * 0.03;
+    if (t > blinkAt) { const k = t - blinkAt; const s = k < 0.07 ? 1 - k / 0.07 * 0.9 : k < 0.14 ? 0.1 + (k - 0.07) / 0.07 * 0.9 : 1;
+                       for (const e of eyes) e.scale.y = 1.3 * Math.max(0.1, s); if (k > 0.14) blinkAt = t + 2 + Math.random() * 4; }
+    const talk = speaking ? Math.max(wordPulse, 0.25 + 0.25 * Math.sin(t * 18)) : 0; wordPulse *= 0.85;
+    mouth.scale.set(1 + talk * 0.3, 1 + talk * 4, 1);
+    const pulse = mood === 'listening' ? 0.5 + Math.min(1, micLevel * 12) * 0.5 : mood === 'speaking' ? 0.4 + talk * 0.5 : 0;
+    ring.material.opacity += (pulse * 0.7 - ring.material.opacity) * 0.15; ring.scale.setScalar(1 + pulse * 0.08 + Math.sin(t * 3) * 0.02);
+    bulb.scale.setScalar(1 + (mood === 'idle' ? 0.05 : 0.25) * Math.sin(t * (mood === 'thinking' ? 8 : 3)));
+    dots.visible = mood === 'thinking';
+    if (dots.visible) dots.children.forEach((d, i) => { const a = t * 3 + i * 2.1; d.position.set(Math.cos(a) * 0.35, 0.25 + Math.sin(a * 2) * 0.05, Math.sin(a) * 0.35); });
+    const waving = now < waveUntil;
+    arms[1].rotation.z += ((waving ? 1.6 + Math.sin(t * 12) * 0.35 : 0.15 + Math.sin(t * 1.6) * 0.05) - arms[1].rotation.z) * 0.2;
+    arms[0].rotation.z += ((-0.15 - Math.sin(t * 1.6 + 1) * 0.05) - arms[0].rotation.z) * 0.2;
+    shadow.position.y = HOME_Y() - 1.45; shadow.scale.setScalar(0.75 - (bot.position.y - HOME_Y()) * 0.3);
+    for (const b of bubbles) { b.position.y += b.userData.s * dt * 0.3; if (b.position.y > 3.2) b.position.y = -3.2; }
+    R.render(scene, cam);
   }
   requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
+  return {
+    mood(s, c) { mood = s; try { accent.set(c || '#ff8a5b'); } catch (e) {}
+                 bulbMat.color.copy(accent); ring.material.color.copy(accent); belly.material.color.copy(accent);
+                 eyeMat.color.set(s === 'thinking' ? '#ffd166' : '#68e0c4'); },
+    look(x, y) { target.x = x; target.y = y; },
+    wave(ms) { waveUntil = performance.now() + (ms || 2200); },
+    hit(e) { return Math.hypot(e.clientX - innerWidth / 2, e.clientY - innerHeight * 0.36) < Math.min(innerWidth, innerHeight) * 0.2; },
+  };
+})();
+window.robot = robot;
 
+// ================================================================== motion: Sahaya notices you and looks at you
+// A tiny 80×60 picture from the camera, compared every half second. Nothing is recorded or sent anywhere.
+let mStream = null, mTimer = null, mPrev = null, mLastSeen = 0, mAwaySince = Date.now(), mGreeted = 0;
+const motionSeen = () => mStream && Date.now() - mLastSeen < 3000;
+async function startMotion() {
+  if (DESKTOP || mStream || !motionOn || !navigator.mediaDevices) return;
+  try { mStream = await navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120, frameRate: 5 }, audio: false }); }
+  catch (e) { motionOn = false; $('motionbtn').classList.remove('on'); $('motionbtn').title = 'Camera not allowed — click to try again'; return; }
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = mStream; await v.play().catch(() => {});
+  const c = document.createElement('canvas'); c.width = 80; c.height = 60; const g = c.getContext('2d', { willReadFrequently: true });
+  mTimer = setInterval(() => {
+    if (document.hidden) return;
+    g.drawImage(v, 0, 0, 80, 60); const px = g.getImageData(0, 0, 80, 60).data, gray = new Uint8Array(80 * 60);
+    for (let i = 0; i < gray.length; i++) gray[i] = (px[i * 4] * 3 + px[i * 4 + 1] * 6 + px[i * 4 + 2]) / 10;
+    if (mPrev) {
+      let n = 0, sx = 0, sy = 0;
+      for (let i = 0; i < gray.length; i++) if (Math.abs(gray[i] - mPrev[i]) > 28) { n++; sx += i % 80; sy += (i / 80) | 0; }
+      const share = n / gray.length;
+      if (share > 0.015) {
+        const now = Date.now();
+        robot.look(-((sx / n) / 80 - 0.5) * 2, ((sy / n) / 60 - 0.5) * 1.5);     // mirror: the camera faces you
+        if (now - mLastSeen > 5 * 60000 && now - mGreeted > 10 * 60000) welcomeBack();
+        mLastSeen = now;
+      } else if (Date.now() - mLastSeen > 4000) robot.look(0, 0);
+    }
+    mPrev = gray;
+  }, 500);
+}
+function stopMotion() { clearInterval(mTimer); mTimer = null; if (mStream) mStream.getTracks().forEach(t => t.stop()); mStream = null; mPrev = null; robot.look(0, 0); }
+function welcomeBack() {
+  mGreeted = Date.now(); robot.wave(2500);
+  if (!running || busy || speaking || quiet) return;
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 18 ? 'Welcome back' : 'Good evening';
+  say([{ who: 'jako', text: hi + ', Nan! I’m here if you need anything.' }]);
+}
+</script>
+<script>
 // ================================================================== microphone: level + double-clap
 let audioCtx = null, analyser = null, buf = null, lastPeak = 0, lastClap = 0, floor = 0.01;
 async function startMic() {
@@ -680,7 +413,7 @@ async function hear(kind) {
 }
 async function loadVoice() { try { voiceOn = (await (await fetch('/api/voice')).json()).enrolled; } catch (e) {}
                              $('voicebtn').classList.toggle('on', voiceOn);
-                             $('voicebtn').title = voiceOn ? 'Jako listens only to your voice (click to re-record)' : 'Teach Jako your voice so it listens only to you'; }
+                             $('voicebtn').title = voiceOn ? 'Sahaya listens only to your voice (click to re-record)' : 'Teach Sahaya your voice so it listens only to you'; }
 async function isOwner(kind) {
   if (!voiceOn || !analyser) return true;
   try {
@@ -691,15 +424,15 @@ async function isOwner(kind) {
   } catch (e) { return true; }
 }
 // enrolment: three sentences, five seconds each
-const SENTENCES = ['Hey Jako, what is on my calendar today and is there any new email for me?',
-                   'Jako, open GitHub and LinkedIn, and tell Hawkeye to show me the best new jobs.',
-                   'Stop. That is enough for now, thank you. Jako, wake up and tell me the team status.'];
+const SENTENCES = ['Hey Sahaya, what is on my calendar today and is there any new email for me?',
+                   'Sahaya, open GitHub and LinkedIn, and show me the best new jobs.',
+                   'Stop. That is enough for now, thank you. Sahaya, wake up and tell me how everything is.'];
 $('voicebtn').onclick = () => { $('enrol').classList.add('open'); $('enrol-say').textContent = ''; $('enrol-bar').style.width = '0';
-  $('enrol-msg').innerHTML = voiceOn ? '<small>Jako already knows your voice. Record again if it ignores you too often.</small>'
-                                     : '<small>Jako will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small>'; };
+  $('enrol-msg').innerHTML = voiceOn ? '<small>Sahaya already knows your voice. Record again if it ignores you too often.</small>'
+                                     : '<small>Sahaya will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small>'; };
 $('enrol-close').onclick = () => { if (!enrolling) $('enrol').classList.remove('open'); };
 $('enrol-forget').onclick = async () => { if (enrolling) return; await fetch('/api/voice', { method:'DELETE' }); await loadVoice();
-  $('enrol-msg').innerHTML = '<small>Forgotten. Jako listens to everyone again.</small>'; };
+  $('enrol-msg').innerHTML = '<small>Forgotten. Sahaya listens to everyone again.</small>'; };
 $('enrol-go').onclick = async () => {
   if (enrolling) return; enrolling = true; if (audioCtx) audioCtx.resume(); await startMic();
   if (!analyser) { $('enrol-msg').innerHTML = '<small>I need the microphone first: allow it and try again.</small>'; enrolling = false; return; }
@@ -713,9 +446,9 @@ $('enrol-go').onclick = async () => {
   $('enrol-say').textContent = ''; $('enrol-msg').innerHTML = '<small>Learning your voice…</small>';
   try {
     const r = await (await fetch('/api/voice/enroll', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ clips }) })).json();
-    $('enrol-msg').innerHTML = r.ok ? '<b>Done.</b> <small>Jako now listens only to you. Other voices are ignored.</small>'
+    $('enrol-msg').innerHTML = r.ok ? '<b>Done.</b> <small>Sahaya now listens only to you. Other voices are ignored.</small>'
                                     : '<small>' + (r.error || 'That did not work. Please try again.') + '</small>';
-  } catch (e) { $('enrol-msg').innerHTML = '<small>Could not reach Jako. Is it running?</small>'; }
+  } catch (e) { $('enrol-msg').innerHTML = '<small>Could not reach Sahaya. Is it running?</small>'; }
   enrolling = false; await loadVoice();
 };
 if (!DESKTOP) loadVoice();
@@ -755,19 +488,34 @@ function pickVoice(who, loc) {
   const nice = same.filter(v => /Natural|Online|Google/.test(v.name)), pool = nice.length > 1 ? nice : same;
   return pool.length ? pool[i % pool.length] : null;
 }
-function speak(text, who, lang) {
-  who = who || 'jako'; const loc = localeFor(lang);
+// Long answers are spoken a sentence or two at a time, each with a safety timer: Edge sometimes never reports the
+// end of a long utterance, and then the assistant waited forever ("stuck").
+function chunks(text) {
+  const parts = text.replace(/[*_#`]/g, '').match(/[^.!?।\n]+[.!?।]*\s*/g) || [text], out = [];
+  let cur = '';
+  for (const p of parts) { if ((cur + p).length > 180 && cur) { out.push(cur.trim()); cur = ''; } cur += p; }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function speakOne(piece, who, loc) {
   return new Promise(resolve => {
-    if (!('speechSynthesis' in window) || !text) return resolve();
-    speaking = true; setState('speaking', '', who); captionEl.textContent = text; startBargeIn();
-    const a = TEAM[who] || TEAM.jako, u = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, ''));
+    const a = TEAM[who] || TEAM.jako, u = new SpeechSynthesisUtterance(piece);
     u.lang = loc; u.rate = a.rate || 1; u.pitch = a.pitch || 1;
     const v = pickVoice(who, loc); if (v) { u.voice = v; u.lang = v.lang; }
+    let done = false; const finish = () => { if (!done) { done = true; clearTimeout(guard); resolve(); } };
+    const guard = setTimeout(() => { speechSynthesis.cancel(); finish(); }, 4000 + piece.length * 110);   // never hang
     u.onboundary = () => { wordPulse = 1; };
-    u.onend = () => { speaking = false; resolve(); };
-    u.onerror = e => { speaking = false; if (e.error === 'not-allowed') $('unlock').style.display = 'flex'; resolve(); };
+    u.onend = finish;
+    u.onerror = e => { if (e.error === 'not-allowed') $('unlock').style.display = 'flex'; finish(); };
     speechSynthesis.speak(u);
   });
+}
+async function speak(text, who, lang) {
+  who = who || 'jako'; const loc = localeFor(lang);
+  if (!('speechSynthesis' in window) || !text) return;
+  speaking = true; speakSince = Date.now(); setState('speaking', '', who); captionEl.textContent = text; startBargeIn();
+  for (const piece of chunks(text)) { if (hush || !speaking) break; await speakOne(piece, who, loc); }
+  speaking = false; speakSince = 0;
 }
 $('unlock').onclick = () => { $('unlock').style.display = 'none'; if (audioCtx) audioCtx.resume();
                               speechSynthesis.speak(new SpeechSynthesisUtterance('')); };
@@ -778,30 +526,30 @@ async function say(parts, lang) {
                            if (spoken !== p.text) { logEl.classList.add('open'); $('logbtn').classList.add('on'); }
                            await speak(spoken, p.who, p.lang || lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
-  if (running && !hush) goAwake('Your turn — just talk, no need to say “Jako”.', 12000);   // follow-up questions
-  else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Jako …” when you need me.');
+  if (running && !hush) goAwake('Your turn — just talk, no need to say “Sahaya”.', 12000);   // follow-up questions
+  else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Sahaya …” when you need me.');
   startRec(); refreshHud();
 }
 
 // ================================================================== talking
 async function ask(text, lang) {
   if (!text.trim() || busy) return;
-  busy = true; add('me', text); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
+  busy = true; busySince = Date.now(); add('me', text); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
   const ctl = new AbortController(); askCtl = ctl; hush = false; startBargeIn();
   const slow = setTimeout(() => setState('thinking', 'Still working on it — the team is checking…'), 12000);
-  const stop = setTimeout(() => ctl.abort(), 120000);
+  const stop = setTimeout(() => ctl.abort(), 90000);
   try {
     const data = await (await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, lang: lang || null }), signal: ctl.signal })).json();
-    busy = false; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
+    busy = false; busySince = 0; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
   } catch (e) {
-    busy = false;
+    busy = false; busySince = 0;
     if (hush) { startRec(); return; }                                   // the user said "stop" while Jako was working
-    await say([{ who:'jako', text: e.name === 'AbortError' ? 'Sorry, that took too long. Please ask me again.' : 'I could not reach my brain. Is Jako running?' }]);
+    await say([{ who:'jako', text: e.name === 'AbortError' ? 'Sorry, that took too long. Please ask me again.' : 'I can’t reach my brain right now. I’ll keep trying — ask me again in a moment.' }]);
   } finally { clearTimeout(slow); clearTimeout(stop); askCtl = null; }
 }
 function goAwake(msg, ms) {
   awake = true; setState('listening', msg || 'Listening — what can I do for you?'); clearTimeout(awakeTimer);
-  awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Jako …” or clap twice'); }, ms || 8000);
+  awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Sahaya …” or clap twice'); }, ms || 8000);
 }
 // The browser understands the window's language almost instantly. When it is sure, Jako uses its text right away;
 // when it is unsure (Nan spoke another language, or it misheard), Whisper on this laptop writes it down and says
@@ -812,7 +560,7 @@ async function handleFinal(text, conf) {
   const m = text.match(WAKE);
   if (!m && !awake) {                                                   // not for Jako: show what was heard, don't act
     speechStart = 0;
-    if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Jako” first — I heard: “' + text.slice(0, 70) + '”');
+    if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Sahaya” first — I heard: “' + text.slice(0, 70) + '”');
     return;
   }
   let lang = null, said = '';
@@ -842,9 +590,9 @@ function startRec() {
     if (e.results[i].isFinal) handleFinal(t, e.results[i][0].confidence || 0);
     else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
            else if (!awake) statusEl.textContent = 'Heard: “' + t.trim().slice(-60) + '”'; } } };
-  rec.onerror = e => { if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click the core.'); } };
+  rec.onerror = e => { if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click Sahaya.'); } };
   rec.onend = () => { if (running && !speaking && !busy) setTimeout(startRec, 250); };
-  try { rec.start(); if (!awake) setState('listening', 'Say “Hey Jako …” or clap twice'); } catch (e) {}
+  try { rec.start(); if (!awake) setState('listening', 'Say “Hey Sahaya …” or clap twice'); } catch (e) {}
 }
 // ---- "stop": interrupt Jako while it speaks or works (say stop / enough / quiet, press Esc, or click the core)
 // English, German, Telugu (aapu / aagu / chaalu, as the recogniser writes them), Hindi (ruko / bas karo)
@@ -855,7 +603,7 @@ function shutUp() {
   hush = true; if (askCtl) askCtl.abort();
   fetch('/api/stop', { method: 'POST' }).catch(() => {});                // background work stops too
   speechSynthesis.cancel(); speaking = false; stopRec(); captionEl.textContent = '';
-  setState('listening', 'Stopped. Say “Hey Jako …” when you need me.');
+  setState('listening', 'Stopped. Say “Hey Sahaya …” when you need me.');
   setTimeout(() => { if (!busy) startRec(); }, 400);
 }
 function heardStop(t) {
@@ -868,8 +616,14 @@ function startBargeIn() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR || (rec && rec.barge)) return;
   stopRec(); rec = new SR(); rec.barge = true; rec.lang = langSel.value; rec.continuous = true; rec.interimResults = true;
-  rec.onresult = async e => { for (let i = e.resultIndex; i < e.results.length; i++)
-                          if (heardStop(e.results[i][0].transcript)) { shutUp(); return; } };   // at once: stopping is always safe
+  rec.onresult = async e => { for (let i = e.resultIndex; i < e.results.length; i++) {
+    const t = e.results[i][0].transcript;
+    if (heardStop(t)) { shutUp(); return; }                                // at once: stopping is always safe
+    const m = e.results[i].isFinal && t.match(WAKE);                        // "Sahaya, ..." = a new question: take it
+    if (m && !captionEl.textContent.toLowerCase().includes(m[2].toLowerCase())) {
+      const rest = t.slice(m.index + m[0].length).trim();
+      if (rest.split(/\s+/).length >= 2) { shutUp(); setTimeout(() => ask(rest, langSel.value.slice(0, 2)), 450); return; }
+    } } };
   rec.onerror = () => {};
   rec.onend = () => { if (rec && rec.barge) rec = null; if (speaking || busy) setTimeout(startBargeIn, 250); };
   try { rec.start(); } catch (e) {}
@@ -878,12 +632,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') shutUp(); })
 function stopRec() { if (rec) { rec.onend = null; try { rec.stop(); } catch (e) {} rec = null; } }
 function restart() { stopRec(); startRec(); }
 
-cv.onclick = e => {
-  if (Math.hypot(e.clientX - L.cx, e.clientY - L.cy) > L.R) return;                                   // only the core toggles listening
-  if (audioCtx) audioCtx.resume();
+$('stage').onclick = e => {
+  if (!robot.hit(e)) return;                                                                          // only Sahaya toggles listening
+  if (audioCtx) audioCtx.resume(); robot.wave(1200);
   if (speaking || busy) { shutUp(); return; }
   if (running) { running = false; stopRec(); setState('idle', 'Paused — click the core to listen again.'); }
-  else { running = true; startMic(); startRec(); }
+  else { running = true; startMic(); startRec(); startMotion(); }
 };
 $('form').onsubmit = e => { e.preventDefault(); const i = $('text'); const t = i.value; i.value = ''; ask(t); };
 
@@ -896,28 +650,28 @@ if (!DESKTOP && 'BroadcastChannel' in window) {
   ch.onmessage = e => {
     if (e.data && e.data.hello && e.data.id > me && !quiet) {
       quiet = true; running = false; stopRec(); speechSynthesis.cancel();
-      setState('idle', 'Jako is open in another window — this one is resting.');
+      setState('idle', 'Sahaya is open in another window — this one is resting.');
     }
   };
   ch.postMessage({ hello: true, id: me });
 }
 if (DESKTOP) {                                                          // mirror the Jako window
-  setState('idle', 'Say “Jako …” — or clap twice');
+  setState('idle', 'Say “Sahaya …” — or clap twice');
   setInterval(async () => {
     try { const st = await (await fetch('/api/state')).json();
           const fresh = Date.now() / 1000 - st.at < 120;
           speaking = fresh && st.state === 'speaking'; awake = false;
           if (speaking) { wordPulse = Math.max(wordPulse, 0.7); captionEl.textContent = st.text; }
           else captionEl.textContent = '';
-          if (st.who !== current || st.state !== state) setState(fresh ? st.state : 'idle', fresh && st.state === 'thinking' ? 'Working on it…' : 'Say “Jako …” — or clap twice', st.who);
+          if (st.who !== current || st.state !== state) setState(fresh ? st.state : 'idle', fresh && st.state === 'thinking' ? 'Working on it…' : 'Say “Sahaya …” — or clap twice', st.who);
         } catch (e) {} }, 700);
   setInterval(() => { if (speaking) wordPulse = 1; }, 180);
 } else
 (async () => {                                                          // start by itself if the mic was allowed before
   let granted = false;
   try { granted = (await navigator.permissions.query({ name:'microphone' })).state === 'granted'; } catch (e) {}
-  if (granted) { running = true; await startMic(); startRec(); }
-  else setState('idle', 'Click the core once and allow the microphone. After that Jako starts by itself.');
+  if (granted) { running = true; await startMic(); startRec(); startMotion(); setTimeout(() => robot.wave(2500), 800); }
+  else setState('idle', 'Click Sahaya once and allow the microphone. After that Sahaya starts by itself.');
 })();
 if (!DESKTOP) setInterval(async () => {
   if (quiet || busy || speaking) return;
@@ -925,6 +679,13 @@ if (!DESKTOP) setInterval(async () => {
         if (items.length) await say(items.map(t => typeof t === 'string' ? { who:'jako', text:t } : t)); } catch (e) {}
 }, 15000);
 speechSynthesis && speechSynthesis.getVoices();
+if (!DESKTOP) setInterval(() => {
+  const now = Date.now();
+  if (speaking && speakSince && now - speakSince > 120000) { speechSynthesis.cancel(); speaking = false; speakSince = 0; }
+  if (busy && busySince && now - busySince > 100000) { if (askCtl) askCtl.abort(); busy = false; busySince = 0; }
+  if (running && !quiet && !speaking && !busy && !enrolling && !rec) startRec();        // the recogniser quietly died
+  if (speaking && speechSynthesis.speaking) speechSynthesis.resume();                   // Edge pauses long speech
+}, 5000);
 drawMembers();
 let pageVersion = null;                                     // reload by itself after an update
 setInterval(async () => {

@@ -1,4 +1,4 @@
-"""Hulk's hardware warnings: battery, battery wear, disk space, SSD health, memory."""
+"""Health's hardware warnings: battery, battery wear, disk space, SSD health, memory."""
 import json
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -96,9 +96,9 @@ class Tg:
 def test_hulk_warns_out_loud_and_does_not_repeat_too_often(brain):
     tg = Tg()
     said = S.hardware_alerts(brain, tg, clock=1000)
-    assert len(said) == 2 and len(tg.sent) == 2 and "Hulk" in tg.sent[0]
-    assert S.hardware_alerts(brain, tg, clock=1000 + 60) == []                   # checks only every 15 minutes
-    again = S.hardware_alerts(brain, tg, clock=1000 + 25 * 60)                  # low battery again after 20 min,
+    assert len(said) == 2 and len(tg.sent) == 2 and "Health" in tg.sent[0]
+    assert S.hardware_alerts(brain, tg, clock=1000 + 60) == []                   # checks only every 30 minutes
+    again = S.hardware_alerts(brain, tg, clock=1000 + 35 * 60)                  # low battery again after 30 min,
     assert again == ["Battery is low, 15%. Please plug in the charger."]       # battery wear only weekly
     outbox = json.dumps(brain.mem.__dict__, default=str)                        # spoken on the Jako screen too
     assert brain.team.hands.calls == 2

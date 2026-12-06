@@ -1,12 +1,12 @@
 """Jako's team. Jako is the boss; each Avenger owns one area, has its own tools and its own voice.
 
-Iron Man         laptop control (through jako/hands.py on Windows)
-Black Widow      email (read and send) and calendar
-Hawkeye          Job Hunter
-Captain America  reminders, to-dos and the daily plan
-Thor             web search, news and weather
-Hulk             laptop health: performance day to day, disk space, old files, cleaning up
-Vision           looks at your screen and reviews your work (code, pipelines, documents) when you ask
+Laptop         laptop control (through jako/hands.py on Windows)
+Mail      email (read and send) and calendar
+Jobs          Job Hunter
+Planner  reminders, to-dos and the daily plan
+Web             web search, news and weather
+Health             laptop health: performance day to day, disk space, old files, cleaning up
+Eyes           looks at your screen and reviews your work (code, pipelines, documents) when you ask
 """
 from __future__ import annotations
 
@@ -28,28 +28,28 @@ WEB_SEARCH = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3
 
 # Voices for the laptop page: different pitch/speed and, where the browser has them, a different voice.
 AGENTS = {
-    "jako": {"name": "Jako", "emoji": "🔵", "color": "#5b8cff",
+    "jako": {"name": "Sahaya", "emoji": "🌼", "color": "#5b8cff",
              "voice": {"prefer": ["Google US English", "Microsoft Aria", "Microsoft Jenny", "Zira"],
                        "pitch": 1.0, "rate": 1.03}},
-    "iron_man": {"name": "Iron Man", "emoji": "🦾", "color": "#e0473b",
+    "iron_man": {"name": "Laptop", "emoji": "💻", "color": "#e0473b",
                  "voice": {"prefer": ["Google UK English Male", "Microsoft Ryan", "Microsoft Guy", "Mark"],
                            "pitch": 1.05, "rate": 1.15}},
-    "black_widow": {"name": "Black Widow", "emoji": "🕷️", "color": "#b14bd6",
+    "black_widow": {"name": "Mail", "emoji": "✉️", "color": "#b14bd6",
                     "voice": {"prefer": ["Google UK English Female", "Microsoft Sonia", "Microsoft Libby", "Hazel"],
                               "pitch": 0.9, "rate": 0.98}},
-    "hawkeye": {"name": "Hawkeye", "emoji": "🎯", "color": "#7d55c7",
+    "hawkeye": {"name": "Jobs", "emoji": "🎯", "color": "#7d55c7",
                 "voice": {"prefer": ["Microsoft Guy", "Microsoft Mark", "Google US English", "David"],
                           "pitch": 1.15, "rate": 1.08}},
-    "captain_america": {"name": "Captain America", "emoji": "🛡️", "color": "#2f6fd6",
+    "captain_america": {"name": "Planner", "emoji": "🗓️", "color": "#2f6fd6",
                         "voice": {"prefer": ["Microsoft David", "Microsoft Christopher", "Microsoft Guy"],
                                   "pitch": 0.85, "rate": 0.95}},
-    "thor": {"name": "Thor", "emoji": "⚡", "color": "#f5a524",
+    "thor": {"name": "Web", "emoji": "🌤️", "color": "#f5a524",
              "voice": {"prefer": ["Google UK English Male", "Microsoft George", "Microsoft Ryan", "George"],
                        "pitch": 0.6, "rate": 0.88}},
-    "hulk": {"name": "Hulk", "emoji": "💪", "color": "#3fbf5f",
+    "hulk": {"name": "Health", "emoji": "🩺", "color": "#3fbf5f",
              "voice": {"prefer": ["Microsoft Guy", "Microsoft Davis", "Microsoft David", "David"],
                        "pitch": 0.45, "rate": 0.9}},
-    "vision": {"name": "Vision", "emoji": "👁️", "color": "#22c3c9",
+    "vision": {"name": "Eyes", "emoji": "👁️", "color": "#22c3c9",
                "voice": {"prefer": ["Microsoft Andrew", "Microsoft Brian", "Google UK English Male", "Microsoft Ryan"],
                          "pitch": 0.95, "rate": 0.97}},
 }
@@ -59,7 +59,7 @@ JOBS = {
                  "open, find, list and read files, volume, lock the screen, close apps. Commands and writing, moving "
                  "or deleting files need the user's yes, which Jako handles."),
     "black_widow": "email (Gmail: read, and send with attachments when Nan asks) and the Google Calendar (read; Jako "
-                   "and Iron Man add, change and delete events).",
+                   "and Laptop add, change and delete events).",
     "hawkeye": "the Job Hunter: best open jobs, job details, and updating a job's status when the user says so.",
     "captain_america": "reminders, the to-do list and planning the day.",
     "thor": "web search: news, facts, prices, opening hours, rules, anything current; also the weather.",
@@ -233,7 +233,7 @@ REVIEW_STYLES = {
                 "first, each with the fix. Plain text.",
 }
 
-AGENT_PROMPT = """You are {name}, a member of Jako's team. Jako is {owner}'s personal assistant and gives you tasks.
+AGENT_PROMPT = """You are {name}, a member of Sahaya's team. Sahaya is {owner}'s personal assistant and gives you tasks.
 Your job: {job}
 Right now it is {now} ({tz}). {owner} lives in {city}.
 
@@ -475,7 +475,7 @@ class Team:
     def meeting_reports(self, seconds: float = 75) -> dict:
         """The daily team meeting: every member reports to Jako on their area (no AI, real numbers)."""
         def iron_man():
-            text = self._iron_man().removeprefix("Iron Man here. ")
+            text = self._iron_man().removeprefix("Laptop here. ")
             if self.hands.online():
                 top = self.hands.do("top_processes", {"count": 3}).get("text", "")
                 if top:
@@ -490,10 +490,10 @@ class Team:
             return text
 
         checks = {"iron_man": iron_man, "hulk": hulk,
-                  "black_widow": lambda: self._black_widow().removeprefix("Black Widow here. "),
-                  "hawkeye": lambda: self._hawkeye().removeprefix("Hawkeye here. "),
-                  "captain_america": lambda: self._captain().removeprefix("Captain America here. "),
-                  "thor": lambda: self._thor().removeprefix("Thor here. "),
+                  "black_widow": lambda: self._black_widow().removeprefix("Mail here. "),
+                  "hawkeye": lambda: self._hawkeye().removeprefix("Jobs here. "),
+                  "captain_america": lambda: self._captain().removeprefix("Planner here. "),
+                  "thor": lambda: self._thor().removeprefix("Web here. "),
                   "vision": lambda: "No screen review was asked for today. I look at your screen only when you ask."}
         pool = ThreadPoolExecutor(max_workers=len(checks))
         futures = {a: pool.submit(fn) for a, fn in checks.items()}
@@ -525,12 +525,12 @@ class Team:
     def _iron_man(self) -> str:
         st = self.hands.status()
         if st.get("error") == "not set up":
-            return "Iron Man here. The laptop link isn't set up yet. Run start-jako.bat and I'm in."
+            return "Laptop here. The laptop link isn't set up yet. Run start-jako.bat and I'm in."
         if st.get("error"):
-            return "Iron Man here. I can't reach the laptop right now. Run jako-laptop-link.bat and I'm back."
+            return "Laptop here. I can't reach the laptop right now. Run jako-laptop-link.bat and I'm back."
         waiting = st.get("pending", 0)
         extra = f" {waiting} action{'s' if waiting != 1 else ''} waiting for your yes." if waiting else ""
-        return f"Iron Man here. Connected to {st.get('computer', 'your laptop')} and ready.{extra}"
+        return f"Laptop here. Connected to {st.get('computer', 'your laptop')} and ready.{extra}"
 
     def _black_widow(self) -> str:
         bits = []
@@ -541,8 +541,8 @@ class Team:
             nxt = self.skills.next_event()
             bits.append(f"next on your calendar: {nxt}" if nxt else "nothing on your calendar today")
         if not bits:
-            return "Black Widow here. Email and calendar aren't connected yet."
-        return "Black Widow here. " + ", and ".join(bits).capitalize() + "."
+            return "Mail here. Email and calendar aren't connected yet."
+        return "Mail here. " + ", and ".join(bits).capitalize() + "."
 
     def _hawkeye(self) -> str:
         store = self.skills._store()
@@ -551,9 +551,9 @@ class Team:
         applied = counts.get("applied", 0)
         top = store.top_open(1)
         if not top:
-            return f"Hawkeye here. No open jobs right now, {applied} applications out."
+            return f"Jobs here. No open jobs right now, {applied} applications out."
         best = top[0]
-        return (f"Hawkeye here. {open_jobs} open jobs, {applied} applications out. "
+        return (f"Jobs here. {open_jobs} open jobs, {applied} applications out. "
                 f"Best target: {best.get('company')}, {best.get('title')}, score {best.get('score')}.")
 
     def _captain(self) -> str:
@@ -562,7 +562,7 @@ class Team:
         reminders = self.skills.mem.open_reminders()
         today = [r for r in reminders if _parse(r["due_at"], self.cfg.tz) <= end]
         todos = self.skills.mem.open_todos()
-        text = f"Captain America here. {len(today)} reminder{'s' if len(today) != 1 else ''} today"
+        text = f"Planner here. {len(today)} reminder{'s' if len(today) != 1 else ''} today"
         if today:
             first = min(today, key=lambda r: r["due_at"])
             text += f", next at {_parse(first['due_at'], self.cfg.tz):%H:%M}: {first['text']}"
@@ -571,22 +571,22 @@ class Team:
     def _hulk(self) -> str:
         rows = _read_perf(self.cfg.data_dir / "perf.csv", 1)
         if not rows:
-            return "Hulk here. I start watching the laptop's health once the laptop link runs."
+            return "Health here. I start watching the laptop's health once the laptop link runs."
         last = rows[-1]
         cpu = _num(rows, "cpu")
-        return (f"Hulk here. CPU {last.get('cpu')}% now, {sum(cpu) / len(cpu):.0f}% on average today, memory "
+        return (f"Health here. CPU {last.get('cpu')}% now, {sum(cpu) / len(cpu):.0f}% on average today, memory "
                 f"{last.get('ram')}%, {float(last.get('disk_free_gb') or 0):.0f} GB disk free.")
 
     def _vision(self) -> str:
-        return "Vision here. Ask me to look at your screen and I'll review your code or pipeline."
+        return "Eyes here. Ask me to look at your screen and I'll review your code or pipeline."
 
     def _thor(self) -> str:
         try:
             now = self.skills.weather_now()
         except Exception:
             now = ""
-        return f"Thor here. {now} I'm ready to search the web for you." if now else \
-            "Thor here. I can't see the sky right now, but I'm ready to search the web for you."
+        return f"Web here. {now} I'm ready to search the web for you." if now else \
+            "Web here. I can't see the sky right now, but I'm ready to search the web for you."
 
 
 def _read_perf(path, days: float) -> list[dict]:

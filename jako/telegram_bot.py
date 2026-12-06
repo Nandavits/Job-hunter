@@ -69,8 +69,8 @@ class Telegram:
         if not text:
             return
         if text in ("/start", "/help"):
-            self.send("Hi, I'm Jako, with my team: Iron Man (laptop), Black Widow (email & calendar), Hawkeye (jobs), "
-                      "Captain America (reminders & to-dos) and Thor (web & weather). Ask me anything, e.g. "
+            self.send("Hi, I'm Jako, with my team: Laptop (laptop), Mail (email & calendar), Jobs (jobs), "
+                      "Planner (reminders & to-dos) and Web (web & weather). Ask me anything, e.g. "
                       "'what's my day?', 'open my CV folder on the laptop', 'my top jobs'.\n"
                       "/team = everyone reports, /briefing = morning summary, /new = fresh start.")
             return

@@ -44,6 +44,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     if ears is None:
         ears = Ears(getattr(cfg, "data_dir", Path("data")))
         ears.warm_up()
+        ears.unload_when_idle()
 
     # ---- hearing: is it Nan's voice, what did he say and in which language (one call, so it's quick)
     @app.get("/api/hear")
@@ -131,7 +132,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
                 hud["at"] = time.time()
             return hud["data"]
 
-    # ---- the laptop helper (jako/hands.py on Windows) collects Iron Man's jobs here
+    # ---- the laptop helper (jako/hands.py on Windows) collects Laptop's jobs here
     def _hands(token: str | None):
         hands = getattr(getattr(brain, "team", None), "hands", None)
         want = getattr(getattr(brain, "cfg", None), "hands_token", "")
@@ -193,6 +194,11 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     @app.get("/api/background")
     def background_info():
         return {"video": _bg_video() is not None}
+
+    @app.get("/three.min.js")
+    def three():                                   # the 3D library for Sahaya's face, served locally (works offline)
+        return FileResponse(STATIC / "three.min.js", media_type="application/javascript",
+                            headers={"Cache-Control": "max-age=604800"})
 
     @app.get("/background-video")
     def background_video():

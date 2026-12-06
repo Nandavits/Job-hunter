@@ -33,6 +33,8 @@ class Ears:
         self._lock = threading.Lock()
         self.error = ""
         self.speed = None                           # seconds the last warm-up took (shown in /api/hear)
+        self.last_used = time.time()
+        self.idle_unload = float(os.environ.get("JAKO_STT_IDLE_MIN", "20")) * 60
 
     # ------------------------------------------------------------------ the model
     def _load(self):
@@ -64,6 +66,19 @@ class Ears:
                 log.warning("Speech recognition not available: %s", self.error)
         threading.Thread(target=run, daemon=True, name="jako-ears").start()
 
+    def unload_when_idle(self) -> None:
+        """Free the model's memory (~300 MB) after a while without use; it loads again when needed."""
+        def run():
+            while True:
+                time.sleep(60)
+                if self._model is not None and time.time() - self.last_used > self.idle_unload:
+                    with self._lock:
+                        self._model = None
+                    import gc
+                    gc.collect()
+                    log.info("Speech recognition unloaded after %d idle minutes (frees memory)", self.idle_unload // 60)
+        threading.Thread(target=run, daemon=True, name="jako-ears-idle").start()
+
     def available(self) -> bool:
         return not self.error
 
@@ -78,6 +93,7 @@ class Ears:
         One pass: Whisper detects the language while it writes the text down. Only when it picks a language Nan
         doesn't speak (Tamil for Telugu, say) does it write it down again in the closest of Nan's languages."""
         t = time.time()
+        self.last_used = t
         model = self._load()
         if len(audio) < RATE * 0.3:
             return {"text": "", "lang": None, "confidence": 0.0, "seconds": 0.0}

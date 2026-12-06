@@ -1,5 +1,5 @@
 """Jako's brain. Jako is the boss: it answers simple things itself and gives tasks to its team
-(Iron Man, Black Widow, Hawkeye, Captain America, Thor). Each member reports back in its own voice.
+(Laptop, Mail, Jobs, Planner, Web). Each member reports back in its own voice.
 
 Safety: laptop actions that change something wait for the user's "yes". That check happens here in code,
 from the user's own message; no AI, email, web page or file can approve it.
@@ -23,7 +23,7 @@ from . import meeting
 
 log = logging.getLogger("jako")
 
-PERSONA = """You are Jako, {name}'s personal assistant and chief of staff: a senior, capable agent who gets things done
+PERSONA = """You are Sahaya ("helper"; {name} may still call you Jako), {name}'s personal assistant and chief of staff: a senior, capable agent who gets things done
 on {name}'s Windows laptop and online. {name} lives in {city}, is finishing an M.Sc. in Data Science and is looking for
 a data engineering / analytics job in Germany. Always call them {name}.
 
@@ -322,7 +322,7 @@ class Brain:
             out = self.team.hands.do("whatsapp_save_contact", {"name": saved[0], "number": saved[1]})
             said = out.get("text") or out.get("error") or "Done."
             self.mem.add_message(channel, "user", text)
-            self.mem.add_message(channel, "assistant", f"Iron Man: {said}")
+            self.mem.add_message(channel, "assistant", f"Laptop: {said}")
             return [{"who": "iron_man", "text": said}]
         kind = meeting.intent(text)
         if kind:                                      # the daily team meeting: Jako tells what the team reported
@@ -432,7 +432,7 @@ class Brain:
             out = self.team.hands.confirm(item["code"])
             said = out.get("error") or out.get("text") or "Done."
             self.mem.add_message(channel, "user", text)
-            self.mem.add_message(channel, "assistant", f"Iron Man: {said}")
+            self.mem.add_message(channel, "assistant", f"Laptop: {said}")
             return [{"who": "iron_man", "text": said}]
         self.pending.pop(channel, None)                   # anything else cancels the waiting action
         self.team.hands.cancel(item["code"])

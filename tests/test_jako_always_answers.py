@@ -1,4 +1,4 @@
-"""Jako always answers: long jobs continue in the background; the laptop helper never blocks; Vision edits code."""
+"""Jako always answers: long jobs continue in the background; the laptop helper never blocks; Eyes edits code."""
 import json
 import threading
 import time

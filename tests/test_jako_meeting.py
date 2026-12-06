@@ -65,7 +65,7 @@ def test_jako_holds_the_meeting_and_tells_the_summary_when_asked(setup):
     assert len(parts) == 1 and parts[0]["who"] == "jako"
     assert "battery is worn to 53%" in parts[0]["text"]
     prompt = b.client.calls[0]["messages"][0]["content"]
-    assert "Hulk" in prompt and "53%" in prompt                     # Jako summarised the members' reports
+    assert "Health" in prompt and "53%" in prompt                     # Jako summarised the members' reports
     # asking again uses the saved meeting: no new AI call
     again = b.talk("what did the team say in the meeting", channel="voice")
     assert "today's team meeting" in again[0]["text"] and len(b.client.calls) == 1
