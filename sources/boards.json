@@ -1683,6 +1683,62 @@
       "slug": "almedia",
       "found": "2026-12-06",
       "why": "Berlin app-rewards start-up; Data Analyst, Junior Data & Marketing Analyst, Analytics Engineer (Ashby job URL seen; earlier runs had not found its ATS)"
+    },
+    {
+      "name": "50Hertz Transmission (Berlin)",
+      "ats": "successfactors",
+      "host": "jobs.eliagroup.eu",
+      "found": "2026-12-06",
+      "why": "Berlin grid operator: many Working Student Data Analytics / energy-data roles; career.50hertz.com is a front end for Elia Group's SAP career site (jobs.eliagroup.eu/50Hertz, rmkcdn confirmed; Job-IDs match)"
+    },
+    {
+      "name": "SICK",
+      "ats": "successfactors",
+      "host": "jobs.sick.com",
+      "found": "2026-12-06",
+      "why": "Sensor maker (Waldkirch/Freiburg, Hamburg, Dresden): Data Analyst Finance, Cloud & Data Operations, dual study Data Science (SAP career site, rmkcdn + SAP cookies confirmed)"
+    },
+    {
+      "name": "CLAAS",
+      "ats": "successfactors",
+      "host": "recruiting.claas.com",
+      "found": "2026-12-06",
+      "why": "Agricultural machinery (Harsewinkel): data-driven process management internships, digital quality roles (SAP career site, SAP cookies confirmed)"
+    },
+    {
+      "name": "Endress+Hauser",
+      "ats": "successfactors",
+      "host": "careers.endress.com",
+      "found": "2026-12-06",
+      "why": "Measurement tech (Freiburg, Weil am Rhein, Maulburg): SAP Business Analytics consultant, data management roles (SAP career site, SAP cookies confirmed)"
+    },
+    {
+      "name": "HARTING",
+      "ats": "successfactors",
+      "host": "jobs.harting.com",
+      "found": "2026-12-06",
+      "why": "Connectors group (Espelkamp, OWL): Werkstudent Market Intelligence AI & Digital Solutions (SAP career site, rmkcdn confirmed)"
+    },
+    {
+      "name": "Liebherr",
+      "ats": "successfactors",
+      "host": "careers.liebherr.com",
+      "found": "2026-12-06",
+      "why": "Liebherr group (Ulm, Kirchdorf, Biberach…): Data Engineer, Data Platform Engineer (SAP career site, rmkcdn + career5.successfactors.eu confirmed)"
+    },
+    {
+      "name": "Schreiner Group",
+      "ats": "successfactors",
+      "host": "jobs.schreiner-group.com",
+      "found": "2026-12-06",
+      "why": "Oberschleissheim (Munich) label/tech company: Werkstudent Data Analytics (SAP career site, rmkcdn + SAP cookies confirmed)"
+    },
+    {
+      "name": "FUCHS",
+      "ats": "successfactors",
+      "host": "jobs.fuchs.com",
+      "found": "2026-12-06",
+      "why": "Lubricants group (Mannheim): Enterprise Data Architect, SAP/data solution roles (SAP career site, rmkcdn + SAP cookies confirmed)"
     }
   ]
 }
