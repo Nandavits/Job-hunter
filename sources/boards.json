@@ -1739,6 +1739,27 @@
       "host": "jobs.fuchs.com",
       "found": "2026-12-06",
       "why": "Lubricants group (Mannheim): Enterprise Data Architect, SAP/data solution roles (SAP career site, rmkcdn + SAP cookies confirmed)"
+    },
+    {
+      "name": "Marvel Fusion",
+      "ats": "greenhouse",
+      "slug": "marvelfusion",
+      "found": "2026-12-06",
+      "why": "Munich fusion-energy company, open Working Student Data Engineering (EU Greenhouse board, job page opened)"
+    },
+    {
+      "name": "Finanzguru (dwins)",
+      "ats": "greenhouse",
+      "slug": "finanzgurubydwinsgmbh",
+      "found": "2026-12-06",
+      "why": "Frankfurt personal-finance app, data/analytics working-student roles (EU Greenhouse board seen in search results; board page could not be opened, Job Hunter's own test decides)"
+    },
+    {
+      "name": "trivago",
+      "ats": "greenhouse",
+      "slug": "trivago",
+      "found": "2026-12-06",
+      "why": "Düsseldorf travel-tech, many English Data Analyst roles (Product, Marketplace, Deals, Advertiser Intelligence); Greenhouse customer with Greenhouse-style job IDs on careers.trivago.com, slug inferred – Job Hunter's own test decides"
     }
   ]
 }
