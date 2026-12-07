@@ -1802,6 +1802,110 @@
       "host": "careersportal.bestsecret.com",
       "found": "2026-12-06",
       "why": "Munich fashion e-commerce; Data Analyst Accounting / Loss Prevention roles; SuccessFactors confirmed (ad seen was no longer online)"
+    },
+    {
+      "name": "State Street (Munich/Frankfurt)",
+      "ats": "workday",
+      "host": "statestreet.wd1.myworkdayjobs.com",
+      "tenant": "statestreet",
+      "site": "Global",
+      "found": "2026-12-07",
+      "why": "Custody bank with large Munich and Frankfurt sites; Capital Management Analyst Munich, working students in risk; Job Hunter's Germany filter decides"
+    },
+    {
+      "name": "Stryker (Freiburg/Duisburg)",
+      "ats": "workday",
+      "host": "stryker.wd1.myworkdayjobs.com",
+      "tenant": "stryker",
+      "site": "StrykerCareers",
+      "found": "2026-12-07",
+      "why": "Medtech; Freiburg R&D site posts internships incl. Computer Vision/Machine Learning, procurement analysts, master theses"
+    },
+    {
+      "name": "Abbott (Wiesbaden/Jena)",
+      "ats": "workday",
+      "host": "abbott.wd5.myworkdayjobs.com",
+      "tenant": "abbott",
+      "site": "abbottcareers",
+      "found": "2026-12-07",
+      "why": "Healthcare group; Wiesbaden-Delkenheim roles incl. Data Product Owner, business analysts, early-careers programmes"
+    },
+    {
+      "name": "Autodesk (Munich)",
+      "ats": "workday",
+      "host": "autodesk.wd1.myworkdayjobs.com",
+      "tenant": "autodesk",
+      "site": "Ext",
+      "found": "2026-12-07",
+      "why": "Software company with Munich office (EMEA - Germany - Munich - Balanstrasse); ML engineers, analysts, sales ops"
+    },
+    {
+      "name": "Bristol Myers Squibb (Munich)",
+      "ats": "workday",
+      "host": "bristolmyerssquibb.wd5.myworkdayjobs.com",
+      "tenant": "bristolmyerssquibb",
+      "site": "BMS",
+      "found": "2026-12-07",
+      "why": "Pharma; Munich roles incl. Business Insights & Analytics, omnichannel capability; Germany filter decides"
+    },
+    {
+      "name": "Hewlett Packard Enterprise (Germany)",
+      "ats": "workday",
+      "host": "hpe.wd5.myworkdayjobs.com",
+      "tenant": "hpe",
+      "site": "WFMathpe",
+      "found": "2026-12-07",
+      "why": "HPE Germany (Böblingen and others); Germany roles seen on this Workday site"
+    },
+    {
+      "name": "3M Deutschland (Neuss)",
+      "ats": "workday",
+      "host": "3m.wd1.myworkdayjobs.com",
+      "tenant": "3m",
+      "site": "Search",
+      "found": "2026-12-07",
+      "why": "3M Germany (Neuss, Kamen, Seefeld); working students (marketing, R&D lab automation) and data-center segment roles"
+    },
+    {
+      "name": "Gilead Sciences (Munich/Martinsried)",
+      "ats": "workday",
+      "host": "gilead.wd1.myworkdayjobs.com",
+      "tenant": "gilead",
+      "site": "gileadcareers",
+      "found": "2026-12-07",
+      "why": "Biopharma; Munich and Martinsried (Tubulis ADC centre) roles"
+    },
+    {
+      "name": "GEA Group",
+      "ats": "workday",
+      "host": "gea.wd3.myworkdayjobs.com",
+      "tenant": "gea",
+      "site": "GEACareers",
+      "found": "2026-12-07",
+      "why": "Mechanical-engineering group (Düsseldorf, Oelde …); Data Engineer, Master Data roles; JR- job IDs on gea.com come from this Workday site"
+    },
+    {
+      "name": "Eli Lilly (Bad Homburg)",
+      "ats": "workday",
+      "host": "lilly.wd115.myworkdayjobs.com",
+      "tenant": "lilly",
+      "site": "LLY",
+      "found": "2026-12-07",
+      "why": "Pharma; Bad Homburg roles incl. Real-World-Evidence advisor and working students (digital marketing); site's canonical host is wd115 (older job links use wd5)"
+    },
+    {
+      "name": "Jenoptik",
+      "ats": "successfactors",
+      "host": "careers.jenoptik.com",
+      "found": "2026-12-07",
+      "why": "Photonics group (Jena, Hildesheim, Berlin…): Business Intelligence Expert, People Analytics Expert, Working Student Data Preparation; SuccessFactors confirmed (rmkcdn, SAP cookies); ads seen were filled"
+    },
+    {
+      "name": "AbbVie (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "AbbVie",
+      "found": "2026-12-07",
+      "why": "Pharma; Ludwigshafen/Wiesbaden jobs on this SmartRecruiters board (Data & Analytics working students and data scientists appear on careers.abbvie.com)"
     }
   ]
 }
