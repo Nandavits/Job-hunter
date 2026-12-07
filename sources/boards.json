@@ -1977,6 +1977,92 @@
       "site": "ElsevierJobs",
       "found": "2026-12-07",
       "why": "Reaxys team in Frankfurt: Business Intelligence Expert for Chemistry Solutions, Cheminformatician; job page opened"
+    },
+    {
+      "name": "METRO / MAKRO (Düsseldorf)",
+      "ats": "smartrecruiters",
+      "slug": "METROMAKRO",
+      "found": "2026-12-07",
+      "why": "METRO AG and METRO.digital HQ jobs in Düsseldorf (Category Analyst, Trainee Corporate Controlling, Web Tracking Manager, working students) – SF_DOMAINS only guessed metroag.de"
+    },
+    {
+      "name": "Shell (Germany)",
+      "ats": "workday",
+      "host": "shell.wd3.myworkdayjobs.com",
+      "tenant": "shell",
+      "site": "ShellCareers",
+      "found": "2026-12-07",
+      "why": "Shell Graduate Programme 2027 – Germany (Hamburg) and Hamburg/Rheinland jobs; data-science search on this site"
+    },
+    {
+      "name": "S&P Global (Frankfurt)",
+      "ats": "workday",
+      "host": "spgi.wd5.myworkdayjobs.com",
+      "tenant": "spgi",
+      "site": "SPGI_Careers",
+      "found": "2026-12-07",
+      "why": "Ratings/market-intelligence analyst roles in Frankfurt and Munich (eFinancialCareers shows German openings)"
+    },
+    {
+      "name": "ASML Berlin",
+      "ats": "workday",
+      "host": "asml.wd3.myworkdayjobs.com",
+      "tenant": "asml",
+      "site": "ASMLBERLIN",
+      "found": "2026-12-07",
+      "why": "Berlin-only Workday site of ASML Berlin (ex Berliner Glas): Werkstudent HR Data & Analytics, data-analyst working students"
+    },
+    {
+      "name": "ERM (Frankfurt)",
+      "ats": "workday",
+      "host": "erm.wd3.myworkdayjobs.com",
+      "tenant": "erm",
+      "site": "ERM_Careers",
+      "found": "2026-12-07",
+      "why": "Sustainability consultancy; Frankfurt consultant roles, Data Manager / GIS early-career roles; German data role not confirmed, Job Hunter's Germany filter decides"
+    },
+    {
+      "name": "Zeppelin Group",
+      "ats": "workday",
+      "host": "zeppelin.wd3.myworkdayjobs.com",
+      "tenant": "zeppelin",
+      "site": "careers",
+      "found": "2026-12-07",
+      "why": "Garching near Munich: Trainee Data Analytics, Werkstudent Supply Chain Management & Analytics"
+    },
+    {
+      "name": "Carrier / Viessmann Climate Solutions",
+      "ats": "workday",
+      "host": "carrier.wd5.myworkdayjobs.com",
+      "tenant": "carrier",
+      "site": "jobs",
+      "found": "2026-12-07",
+      "why": "~130 German roles incl. Viessmann Climate Solutions Allendorf (Eder): Cloud Data Engineer, Werkstudent Data Analytics PV Storage, BI & Marketing Data Analytics working student"
+    },
+    {
+      "name": "Johnson Controls (Germany)",
+      "ats": "workday",
+      "host": "jci.wd5.myworkdayjobs.com",
+      "tenant": "jci",
+      "site": "JCI",
+      "found": "2026-12-07",
+      "why": "~140 German roles; earlier run suggested it (Data Engineer, Senior Data Analyst) but had no site name – it is JCI"
+    },
+    {
+      "name": "Pernod Ricard Deutschland",
+      "ats": "workday",
+      "host": "pernodricard.wd3.myworkdayjobs.com",
+      "tenant": "pernodricard",
+      "site": "pernod-ricard",
+      "found": "2026-12-07",
+      "why": "Praktikant:in Market Intelligence (Germany) and other Cologne roles"
+    },
+    {
+      "name": "Pirelli Deutschland (Breuberg)",
+      "ats": "successfactors",
+      "host": "jobs.pirelli.com",
+      "found": "2026-12-07",
+      "why": "Praktikum/Werkstudent Business Intelligence in Breuberg; SuccessFactors confirmed (rmkcdn.successfactors.com) on the job page"
     }
   ]
 }
