@@ -2063,6 +2063,62 @@
       "host": "jobs.pirelli.com",
       "found": "2026-12-07",
       "why": "Praktikum/Werkstudent Business Intelligence in Breuberg; SuccessFactors confirmed (rmkcdn.successfactors.com) on the job page"
+    },
+    {
+      "name": "Jedox",
+      "ats": "personio",
+      "slug": "jedox",
+      "found": "2026-12-07",
+      "why": "Freiburg/Frankfurt planning & BI software company; Personio board with German roles incl. working students (financial consolidation, AI engineering)"
+    },
+    {
+      "name": "Ultra Tendency",
+      "ats": "greenhouse",
+      "slug": "ultratendency",
+      "found": "2026-12-07",
+      "why": "Data engineering consultancy (Magdeburg/Berlin), EU Greenhouse board; Data Engineer – Databricks, remote anywhere in Germany, open"
+    },
+    {
+      "name": "TNG Technology Consulting",
+      "ats": "personio",
+      "slug": "tngtech",
+      "found": "2026-12-07",
+      "why": "Munich/Karlsruhe IT consultancy with BI/data practice; Personio board, Germany-wide remote roles"
+    },
+    {
+      "name": "Machine Learning Reply",
+      "ats": "recruitee",
+      "slug": "machinelearningreply",
+      "found": "2026-12-07",
+      "why": "Reply's ML/data unit in Munich; Recruitee board with Data Scientist and data-framework engineer roles"
+    },
+    {
+      "name": "Tietoevry (Tieto Tech Consulting)",
+      "ats": "smartrecruiters",
+      "slug": "Tietoevry1",
+      "found": "2026-12-07",
+      "why": "(Senior)/Lead Data Engineer and Data & AI Engineer roles in Berlin, Regensburg or remote Germany"
+    },
+    {
+      "name": "AVIV Group (immowelt)",
+      "ats": "smartrecruiters",
+      "slug": "AVIVGroup",
+      "found": "2026-12-07",
+      "why": "Berlin/Nuremberg property portals; Senior BI Analyst, Product Analyst, Data Engineer, Data Modeler roles"
+    },
+    {
+      "name": "Novo Nordisk (Germany)",
+      "ats": "successfactors",
+      "host": "careers.novonordisk.com",
+      "found": "2026-12-07",
+      "why": "Mainz office: Werkstudent:in Digital, Data & IT and other German roles; SAP career site (RMK job URLs)"
+    },
+    {
+      "name": "Gameforge",
+      "ats": "successfactors",
+      "host": "corporate.gameforge.com",
+      "found": "2026-12-07",
+      "why": "Karlsruhe games company; Working Student Business Intelligence / AI (filled), Big Data Engineer; SAP career site (careerSiteCompanyId)"
     }
   ]
 }
