@@ -1906,6 +1906,77 @@
       "slug": "AbbVie",
       "found": "2026-12-07",
       "why": "Pharma; Ludwigshafen/Wiesbaden jobs on this SmartRecruiters board (Data & Analytics working students and data scientists appear on careers.abbvie.com)"
+    },
+    {
+      "name": "DigitalService GmbH des Bundes",
+      "ats": "greenhouse",
+      "slug": "digitalservice",
+      "found": "2026-12-07",
+      "why": "Federal government's digital unit in Berlin (EU Greenhouse); Analytics Platform Engineer opening, job page opened, open"
+    },
+    {
+      "name": "DLR (German Aerospace Center)",
+      "ats": "successfactors",
+      "host": "jobs.dlr.de",
+      "found": "2026-12-07",
+      "why": "Research centre with many sites incl. Institute of Data Science (Jena); data-science student/working-student roles; SuccessFactors confirmed (rmkcdn, SAP cookies); ad opened had ended"
+    },
+    {
+      "name": "Helmholtz-Zentrum Hereon",
+      "ats": "successfactors",
+      "host": "jobs2.hereon.de",
+      "found": "2026-12-07",
+      "why": "Helmholtz research centre (Geesthacht/Hamburg, Teltow near Berlin): Data Steward, data-science postdoc roles; SuccessFactors confirmed; ad opened had ended"
+    },
+    {
+      "name": "Kayzen",
+      "ats": "greenhouse",
+      "slug": "kayzen",
+      "found": "2026-12-07",
+      "why": "Berlin ad-tech company (EU Greenhouse board, current); Growth Analyst, Senior Data Analyst Berlin seen"
+    },
+    {
+      "name": "EIT RawMaterials",
+      "ats": "teamtailor",
+      "slug": "eitrawmaterialsgmbh",
+      "found": "2026-12-07",
+      "why": "EU innovation body with Berlin HQ; Senior Data Analyst (Berlin/Düsseldorf, remote) open, English ads"
+    },
+    {
+      "name": "ZEISS Group",
+      "ats": "workday",
+      "host": "zeissgroup.wd3.myworkdayjobs.com",
+      "tenant": "zeissgroup",
+      "site": "External",
+      "found": "2026-12-07",
+      "why": "Optics group (Oberkochen, Jena, Munich…); working students in market intelligence/data; the SuccessFactors guesses for zeiss.com in SF_DOMAINS do not match its Workday site"
+    },
+    {
+      "name": "ING Deutschland (Frankfurt)",
+      "ats": "workday",
+      "host": "ing.wd3.myworkdayjobs.com",
+      "tenant": "ing",
+      "site": "ICSGBLCOR",
+      "found": "2026-12-07",
+      "why": "ING's Workday site carries ING Deutschland's Frankfurt jobs: Data Analyst Tribe Growth, ETL developer Data Warehouse, Business Analyst Data Management (corrects the 2026-12-05 note)"
+    },
+    {
+      "name": "Moog (Böblingen)",
+      "ats": "workday",
+      "host": "moog.wd5.myworkdayjobs.com",
+      "tenant": "moog",
+      "site": "MOOG_External_Career_Site",
+      "found": "2026-12-07",
+      "why": "Motion-control maker; Werkstudent Business Intelligence & Automation in Böblingen seen"
+    },
+    {
+      "name": "Elsevier (Frankfurt)",
+      "ats": "workday",
+      "host": "relx.wd3.myworkdayjobs.com",
+      "tenant": "relx",
+      "site": "ElsevierJobs",
+      "found": "2026-12-07",
+      "why": "Reaxys team in Frankfurt: Business Intelligence Expert for Chemistry Solutions, Cheminformatician; job page opened"
     }
   ]
 }

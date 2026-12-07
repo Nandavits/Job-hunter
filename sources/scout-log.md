@@ -419,3 +419,18 @@
 **Suggested:**
 - Hilti (careers.hilti.group, Kaufering near Munich) – Internship BI Analyst/Power BI Developer, Master thesis PLM Data Analytics, Data Engineer, Data Scientist IoT & Analytics; Workday behind its own front end – try `python -m jobhunter discover https://careers.hilti.group` on the laptop to get the tenant/site.
 - connecticum.de – German graduate/student job board (working-student Data Analytics/BI roles); German-language; robots.txt and alerts not checked.
+
+## 2026-12-07 (second run)
+
+**Searched:** research centres and public bodies no list had yet (DLR, Helmholtz centres Hereon/DESY/DKFZ/UFZ/HZDR/GFZ/MDC, FZ Jülich, Charité, DigitalService des Bundes, Bundesdruckerei, gematik, AOK/DAK); retailers and airlines (MediaMarktSaturn, Condor, Conrad Electronic); Workday searches for German "(m/w/d)" data roles and working students (ING, RELX/Elsevier, Moog, ZEISS, DSV); Ashby/Lever/Teamtailor/SmartRecruiters/Personio site searches for German data roles; StepStone regional result pages (Hessen, Mitteldeutschland, Allgäu) to find employer names; Reddit/blog posts on job sites for English speakers (englishjobsingermany.com, handpickedberlin.com, freehire.me came up).
+
+**Added to boards.json (9):** DigitalService des Bundes (EU Greenhouse, Analytics Platform Engineer Berlin open), DLR (SAP career site jobs.dlr.de) and Helmholtz-Zentrum Hereon (jobs2.hereon.de) – SuccessFactors confirmed on job pages, ads opened had ended; Kayzen (EU Greenhouse "kayzen" – its current board, the SmartRecruiters "Kayzen1" one is older), EIT RawMaterials (Teamtailor, Senior Data Analyst Berlin open); Workday – ZEISS (zeissgroup/External; the SF_DOMAINS guesses for zeiss.com cannot match), ING Deutschland (ing/ICSGBLCOR – Frankfurt data jobs confirmed, so the 2026-12-05 note that this site is a non-German hub was wrong), Moog Böblingen (BI working student), Elsevier Frankfurt (relx/ElsevierJobs, BI Expert job page opened). Workday pages show only metadata to the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** MediaMarktSaturn (already covered), Luminovo, bunch, Veeva, TWAICE, Knuddels, Makersite, The Quality Group, All Your BI, Polyteia (all already via Arbeitnow), Mollie (Ashby/own site, data roles in Amsterdam), komoot (own site), CoachHub (ATS not identified), Condor (jobs.condor.de, Guidecom portal – not supported), DKFZ (jobs.dkfz.de own portal), Charité, GFZ, MDC, HZDR (own sites; their ads also reach the job agency), DSV (Workday dsvgruppe/DSV – no German data role confirmed), Bundesdruckerei, gematik (own sites).
+
+**Suggested:**
+- handpickedberlin.com/jobs – Berlin/Hamburg/Munich tech and start-up job board, ~4,300 jobs (≈460 in Data, Analytics & Finance), English common; has an RSS feed in the footer – an easy new reader; newsletter; robots.txt not checked.
+- freehire.me – open-source (MIT) aggregator of jobs taken straight from company ATS boards (Workday, Greenhouse, Lever, Ashby, Recruitee …), keyless public API at /api/v1/jobs; carries many German Werkstudent BI/data roles (Moog, Knorr-Bremse, E.ON, Eintracht Frankfurt). Could be read like Arbeitnow; terms not checked.
+- englishjobsingermany.com (EJIG) – English-only job board, 52 BI/data-analyst and 356 data jobs; free weekly email alerts per category/city, so it can be set up as an email-alert source with no code.
+- Conrad Electronic (career.conrad.com, Hirschau/Berlin) – Data Analyst, Pricing & Data Analyst, Data Process Analyst, Senior Data Engineer; English ads; rexx-style job portal (not supported), would need a custom reader.
+- AOK (aok.de/karriere/stellenangebote) – one portal for all AOKs: Trainee Data Scientist, Werkstudent Datenanalyse, data-management roles; German-language; own portal.
