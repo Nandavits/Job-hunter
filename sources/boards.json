@@ -2187,6 +2187,77 @@
       "host": "jobsearch.alstom.com",
       "found": "2026-12-08",
       "why": "Rail maker, Hennigsdorf/Berlin/Salzgitter; working students (performance management, global planning); SAP career site confirmed (successfactors.eu login)"
+    },
+    {
+      "name": "Dentsply Sirona (Bensheim)",
+      "ats": "successfactors",
+      "host": "careers.dentsplysirona.com",
+      "found": "2026-12-08",
+      "why": "Dental tech, Bensheim HQ; dual study Data Science & KI, analytics roles; SAP career site confirmed (rmkcdn.successfactors.com, SAP cookies)"
+    },
+    {
+      "name": "DEKRA",
+      "ats": "successfactors",
+      "host": "careers.dekra.com",
+      "found": "2026-12-08",
+      "why": "Stuttgart testing group; Working Student Global Sales Data Analytics, accident-research data management; SAP career site confirmed (jobs2web/rmkcdn); ad opened was filled"
+    },
+    {
+      "name": "Maersk (Germany)",
+      "ats": "workday",
+      "host": "maersk.wd3.myworkdayjobs.com",
+      "tenant": "maersk",
+      "site": "Maersk_Careers",
+      "found": "2026-12-08",
+      "why": "Hamburg/Hallbergmoos jobs on this site; data analyst, People Data Analytics student roles seen on aggregators"
+    },
+    {
+      "name": "GlobalFoundries (Dresden)",
+      "ats": "workday",
+      "host": "globalfoundries.wd1.myworkdayjobs.com",
+      "tenant": "globalfoundries",
+      "site": "External",
+      "found": "2026-12-08",
+      "why": "Dresden fab; working students and 'Analyst, Data Systems and Automation' new-grad roles; Dresden jobs confirmed on this site"
+    },
+    {
+      "name": "Sony Europe (Berlin)",
+      "ats": "workday",
+      "host": "sonyglobal.wd1.myworkdayjobs.com",
+      "tenant": "sonyglobal",
+      "site": "Sony_Europe_Careers",
+      "found": "2026-12-08",
+      "why": "Sony Europe site with Berlin working-student jobs (Retail Activation seen); analytics roles appear here too"
+    },
+    {
+      "name": "Sony Music Entertainment Germany",
+      "ats": "greenhouse",
+      "slug": "sonymusicde",
+      "found": "2026-12-08",
+      "why": "Berlin; (Senior) Data Analyst Marketing, Junior Data Analyst, Head of Data GSA; board opened (4 jobs)"
+    },
+    {
+      "name": "Bertelsmann / BMG (createyourowncareer)",
+      "ats": "successfactors",
+      "host": "jobsearch.createyourowncareer.com",
+      "found": "2026-12-08",
+      "why": "Bertelsmann group career site (RMK-style URLs); BMG Berlin Analytics Engineer, Data Analyst, Lead Data Scientist; SF_DOMAINS only guessed bertelsmann.com – Job Hunter's test decides"
+    },
+    {
+      "name": "STRATO (Berlin)",
+      "ats": "greenhouse",
+      "slug": "strato2",
+      "region": "eu",
+      "found": "2026-12-08",
+      "why": "Berlin web host (IONOS company), own EU Greenhouse board separate from ionos2; working-student roles in Friedrichshain"
+    },
+    {
+      "name": "Second Foundation Germany",
+      "ats": "greenhouse",
+      "slug": "secondfoundationgermany",
+      "region": "eu",
+      "found": "2026-12-08",
+      "why": "Berlin battery-storage/energy company; Energy System Analyst working student, M&A business analyst; board opened (7 Berlin jobs)"
     }
   ]
 }

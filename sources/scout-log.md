@@ -475,3 +475,17 @@
 - Startup Sucht – DACH start-up job board with weekly newsletter (email-alert source); robots.txt not checked.
 - OMR Jobs (omr.com) – digital-marketing job board incl. marketing/data analyst roles; German-language; robots.txt and alerts not checked.
 - Unicum (karriere.unicum.de) – student/graduate board for internships and working-student jobs; German-language; alerts not checked.
+
+## 2026-12-08 (second run)
+
+**Searched:** well-known employers that no list (README, bigcompanies.py, config example, boards.json) mentions yet – testing/inspection (TÜV SÜD, DEKRA), med-tech (Dentsply Sirona), semiconductors in Saxony (GlobalFoundries, ESMC/TSMC, ams OSRAM), logistics (Maersk), music/media (Sony Music, Universal Music, BMG/Bertelsmann), consumer/retail (L'Oréal, C&A), Dassault Systèmes, Ørsted, Klarna, Tesla Grünheide; Berlin utilities (GASAG, Stromnetz Berlin, BWB, Berliner Stadtwerke); EU-Greenhouse working-student data roles in Berlin; Köln/Stuttgart/Hamburg working-student searches on Lever/Ashby/Personio; Reddit/expat "best job sites Germany" posts (only boards already known came up).
+
+**Added to boards.json (9):** SAP career sites – Dentsply Sirona (careers.dentsplysirona.com, SuccessFactors confirmed), DEKRA (careers.dekra.com, SuccessFactors confirmed), Bertelsmann/BMG (jobsearch.createyourowncareer.com, RMK-style URLs – BMG Berlin Analytics Engineer/Data Analyst); Workday – Maersk (maersk wd3/Maersk_Careers, Hamburg jobs), GlobalFoundries (globalfoundries wd1/External, Dresden jobs), Sony Europe (sonyglobal wd1/Sony_Europe_Careers, Berlin working students); Greenhouse – Sony Music Germany ("sonymusicde", Berlin data roles), STRATO (EU "strato2", Berlin), Second Foundation Germany (EU "secondfoundationgermany", Berlin energy analyst working student). Board APIs cannot be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Dataleap (Ashby, already via Arbeitnow), Domera Labs (location unknown), Synpulse (apply via LinkedIn only), Spread Group (Recruitee, via Arbeitnow), Ørsted (applyforjob.orsted.com, not SuccessFactors, no German locations listed), ams OSRAM (jobs.ams-osram.com could not be opened, ATS unknown), C&A (own site, ATS not visible), Klarna (only seen on VC boards), TÜV SÜD (ATS not found; ads reach the job agency), Tesla (own site; ads reach the job agency), Berlin utilities (PDF ads / own portals; 50Hertz already listed).
+
+**Suggested:**
+- Universal Music Germany (career.universal-music.de, Berlin) – Senior Data Engineer, Data Product Manager, Product Marketing Analyst; own career portal, ATS not identified – try `python -m jobhunter discover https://career.universal-music.de` on the laptop.
+- Dassault Systèmes (3ds.com/careers/jobs, Munich/Stuttgart) – German working-student roles incl. AI/data topics; own front end, ATS not identified.
+- ESMC / TSMC Dresden (careers.tsmc.com) – engineering, planning and quality roles in Dresden; Avature-style "/careers/JobDetail/" pages, not supported.
+- flexa.careers – job board showing Maersk and other "flexible work" employers' roles (Hamburg data analyst / People Data Analytics student); English; robots.txt and alerts not checked.
