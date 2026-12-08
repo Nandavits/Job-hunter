@@ -489,3 +489,17 @@
 - Dassault Systèmes (3ds.com/careers/jobs, Munich/Stuttgart) – German working-student roles incl. AI/data topics; own front end, ATS not identified.
 - ESMC / TSMC Dresden (careers.tsmc.com) – engineering, planning and quality roles in Dresden; Avature-style "/careers/JobDetail/" pages, not supported.
 - flexa.careers – job board showing Maersk and other "flexible work" employers' roles (Hamburg data analyst / People Data Analytics student); English; robots.txt and alerts not checked.
+
+## 2026-12-08 (third run)
+
+**Searched:** banks, insurers and asset managers no list had yet (Versicherungskammer Bayern, DekaBank, Union Investment, Helaba, NORD/LB, DWS, Berenberg); Wayfair Berlin and MongoDB; site searches on EU-Greenhouse (working-student analytics in Munich/Hamburg/Cologne), Ashby, Lever, Recruitee, Teamtailor, SmartRecruiters and Personio for German data/BI roles; Workday "Werkstudent Data Analytics" searches; "Traineeprogramm 2027 Data Analytics" (only Deloitte, Deutsche Bank, MAN, DKB, Bundesbank – known); Reddit/blog posts on job sites for English speakers (only known boards came up).
+
+**Added to boards.json (9):** Personio – ECDB Hamburg ("ecdb-gmbh-latest", analytics working student), Outdooractive (Immenstadt, Data Analyst), DRIVE Consulting (Aachen/Munich/Berlin, Data Analyst), base camp management consulting (Munich, Data/BI Analyst); Teamtailor – group.one Germany ("grouponede", Marketing Data Engineer Dortmund); SmartRecruiters – finanzen.net ("FinanzennetGmbH", two data-analyst roles), Bonial ("kaufDA", Berlin data analysts), Bertelsmann group ("Bertelsmann-Jobs", Riverty Senior Data Analyst – fills the Riverty gap from 2026-12-06); Workday – Valeo (valeo wd3/valeo_jobs, Werkstudent/Masterand Data Analytics Bietigheim). Board APIs could not be fetched from the sandbox (job pages were), so Job Hunter's own test decides.
+
+**Looked at, not added:** enmacc (EU Greenhouse, board showed no jobs), Paradox Cat (EU Greenhouse, page rate-limited, ML/CV only), epilot and Intersnack (Recruitee, no data role), helrom (Recruitee job gone), Nets/Nexi (SmartRecruiters "Nets" page could not be opened), REPA GROUP (job expired; already listed), boxine/tonies (robots disallow), MongoDB (Berlin roles are sales/solutions, ATS not seen), DWS (on Deutsche Bank's system, already covered), Allianz Direct (careers.allianz.com, already in SF_DOMAINS).
+
+**Suggested:**
+- Wayfair Berlin – Senior/Lead Data Analyst, Analytics Engineer internship, BI Analyst roles (English); jobs on a Radancy/dejobs front end – would need the Radancy reader suggested before.
+- Versicherungskammer Bayern (Munich) – Werkstudent/Praktikum Data & Analytics; jobs on the Sparkassen "mein-check-in.de" portal, not supported.
+- DekaBank / Union Investment (Frankfurt) – Werkstudent Data Lakehouse, data working students; own portals, ads also on JobTeaser/StepStone.
+- Berenberg (careers.berenberg.com, Hamburg) – Data Scientist Asset Management; own career site, ATS not identified.

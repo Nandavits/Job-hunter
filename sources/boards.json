@@ -2258,6 +2258,71 @@
       "region": "eu",
       "found": "2026-12-08",
       "why": "Berlin battery-storage/energy company; Energy System Analyst working student, M&A business analyst; board opened (7 Berlin jobs)"
+    },
+    {
+      "name": "ECDB (Hamburg)",
+      "ats": "personio",
+      "slug": "ecdb-gmbh-latest",
+      "found": "2026-12-08",
+      "why": "Hamburg e-commerce data platform; Werkstudent:in Analytics & Consulting open (board on jobs.personio.com)"
+    },
+    {
+      "name": "group.one Germany (dogado, Shore, checkdomain)",
+      "ats": "teamtailor",
+      "slug": "grouponede",
+      "found": "2026-12-08",
+      "why": "Hosting/SaaS group with German brands; Marketing Data Engineer in Dortmund open, jobs in Berlin/Munich/Halle"
+    },
+    {
+      "name": "finanzen.net",
+      "ats": "smartrecruiters",
+      "slug": "FinanzennetGmbH",
+      "found": "2026-12-08",
+      "why": "Karlsruhe finance portal/broker; (Senior) Data Analyst Brokerage and Marketing & Growth Data Analyst (remote Germany) open"
+    },
+    {
+      "name": "Bonial (kaufDA)",
+      "ats": "smartrecruiters",
+      "slug": "kaufDA",
+      "found": "2026-12-08",
+      "why": "Berlin retail-media company; Senior Data Analyst and Data Analyst Campaign Management, English ads"
+    },
+    {
+      "name": "Bertelsmann group (Riverty, Arvato) SmartRecruiters",
+      "ats": "smartrecruiters",
+      "slug": "Bertelsmann-Jobs",
+      "found": "2026-12-08",
+      "why": "Bertelsmann's SmartRecruiters board; Riverty Senior Data Analyst Berlin/Verl/Baden-Baden open (Riverty's ATS was not found on 2026-12-06)"
+    },
+    {
+      "name": "Outdooractive (Immenstadt)",
+      "ats": "personio",
+      "slug": "outdooractive",
+      "found": "2026-12-08",
+      "why": "Outdoor/tourism platform in the Allgäu; Data Analyst (f/m/d) open, English ad"
+    },
+    {
+      "name": "DRIVE Consulting",
+      "ats": "personio",
+      "slug": "drive-consulting",
+      "found": "2026-12-08",
+      "why": "Automotive/industrial consultancy; Data Analyst in Aachen/Munich/Berlin open"
+    },
+    {
+      "name": "base camp management consulting (Munich)",
+      "ats": "personio",
+      "slug": "basecamp",
+      "found": "2026-12-08",
+      "why": "PE reporting consultancy; Data Analyst / Business Intelligence Analyst Munich open"
+    },
+    {
+      "name": "Valeo (Germany)",
+      "ats": "workday",
+      "host": "valeo.wd3.myworkdayjobs.com",
+      "tenant": "valeo",
+      "site": "valeo_jobs",
+      "found": "2026-12-08",
+      "why": "Auto supplier with large German sites (Bietigheim, Erlangen, Kronach); Werkstudent/Masterand Data Analytics, data-mining internships"
     }
   ]
 }
