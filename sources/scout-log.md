@@ -503,3 +503,16 @@
 - Versicherungskammer Bayern (Munich) – Werkstudent/Praktikum Data & Analytics; jobs on the Sparkassen "mein-check-in.de" portal, not supported.
 - DekaBank / Union Investment (Frankfurt) – Werkstudent Data Lakehouse, data working students; own portals, ads also on JobTeaser/StepStone.
 - Berenberg (careers.berenberg.com, Hamburg) – Data Scientist Asset Management; own career site, ATS not identified.
+
+## 2026-12-08 (fourth run)
+
+**Searched:** sectors no list mentioned yet – municipal utilities (enercity, SWM, RheinEnergie, N-ERGIE, ENTEGA, Thüga), Hannover insurers (Hannover Re, VHV), market research (Ipsos, Civey, factworks, Dynata), media (ZDF, Deutsche Welle, WDR, Handelsblatt, DuMont, FAZ, Tagesspiegel), consumer/agri (BayWa, Südzucker, Panasonic, Europcar); Personio/Lever/Ashby/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for German working-student data roles (results were mostly aggregators: aijobs.net, builtin, heyjobs – all known); expat blog lists of job sites (tryapplynow, findenglish – only known boards).
+
+**Added to boards.json (4):** Hannover Re (SAP career site jobs.hannover-re.com, SuccessFactors confirmed; the data-analysis working-student ad opened was filled), enercity (Workday enercity wd3/enercity_extern, Data Scientist ML job), factworks (Personio "factworks-gmbh", Berlin Market Research Analyst), ZDF Sparks (Personio "zdf-sparks", Berlin AI Engineer).
+
+**Looked at, not added:** ZDF Digital (Personio, already via Arbeitnow), The Mobility House (Personio "tmh" – board page could not be opened this run), Clue (jobs only on VC boards/Welcome to the Jungle), Mya Systems (job closed), BayWa r.e. (Workday job IDs behind own site, tenant not found), Panasonic Industry (own job pages, ATS not named), Ipsos (ads only on aggregators), Tagesspiegel (softgarden, not supported), SWM, Südzucker, Europcar, Deutsche Welle (own portals/ATS not found).
+
+**Suggested:**
+- actupool.com – job board for actuaries and insurance/finance data roles (actuarial data scientist, pricing analytics); German/English; robots.txt and alerts not checked.
+- BayWa r.e. (baywa-re.de/de/stellenangebote, Munich) – working-student roles incl. controlling/budget-tool support; Workday "JR…" IDs behind its own site – try `python -m jobhunter discover` on one job page on the laptop.
+- Panasonic Industry Europe (industry.panasonic.eu/careers, Ottobrunn/Munich) – Data Architect & BI Specialist, Market and Business Intelligence Analyst; own job pages, would need a custom reader.

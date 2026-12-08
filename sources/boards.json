@@ -2323,6 +2323,36 @@
       "site": "valeo_jobs",
       "found": "2026-12-08",
       "why": "Auto supplier with large German sites (Bietigheim, Erlangen, Kronach); Werkstudent/Masterand Data Analytics, data-mining internships"
+    },
+    {
+      "name": "Hannover Re",
+      "ats": "successfactors",
+      "host": "jobs.hannover-re.com",
+      "found": "2026-12-08",
+      "why": "Hannover reinsurer; SAP career site (rmkcdn.successfactors.com, RMK-style /job/<City-Title>/<id>/ URLs) with Working Student Insurance Data Analysis and Data Science (LLM) roles; SF_DOMAINS only guessed hannover-re.com – Job Hunter's test decides"
+    },
+    {
+      "name": "enercity (Hannover)",
+      "ats": "workday",
+      "host": "enercity.wd3.myworkdayjobs.com",
+      "tenant": "enercity",
+      "site": "enercity_extern",
+      "found": "2026-12-08",
+      "why": "Hannover energy utility; Data Scientist Machine Learning & Optimization and ~30 open jobs, Workday site linked from enercity.de/karriere"
+    },
+    {
+      "name": "factworks (Berlin)",
+      "ats": "personio",
+      "slug": "factworks-gmbh",
+      "found": "2026-12-08",
+      "why": "Berlin market-research/insights firm; Market Research Analyst and Junior Market Research Consultant, English ads"
+    },
+    {
+      "name": "ZDF Sparks (Berlin)",
+      "ats": "personio",
+      "slug": "zdf-sparks",
+      "found": "2026-12-08",
+      "why": "ZDF's Berlin tech/AI subsidiary; (Junior) AI Engineer and data/tech roles, hybrid Berlin (ZDF Digital's board already reaches Job Hunter via Arbeitnow)"
     }
   ]
 }
