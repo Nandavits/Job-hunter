@@ -461,3 +461,17 @@
 - Bausch + Lomb (Berlin) – Werkstudent Business Intelligence, Business Analytics, FP&A working students; jobs on dejobs.org / Radancy front end – would need a Radancy reader (same as Evotec, Greystar, Mars).
 - games-career.com – German games-industry job board (game data analyst, BI roles at Kolibri, Gameforge, InnoGames, softgames); German/English mixed; robots.txt and alerts not checked.
 - softgames (jobs.softgames.de, Berlin) – Game Data Analyst (fully remote); own job pages with "/o/<slug>" paths, ATS not confirmed – try `python -m jobhunter discover https://jobs.softgames.de` on the laptop.
+
+## 2026-12-08
+
+**Searched:** AI start-ups (Aleph Alpha, Black Forest Labs, Langfuse, tacto); Personio/Teamtailor/Recruitee site searches for BI developers and analytics engineers (pmx, sikwel, otto chemie, Screening Eagle, Parfumado, Enfuce); multinationals and logistics firms no list had yet, on Workday/SmartRecruiters/SAP (HSBC, P&G, GE HealthCare, Honeywell, Hellmann, KSB, Air Liquide, CWS, KONE, Wolters Kluwer, LEGO, H&M, Alstom, Amadeus, Reckitt, PepsiCo, Nestlé, Rhenus); job-site listicles and German "Jobportale Tipps" posts (join.com blog, wearedevelopers, lingoda, berufsstart).
+
+**Added to boards.json (8):** Workday – KSB (ksb/KSB_ExternalCareerSite, Data Science internship Frankenthal), Air Liquide (airliquidehr/AirLiquideExternalCareer, German working-student roles), CWS (cws/CWS_Jobs, Werkstudent Business Intelligence Duisburg), Wolters Kluwer (wk/External, Hürth), LEGO (lego wd103/LEGO_External, Commercial Analytics WE m/f/d), Hellmann (hellmann wd103/hellmannexternaljobs, Data Analyst/Consultant); SmartRecruiters – H&M Group ("HMGroup", Hamburg office jobs confirmed); SAP career site – Alstom (jobsearch.alstom.com, successfactors.eu login seen; ad opened had closed). Board APIs cannot be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Aleph Alpha and tacto (jobs only on VC boards/aggregators), Langfuse (now ClickHouse, via Arbeitnow), Black Forest Labs (again research only), pmx and other small Personio boards (already via Arbeitnow), sikwel (join.com only), Parfumado (Amsterdam), HSBC Deutschland (portal.careers.hsbc.com, Workday tenant not found), P&G (pgcareers.com Radancy front end), GE HealthCare, Honeywell, Amadeus, PepsiCo, Reckitt (ATS address not found in search), KONE (Workday kone/Careers, no German data role seen), Nestlé (ads seen only on aggregators).
+
+**Suggested:**
+- Rhenus Group (rhenus.group/career/JR…) – Werkstudent Data Analytics, Nachhaltigkeitsanalyse; Workday job IDs behind its own front end, tenant not found – try `python -m jobhunter discover https://www.rhenus.group/career/JR112217/` on the laptop.
+- Startup Sucht – DACH start-up job board with weekly newsletter (email-alert source); robots.txt not checked.
+- OMR Jobs (omr.com) – digital-marketing job board incl. marketing/data analyst roles; German-language; robots.txt and alerts not checked.
+- Unicum (karriere.unicum.de) – student/graduate board for internships and working-student jobs; German-language; alerts not checked.

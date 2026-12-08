@@ -2119,6 +2119,74 @@
       "host": "corporate.gameforge.com",
       "found": "2026-12-07",
       "why": "Karlsruhe games company; Working Student Business Intelligence / AI (filled), Big Data Engineer; SAP career site (careerSiteCompanyId)"
+    },
+    {
+      "name": "KSB (Frankenthal)",
+      "ats": "workday",
+      "host": "ksb.wd3.myworkdayjobs.com",
+      "tenant": "ksb",
+      "site": "KSB_ExternalCareerSite",
+      "found": "2026-12-08",
+      "why": "Pump maker, Frankenthal HQ; Praktikum/Abschlussarbeit Data Science, Senior Financial Analyst, software roles"
+    },
+    {
+      "name": "Air Liquide Deutschland",
+      "ats": "workday",
+      "host": "airliquidehr.wd3.myworkdayjobs.com",
+      "tenant": "airliquidehr",
+      "site": "AirLiquideExternalCareer",
+      "found": "2026-12-08",
+      "why": "Industrial gases; many German working-student and intern roles (Düsseldorf, Norderstedt, Kornwestheim); Germany filter decides"
+    },
+    {
+      "name": "CWS (Duisburg)",
+      "ats": "workday",
+      "host": "cws.wd3.myworkdayjobs.com",
+      "tenant": "cws",
+      "site": "CWS_Jobs",
+      "found": "2026-12-08",
+      "why": "Hygiene/workwear services group, Duisburg HQ; Werkstudent Business Intelligence, Operations Business Analyst"
+    },
+    {
+      "name": "Wolters Kluwer Deutschland",
+      "ats": "workday",
+      "host": "wk.wd3.myworkdayjobs.com",
+      "tenant": "wk",
+      "site": "External",
+      "found": "2026-12-08",
+      "why": "Publisher/software; Hürth and Cologne-area working students and business consultants on site 'External'"
+    },
+    {
+      "name": "LEGO (Germany)",
+      "ats": "workday",
+      "host": "lego.wd103.myworkdayjobs.com",
+      "tenant": "lego",
+      "site": "LEGO_External",
+      "found": "2026-12-08",
+      "why": "Head of Commercial Analytics & Insights Western Europe (m/f/d) and other German office roles; Germany filter decides"
+    },
+    {
+      "name": "Hellmann Worldwide Logistics",
+      "ats": "workday",
+      "host": "hellmann.wd103.myworkdayjobs.com",
+      "tenant": "hellmann",
+      "site": "hellmannexternaljobs",
+      "found": "2026-12-08",
+      "why": "Osnabrück logistics group; Data Analyst / Data Consultant (Digital Customer Experience), IT roles; new Workday site (older ads on selectminds)"
+    },
+    {
+      "name": "H&M Group (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "HMGroup",
+      "found": "2026-12-08",
+      "why": "Hamburg office: Media Analyst Region Central Europe (m/f/d), data analyst/engineer roles; many store jobs, titles filter decides"
+    },
+    {
+      "name": "Alstom Deutschland",
+      "ats": "successfactors",
+      "host": "jobsearch.alstom.com",
+      "found": "2026-12-08",
+      "why": "Rail maker, Hennigsdorf/Berlin/Salzgitter; working students (performance management, global planning); SAP career site confirmed (successfactors.eu login)"
     }
   ]
 }
