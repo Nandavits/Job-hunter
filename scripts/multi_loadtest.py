@@ -85,7 +85,7 @@ def match(db: str) -> None:
     while True:
         with engine.connect() as conn:
             left = conn.execute(select(func.count()).select_from(schema.tasks).where(
-                schema.tasks.c.status.in_(["queued", "running"]))).scalar()
+                schema.tasks.c.status.in_(["queued", "running"]), schema.tasks.c.kind == "match")).scalar()
             workers = conn.execute(select(func.count(func.distinct(schema.tasks.c.locked_by)))
                                    .where(schema.tasks.c.status == "running")).scalar()
         if not left:
