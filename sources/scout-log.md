@@ -529,3 +529,16 @@
 - d.vinci reader – Ravensburger (ravensburger.dvinci-easy.com: Marketing Data Analyst, Werkstudent Data Management, Consumer Insights) and momox (noted 2026-12-07) both run on d.vinci; one reader would cover both.
 - EUMETSAT (Darmstadt) – Data Services Engineer, ML application developer, junior data roles (English); jobs on onlyfy (eumetsat.onlyfy.jobs), same system as NEURA Robotics – an onlyfy reader would cover both.
 - DKFZ (jobs.dkfz.de, Heidelberg) – Data Scientist and bioinformatics roles, English common; own portal, would need a custom reader.
+
+## 2026-12-09 (second run)
+
+**Searched:** names no list mentioned yet (Spryker, Candis, instagrid, Pitch, Factorial; hospitals Helios/Vivantes/Asklepios; Berlin housing companies Gewobag/HOWOGE/Deutsche Wohnen; research institutes DIW/WZB/Leibniz); Leipzig/Dresden and Nürnberg/Erlangen working-student data roles (results were StepStone pages); Köln start-ups and legal-tech start-ups on Personio; EU-Greenhouse/Lever/Ashby/Teamtailor/Recruitee site searches for Berlin/Munich/Hamburg data roles (mostly companies already covered); "Traineeprogramm 2027 Data Analytics" in retail/logistics (Deloitte, Lidl, Arvato, EDEKA – known); Reddit/expat posts on job sites (only known boards came up).
+
+**Added to boards.json (2):** Personio – prematch ("prematch-sports-gmbh", Köln, Werkstudent Data Research), Noxtua/Xayn ("xayn", Berlin legal AI, Data Engineer remote in Germany).
+
+**Looked at, not added:** Candis (Recruitee "candisgmbh", already via Arbeitnow), Spryker (own open-positions page, ATS not visible), Legalhero (Personio, only an AI-engineer role), Next Kraftwerke (own site; Shell group already covered), Fresenius/Helios, Vattenfall, E.ON, Deutsche Börse (already covered), Seven Senders and myne (looked at before), Factorial (own ATS, roles in Barcelona), quo data Dresden (own site), DIW Berlin (own site), Gewobag/HOWOGE (PDF ads / stellenmarkt.de), Vivantes (ads only on aggregators).
+
+**Suggested:**
+- instagrid (careers.instagrid.co, Ludwigsburg) – Director Technology Data & AI, Market Intelligence Specialist, Business Systems Analyst, working students; URLs look like Recruitee ("/o/<job>/c/new") on a custom domain, slug not found – try `python -m jobhunter discover https://careers.instagrid.co` on the laptop.
+- The Local Jobs (jobs.thelocal.com) – English-language job board for Germany/Europe; robots.txt and alerts not checked.
+- Leibniz Association job portal (leibniz-gemeinschaft.de/en/careers/jobs) – student-assistant and research data roles at DIW Berlin and other Leibniz institutes; English common; RSS/alerts not confirmed.

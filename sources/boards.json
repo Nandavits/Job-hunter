@@ -2383,6 +2383,20 @@
       "slug": "ptv-logistics",
       "found": "2026-12-09",
       "why": "Route-optimisation software company; working students incl. AI projects (Karlsruhe/remote Germany), FP&A; board not seen on Arbeitnow"
+    },
+    {
+      "name": "prematch (Köln)",
+      "ats": "personio",
+      "slug": "prematch-sports-gmbh",
+      "found": "2026-12-09",
+      "why": "Cologne sports-data start-up, Werkstudent Data Research / data-quality research analyst (Köln/Berlin, remote in DE)"
+    },
+    {
+      "name": "Noxtua (ex Xayn, Berlin)",
+      "ats": "personio",
+      "slug": "xayn",
+      "found": "2026-12-09",
+      "why": "Berlin legal-AI scale-up, Data Engineer (remote in Germany, offices Berlin/Munich)"
     }
   ]
 }
