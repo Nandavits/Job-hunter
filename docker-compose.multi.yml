@@ -30,7 +30,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U owner -d jobhunter"]
       interval: 5s
-      retries: 20
+      retries: 60
     restart: unless-stopped
 
   migrate:                                    # runs once at every start, then exits
@@ -63,7 +63,9 @@ services:
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/readyz',timeout=3)"]
       interval: 15s
-      retries: 3
+      timeout: 10s
+      retries: 5
+      start_period: 180s                      # a busy laptop needs time to start Python
     depends_on:
       migrate: {condition: service_completed_successfully}
 
