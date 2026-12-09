@@ -1,0 +1,421 @@
+"""Job Hunter for many users: queue, collect-once/match-per-user, budget, login, isolation, GDPR."""
+import os
+import time
+
+import pytest
+from sqlalchemy import select
+
+from jobhunter.models import Job
+from jobhunter.multiuser import queue, schema
+from jobhunter.multiuser.collect import run_collect, run_match, save_postings, use_budget
+from jobhunter.multiuser.files import LocalFiles, check_key
+from jobhunter.multiuser.security import (SecretBox, check_password, hash_password, make_session, sign, unsign)
+
+PROFILE = """personal:
+  first_name: Asha
+  last_name: Rao
+skills:
+  - Python
+  - SQL
+"""
+CONFIG = """search:
+  from_profile: false
+  title_keywords: [data engineer]
+  min_score: 0
+  locations: [berlin]
+  anywhere_in_germany: true
+"""
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("MULTI_KEY_DIR", str(tmp_path / "keys"))
+    monkeypatch.setenv("MULTI_SIGNUP", "invite")
+    monkeypatch.setenv("MULTI_INVITE_CODE", "letmein-2026")
+    monkeypatch.setenv("MULTI_PUBLIC_URL", "http://testserver")
+    monkeypatch.delenv("MULTI_MAIL_FROM", raising=False)
+    url = os.environ.get("MULTI_TEST_PG_URL") or f"sqlite:///{tmp_path / 'multi.db'}"
+    engine = schema.make_engine(url)
+    if url.startswith("postgresql"):
+        with engine.begin() as conn:
+            conn.exec_driver_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+    schema.migrate(engine)
+    return engine, LocalFiles(tmp_path / "files"), SecretBox(), tmp_path
+
+
+def add_user(engine, email, profile=PROFILE, config=CONFIG, region="germany"):
+    from jobhunter.multiuser.security import new_id
+    uid = new_id()
+    with engine.begin() as conn:
+        conn.execute(schema.users.insert().values(
+            id=uid, email=email, name="", password_hash=hash_password("correct horse 42"), email_verified=True,
+            role="user", session_version=1, region=region, matched_upto=0, daily_tailor_limit=2, disabled=False,
+            created_at=time.time()))
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=profile, config_yaml=config))
+    return uid
+
+
+def job(n, title="Data Engineer", desc="We use Python and SQL every day. " * 10):
+    return Job(source="greenhouse", external_id=str(n), company=f"Acme {n}", title=title,
+               url=f"https://example.com/{n}", location="Berlin", description=desc)
+
+
+# ------------------------------------------------------------------ security
+def test_passwords_and_tokens(env):
+    stored = hash_password("correct horse 42")
+    assert stored.startswith("scrypt$") and check_password("correct horse 42", stored)
+    assert not check_password("wrong", stored)
+    token = sign({"u": "u1"}, "verify", 60)
+    assert unsign(token, "verify")["u"] == "u1"
+    assert unsign(token, "reset") is None                  # a verify link is not a reset link
+    assert unsign(token[:-2] + "xx", "verify") is None      # forged
+    assert unsign(sign({"u": "u1"}, "verify", -1), "verify") is None   # expired
+    box = SecretBox()
+    sealed = box.seal("sk-ant-secret")
+    assert "secret" not in sealed and box.open(sealed) == "sk-ant-secret"
+
+
+def test_old_web_app_passwords_still_work(env):
+    from jobhunter import webapp
+    old = webapp.hash_password("old password 1")
+    assert check_password("old password 1", "pbkdf2$" + old)
+
+
+def test_file_keys_cannot_escape(env):
+    _, files, _, _ = env
+    with pytest.raises(ValueError):
+        check_key("users/u0123456789abcdef/../../etc/passwd")
+    with pytest.raises(ValueError):
+        files.put("other/place.txt", b"x")
+    files.put("users/u0123456789abcdef/docs/a.pdf", b"pdf")
+    assert files.get("users/u0123456789abcdef/docs/a.pdf") == b"pdf"
+    assert files.delete_prefix("users/u0123456789abcdef/") == 1
+
+
+# ------------------------------------------------------------------ queue
+def test_queue_claims_each_task_once_and_retries(env):
+    engine = env[0]
+    with engine.begin() as conn:
+        a = queue.enqueue(conn, "match", {}, None, dedupe_key="k1")
+        assert queue.enqueue(conn, "match", {}, None, dedupe_key="k1") is None      # idempotent
+        queue.enqueue(conn, "collect", {}, None, priority=1)
+    first = queue.claim(engine, "w1")
+    assert first["kind"] == "collect"                                              # priority first
+    second = queue.claim(engine, "w2")
+    assert second["id"] == a and queue.claim(engine, "w3") is None
+    assert queue.fail(engine, second, "boom") == "queued"
+    assert queue.claim(engine, "w1") is None                                       # waits before retrying
+    queue.done(engine, first["id"])
+    assert queue.counts(engine)["collect"]["done"] == 1
+
+
+def test_dead_worker_task_is_taken_over(env):
+    engine = env[0]
+    with engine.begin() as conn:
+        queue.enqueue(conn, "match", {}, None)
+    task = queue.claim(engine, "w1")
+    with engine.begin() as conn:
+        conn.execute(schema.tasks.update().values(locked_at=time.time() - 3600))
+    assert queue.requeue_stale(engine) == 1
+    assert queue.claim(engine, "w2")["id"] == task["id"]
+
+
+def test_schedule_queues_one_collect_however_many_workers(env):
+    from jobhunter.multiuser.worker import schedule_due
+    engine = env[0]
+    assert schedule_due(engine) is True
+    assert schedule_due(engine) is False and schedule_due(engine) is False
+    assert queue.counts(engine)["collect"]["queued"] == 1
+
+
+# ------------------------------------------------------------------ collect once, match per user
+def test_collect_once_for_everybody_then_match_each_user(env):
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    b = add_user(engine, "b@example.com", config=CONFIG.replace("data engineer", "nurse"))
+    calls = []
+
+    def fake_collect(settings, keep=None, session=None):
+        calls.append(settings)
+        return [job(1), job(2), job(3, title="Nurse"), job(4, title="Chef")]
+
+    result = run_collect(engine, collect=fake_collect)
+    assert len(calls) == 1                             # ONE search for both users
+    assert result["new"] == 3                          # the chef job nobody wants is not stored
+    assert run_collect(engine, collect=fake_collect)["new"] == 0          # stored once
+    ra, rb = run_match(engine, a), run_match(engine, b)
+    assert ra["kept"] == 2 and rb["kept"] == 1
+    assert run_match(engine, a)["scored"] == 0         # only new postings are scored next time
+    with engine.connect() as conn:
+        mine = {r[0] for r in conn.execute(select(schema.matches.c.posting_uid).where(schema.matches.c.user_id == a))}
+    assert job(3, title="Nurse").uid not in mine
+
+
+def test_match_queues_cvs_only_with_a_key(env):
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    b = add_user(engine, "b@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    save_postings(engine, [job(1), job(2)], "germany")
+    assert run_match(engine, a)["tailor_queued"] == 2
+    assert run_match(engine, b)["tailor_queued"] == 0
+
+
+def test_daily_budget(env):
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    assert use_budget(engine, a) and use_budget(engine, a)
+    assert not use_budget(engine, a)                   # limit 2 per day
+
+
+def test_tailor_uses_own_key_and_stores_files(env):
+    from types import SimpleNamespace
+    from jobhunter.multiuser.tailoring import run_tailor
+    engine, files, box, tmp = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("my-own-key-123456789"), hint=""))
+    save_postings(engine, [job(1)], "germany")
+    run_match(engine, a)
+    seen = {}
+
+    def fake_tailor(profile, job, api_key="", model="", language="en", **_):
+        seen["key"] = api_key
+        return SimpleNamespace(letter_paragraphs=["Hi"], engine="fake")
+
+    def fake_docs(profile, t, job, out, make_pdf=True):
+        (out / "cv.pdf").write_bytes(b"%PDF cv")
+        (out / "letter.pdf").write_bytes(b"%PDF letter")
+        return {"cv_pdf": str(out / "cv.pdf"), "letter_pdf": str(out / "letter.pdf")}
+
+    import jobhunter.multiuser.tailoring as tl
+    import jobhunter.humanize as hz
+    orig = hz.humanize_paragraphs
+    hz.humanize_paragraphs = lambda p, *a, **k: p
+    try:
+        out = run_tailor(engine, files, box, a, job(1).uid, tailor_fn=fake_tailor, documents_fn=fake_docs)
+    finally:
+        hz.humanize_paragraphs = orig
+    assert seen["key"] == "my-own-key-123456789"
+    assert all(f.startswith(f"users/{a}/docs/") for f in out["files"])
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "prepared"
+    assert tl  # module imported
+
+
+# ------------------------------------------------------------------ the web app
+@pytest.fixture()
+def client(env):
+    from fastapi.testclient import TestClient
+    from jobhunter.multiuser.api import create_app
+    engine, files, box, tmp = env
+    c = TestClient(create_app(engine=engine, files=files, box=box))
+    c.headers["origin"] = "http://testserver"
+    return c, engine, tmp
+
+
+def verify_link(tmp):
+    text = (tmp / "keys" / "outbox.log").read_text()
+    return "/verify" + text.rsplit("/verify", 1)[1].split()[0]
+
+
+def sign_up(c, tmp, email="new@example.com"):
+    r = c.post("/signup", data={"email": email, "password": "a long password 1", "invite": "letmein-2026"},
+               follow_redirects=False)
+    assert r.status_code == 303
+    return c.get(verify_link(tmp), follow_redirects=False)
+
+
+def test_signup_needs_invite_and_email_verification(client):
+    c, engine, tmp = client
+    r = c.post("/signup", data={"email": "x@example.com", "password": "a long password 1", "invite": "nope"})
+    assert r.status_code == 400
+    c.post("/signup", data={"email": "x@example.com", "password": "a long password 1", "invite": "letmein-2026"})
+    r = c.post("/login", data={"email": "x@example.com", "password": "a long password 1"})
+    assert r.status_code == 403 and "confirm" in r.text           # not verified yet
+    r = c.get(verify_link(tmp), follow_redirects=False)
+    assert r.status_code == 303 and "jh" in r.cookies
+    assert c.get("/").status_code == 200 and "My jobs" in c.get("/").text
+
+
+def test_login_rate_limit(client):
+    c, engine, tmp = client
+    add_user(engine, "a@example.com")
+    for _ in range(8):
+        assert c.post("/login", data={"email": "a@example.com", "password": "wrong"}).status_code == 401
+    r = c.post("/login", data={"email": "a@example.com", "password": "correct horse 42"})
+    assert r.status_code == 429
+
+
+def test_forms_from_other_sites_are_refused(client):
+    c, engine, tmp = client
+    r = c.post("/login", data={"email": "a@example.com", "password": "x"}, headers={"origin": "https://evil.example"})
+    assert r.status_code == 403
+
+
+def test_users_only_see_their_own_jobs_and_files(client):
+    c, engine, tmp = client
+    sign_up(c, tmp, "one@example.com")
+    with engine.connect() as conn:
+        one = conn.execute(select(schema.users.c.id).where(schema.users.c.email == "one@example.com")).scalar()
+    other = add_user(engine, "two@example.com")
+    save_postings(engine, [job(7, title="Secret Job At Other")], "germany")
+    with engine.begin() as conn:
+        conn.execute(schema.matches.insert().values(user_id=other, posting_uid=job(7).uid, score=90, status="prepared",
+                                                    cv_key=f"users/{other}/docs/x/cv.pdf", matched_at=time.time()))
+    assert "Secret Job At Other" not in c.get("/").text
+    assert c.get(f"/jobs/{job(7).uid}/file/cv").status_code == 404
+    c.post(f"/jobs/{job(7).uid}/status", data={"status": "rejected"})
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == other)).scalar() == "prepared"
+    assert one
+
+
+def test_profile_key_export_and_delete(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    assert "first_name" in c.get("/account").text
+    r = c.post("/account/profile", data={"text": PROFILE})
+    assert "Profile%20saved" in r.headers.get("location", "") or r.status_code in (200, 303)
+    c.post("/account/key", data={"key": "sk-ant-api03-abcdefghijklmnop1234"})
+    page = c.get("/account").text
+    assert "…1234" in page and "abcdefghijklmnop" not in page          # never shown again
+    with engine.connect() as conn:
+        sealed = conn.execute(select(schema.secrets_table.c.value)).scalar()
+    assert "abcdefghijklmnop" not in sealed                            # encrypted in the database
+    data = c.get("/account/export").json()
+    assert data["profile"]["profile_yaml"] == PROFILE and "password_hash" not in data["account"]
+    r = c.post("/account/delete", data={"confirm": "DELETE"}, follow_redirects=False)
+    assert r.status_code == 303
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.users)).first() is None
+        assert conn.execute(select(schema.profiles)).first() is None
+        assert conn.execute(select(schema.user_secrets if hasattr(schema, "user_secrets") else schema.secrets_table)).first() is None
+
+
+def test_password_reset_ends_old_sessions(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    old_cookie = c.cookies.get("jh")
+    c.post("/forgot", data={"email": "new@example.com"})
+    text = (tmp / "keys" / "outbox.log").read_text()
+    token = text.rsplit("/reset?t=", 1)[1].split()[0]
+    r = c.post("/reset", data={"t": token, "password": "another long pw 9"}, follow_redirects=False)
+    assert "Password%20changed" in r.headers["location"]
+    c.cookies.set("jh", old_cookie)
+    assert c.get("/", follow_redirects=False).status_code == 303       # old session no longer valid
+    r = c.post("/reset", data={"t": token, "password": "third long pw 99"}, follow_redirects=False)
+    assert "not%20valid" in r.headers["location"]                      # a reset link works once
+
+
+def test_google_sign_in_checks(env, monkeypatch):
+    from jobhunter.multiuser import auth
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "cid")
+    good = {"iss": "https://accounts.google.com", "aud": "cid", "exp": time.time() + 60, "nonce": "n",
+            "sub": "123", "email": "A@Example.com", "email_verified": True, "name": "A"}
+    assert auth.check_claims(good, "n")["email"] == "a@example.com"
+    for bad in ({"aud": "other"}, {"iss": "evil"}, {"exp": 1}, {"nonce": "x"}, {"email_verified": False}):
+        with pytest.raises(ValueError):
+            auth.check_claims({**good, **bad}, "n")
+
+
+def test_google_flow_creates_account_with_invite(client, monkeypatch):
+    import base64
+    import json
+    c, engine, tmp = client
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "cid")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "secret")
+    r = c.get("/auth/google", follow_redirects=False)
+    assert r.headers["location"].startswith("https://accounts.google.com/")
+    from urllib.parse import parse_qs, urlparse
+    q = parse_qs(urlparse(r.headers["location"]).query)
+    claims = {"iss": "accounts.google.com", "aud": "cid", "exp": time.time() + 60, "nonce": q["nonce"][0],
+              "sub": "g-42", "email": "g@example.com", "email_verified": True, "name": "Gee"}
+    token = "x." + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".y"
+
+    class Http:
+        @staticmethod
+        def post(url, data=None, timeout=None):
+            assert data["code_verifier"] and data["code"] == "abc"
+            return type("R", (), {"status_code": 200, "json": lambda self: {"id_token": token}})()
+
+    c.app.state  # app exists
+    from jobhunter.multiuser.api import create_app
+    from fastapi.testclient import TestClient
+    app = create_app(engine=engine, files=LocalFiles(tmp / "files"), box=SecretBox(), http=Http)
+    c2 = TestClient(app)
+    c2.headers["origin"] = "http://testserver"
+    c2.cookies.set("jh_oauth", r.cookies.get("jh_oauth") or c.cookies.get("jh_oauth"))
+    r = c2.get(f"/auth/google/callback?code=abc&state={q['state'][0]}", follow_redirects=False)
+    assert r.headers["location"] == "/signup/google"
+    r = c2.post("/signup/google", data={"invite": "letmein-2026"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/account")
+    with engine.connect() as conn:
+        row = conn.execute(select(schema.users)).mappings().one()
+    assert row["google_sub"] == "g-42" and row["email_verified"] and not row["password_hash"]
+
+
+def test_healthz_and_admin_hidden(client):
+    c, engine, tmp = client
+    assert c.get("/healthz").text == "ok" and c.get("/readyz").text == "ready"
+    sign_up(c, tmp)
+    assert c.get("/admin").status_code == 404
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    assert "Queue" in c.get("/admin").text
+
+
+# ------------------------------------------------------------------ PostgreSQL row-level security
+@pytest.mark.skipif(not os.environ.get("MULTI_TEST_PG_URL"), reason="needs a PostgreSQL test database")
+def test_database_itself_hides_other_users_rows(env):
+    from sqlalchemy import create_engine, text
+    engine = env[0]
+    a, b = add_user(engine, "a@example.com"), add_user(engine, "b@example.com")
+    save_postings(engine, [job(1)], "germany")
+    with engine.begin() as conn:
+        for u in (a, b):
+            conn.execute(schema.matches.insert().values(user_id=u, posting_uid=job(1).uid, score=1, status="new"))
+        conn.exec_driver_sql("ALTER ROLE jobhunter_app LOGIN PASSWORD 'apppw'")
+    app_url = os.environ["MULTI_TEST_PG_URL"].replace("//", "//jobhunter_app:apppw@", 1).split("@", 1)
+    app_url = app_url[0] + "@" + app_url[1].split("@")[-1]
+    app = create_engine(app_url)
+    with schema.as_user(app, a) as conn:
+        rows = conn.execute(text("SELECT user_id FROM matches")).all()      # no WHERE: the database filters
+    assert [r[0] for r in rows] == [a]
+    with app.connect() as conn:                                              # no user set: nothing at all
+        assert conn.execute(text("SELECT count(*) FROM matches")).scalar() == 0
+    with pytest.raises(Exception):
+        with schema.as_user(app, a) as conn:                                 # cannot write rows for b
+            conn.execute(schema.matches.insert().values(user_id=b, posting_uid="zzz", score=1, status="new"))
+
+
+@pytest.mark.skipif(not os.environ.get("MULTI_TEST_PG_URL"), reason="needs a PostgreSQL test database")
+def test_web_app_works_as_the_restricted_database_role(env):
+    """The API runs as jobhunter_app (RLS applies, cannot change tables): every page must still work."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from jobhunter.multiuser.api import create_app
+    engine, files, box, tmp = env
+    with engine.begin() as conn:
+        conn.exec_driver_sql("ALTER ROLE jobhunter_app LOGIN PASSWORD 'apppw'")
+    base = os.environ["MULTI_TEST_PG_URL"]
+    app_engine = create_engine(base.replace("://jobhunter@", "://jobhunter_app:apppw@"))
+    save_postings(engine, [job(1)], "germany")
+    c = TestClient(create_app(engine=app_engine, files=files, box=box))
+    c.headers["origin"] = "http://testserver"
+    sign_up(c, tmp)
+    assert c.post("/account/profile", data={"text": PROFILE}, follow_redirects=False).status_code == 303
+    assert c.post("/account/key", data={"key": "sk-ant-api03-abcdefghijklmnop1234"},
+                  follow_redirects=False).status_code == 303
+    assert c.post("/account/search-now", follow_redirects=False).status_code == 303
+    with engine.connect() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+    run_match(engine, uid)                                  # the worker (owner role) scores the job
+    page = c.get("/").text
+    assert "Data Engineer" in page
+    assert c.post(f"/jobs/{job(1).uid}/status", data={"status": "applied"}, follow_redirects=False).status_code == 303
+    assert c.get("/account/export").status_code == 200
+    assert c.post("/account/delete", data={"confirm": "DELETE"}, follow_redirects=False).status_code == 303
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.users)).first() is None

@@ -1,0 +1,770 @@
+"""The web app for many users. Stateless: run 2-4 copies behind the load balancer; any copy can answer any
+request, because sessions are signed cookies, data is in PostgreSQL and files are in file storage.
+
+Heavy work (searching, scoring, writing CVs) never happens here: a click only puts a task in the queue.
+"""
+
+import html
+import json
+import logging
+import os
+import re
+import time
+from datetime import date
+from urllib.parse import quote, urlparse
+
+from sqlalchemy import and_, delete, func, insert, select, text, update
+
+from . import auth, queue
+from .files import make_files
+from .schema import (as_user, audit, database_url, login_attempts, make_engine, matches, now, postings, profiles,
+                     secrets_table, tasks, usage, users)
+from .security import (SESSION_DAYS, SecretBox, check_password, hash_password, key_hint, make_session, new_id,
+                       password_problem, sign, unsign)
+from .tailoring import profile_ok
+
+log = logging.getLogger("jobhunter")
+COOKIE = "jh"
+STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "skipped"]
+OPEN = ("new", "prepared")
+EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
+
+STYLE = """<style>
+*{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1f2328;background:#f6f8fa}
+header{background:#fff;border-bottom:1px solid #d0d7de;padding:10px 24px;display:flex;gap:18px;align-items:center}
+header b{font-size:17px;margin-right:auto}main{max-width:1100px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:18px;margin:0 0 16px}
+.narrow{max-width:420px;margin:60px auto}input,textarea,select{width:100%;padding:9px;border:1px solid #d0d7de;border-radius:6px;font:inherit;margin:4px 0 12px}
+textarea{font:13px/1.4 ui-monospace,Consolas,monospace;min-height:320px}
+button,.btn{display:inline-block;padding:8px 14px;background:#1f6feb;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer;text-decoration:none}
+.btn.g{background:#fff;color:#1f2328;border:1px solid #d0d7de}.btn.red,button.red{background:#cf222e}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #eaeef2;text-align:left;vertical-align:top}
+th{font-size:13px;color:#656d76}.score{font-weight:700}.muted{color:#656d76;font-size:13px}
+.err{background:#ffebe9;padding:10px;border-radius:6px;margin-bottom:12px}.ok{background:#dafbe1;padding:10px;border-radius:6px;margin-bottom:12px}
+.tabs a{margin-right:12px}.pill{background:#eaeef2;border-radius:10px;padding:1px 8px;font-size:12px}
+td form{display:inline}td select{width:auto;margin:0;padding:3px}a{color:#0969da}
+</style>"""
+
+
+def esc(value) -> str:
+    return html.escape(str(value if value is not None else ""))
+
+
+def safe_link(url: str) -> str:
+    return url if (url or "").startswith(("https://", "http://")) else "#"
+
+
+def page(title: str, body: str, user: dict | None = None) -> str:
+    nav = ""
+    if user:
+        admin = '<a href="/admin">Admin</a>' if user["role"] == "admin" else ""
+        nav = (f'<header><b>Job Hunter</b><a href="/">My jobs</a><a href="/account">Profile &amp; key</a>{admin}'
+               f'<span class="muted">{esc(user["email"])}</span>'
+               f'<form method="post" action="/logout" style="margin:0"><button class="btn g">Sign out</button></form></header>')
+    return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+            f"<title>{esc(title)} – Job Hunter</title>{STYLE}</head><body>{nav}<main>{body}</main></body></html>")
+
+
+def create_app(engine=None, files=None, box=None, http=None):
+    from fastapi import FastAPI, Form, Request
+    from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+
+    engine = engine or make_engine(database_url(app=True))
+    files = files or make_files()
+    box = box or SecretBox()
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    secure_cookies = auth.public_url().startswith("https://")
+    signup_mode = os.environ.get("MULTI_SIGNUP", "invite").lower()          # invite | open | closed
+
+    # ------------------------------------------------------------------ plumbing
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        if request.method == "POST" and not request.url.path.startswith("/auth/google") and not same_origin(request):
+            return PlainTextResponse("This form must be sent from Job Hunter's own page.", status_code=403)
+        resp = await call_next(request)
+        resp.headers.update({
+            "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
+            "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                                       "form-action 'self' https://accounts.google.com; frame-ancestors 'none'",
+            "X-Served-By": os.environ.get("HOSTNAME", "api"),      # shows the load balancer at work
+        })
+        if secure_cookies:
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return resp
+
+    def same_origin(request: Request) -> bool:
+        origin = request.headers.get("origin") or request.headers.get("referer") or ""
+        if not origin:
+            return False
+        o = urlparse(origin)
+        mine = {urlparse(auth.public_url()).netloc, request.headers.get("host", "")}
+        return o.scheme in ("http", "https") and o.netloc in mine
+
+    def client_ip(request: Request) -> str:
+        if os.environ.get("MULTI_TRUST_PROXY"):
+            return request.headers.get("x-real-ip") or request.headers.get("cf-connecting-ip") or "?"
+        return request.client.host if request.client else "?"
+
+    def blocked(keys: list[str], tries: int = 8, window: int = 900) -> bool:
+        """Too many failed sign-ins for this IP or email (shared by all API copies through the database)."""
+        with engine.begin() as conn:
+            conn.execute(delete(login_attempts).where(login_attempts.c.at < now() - 86400))
+            for key in keys:
+                n = conn.execute(select(func.count()).where(and_(login_attempts.c.key == key,
+                                                                 login_attempts.c.at > now() - window))).scalar()
+                if n >= tries:
+                    return True
+        return False
+
+    def failed(keys: list[str]) -> None:
+        with engine.begin() as conn:
+            for key in keys:
+                conn.execute(insert(login_attempts).values(key=key, at=now()))
+
+    def log_event(user_id: str, action: str, request: Request | None = None, detail: str = "") -> None:
+        with engine.begin() as conn:
+            conn.execute(insert(audit).values(user_id=user_id, action=action, detail=detail[:500],
+                                              ip=client_ip(request) if request else "", at=now()))
+
+    def current(request: Request) -> dict | None:
+        data = unsign(request.cookies.get(COOKIE), "session")
+        if not data:
+            return None
+        with engine.connect() as conn:
+            row = conn.execute(select(users).where(users.c.id == data["u"])).mappings().first()
+        if not row or row["disabled"] or row["session_version"] != data["v"] or not row["email_verified"]:
+            return None
+        return dict(row)
+
+    def signed_in(request: Request, user: dict, to: str = "/") -> RedirectResponse:
+        resp = RedirectResponse(to, status_code=303)
+        resp.set_cookie(COOKIE, make_session(user["id"], user["session_version"]), max_age=SESSION_DAYS * 86400,
+                        httponly=True, samesite="lax", secure=secure_cookies)
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == user["id"]).values(last_login=now()))
+        log_event(user["id"], "login", request)
+        return resp
+
+    def go_login(msg: str = "") -> RedirectResponse:
+        return RedirectResponse("/login" + (f"?msg={quote(msg)}" if msg else ""), status_code=303)
+
+    def find_user(**where) -> dict | None:
+        (col, value), = where.items()
+        with engine.connect() as conn:
+            row = conn.execute(select(users).where(users.c[col] == value)).mappings().first()
+        return dict(row) if row else None
+
+    def create_user(email: str, name: str = "", password: str = "", google_sub: str | None = None,
+                    verified: bool = False) -> dict:
+        uid = new_id()
+        with engine.begin() as conn:
+            conn.execute(insert(users).values(
+                id=uid, email=email, name=name, password_hash=hash_password(password) if password else "",
+                google_sub=google_sub, email_verified=verified, role="user", session_version=1, region="germany",
+                matched_upto=0, daily_tailor_limit=int(os.environ.get("MULTI_DAILY_CVS", "10")), disabled=False,
+                created_at=now()))
+        return find_user(id=uid)
+
+    def send_verify(user: dict) -> None:
+        token = sign({"u": user["id"], "e": user["email"]}, "verify", 3 * 86400)
+        auth.send_mail(user["email"], "Confirm your Job Hunter account",
+                       f"Hello,\n\nplease confirm your email address for Job Hunter:\n"
+                       f"{auth.public_url()}/verify?t={token}\n\nThe link works for 3 days. "
+                       f"If you did not sign up, ignore this email.\n")
+
+    def invite_ok(code: str) -> bool:
+        import hmac
+        want = os.environ.get("MULTI_INVITE_CODE", "")
+        return bool(want) and hmac.compare_digest(code.strip(), want)
+
+    # ------------------------------------------------------------------ health (load balancer checks these)
+    @app.get("/healthz")
+    def healthz():
+        return PlainTextResponse("ok")
+
+    @app.get("/readyz")
+    def readyz():
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return PlainTextResponse("ready")
+        except Exception:
+            return PlainTextResponse("database unreachable", status_code=503)
+
+    # ------------------------------------------------------------------ sign in / sign up
+    def login_form(msg: str = "", err: str = "") -> str:
+        google = ('<p><a class="btn g" style="width:100%;text-align:center" href="/auth/google">'
+                  'Continue with Google</a></p><p class="muted" style="text-align:center">or</p>'
+                  if auth.google_enabled() else "")
+        signup = '<a href="/signup">Create an account</a> · ' if signup_mode != "closed" else ""
+        return page("Sign in", f"""<div class="card narrow"><h2>Sign in</h2>
+          {f'<div class="ok">{esc(msg)}</div>' if msg else ''}{f'<div class="err">{esc(err)}</div>' if err else ''}
+          {google}<form method="post" action="/login"><label>Email<input name="email" type="email" required autocomplete="email"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button style="width:100%">Sign in</button></form>
+          <p class="muted">{signup}<a href="/forgot">Forgot password?</a></p></div>""")
+
+    @app.get("/login", response_class=HTMLResponse)
+    def login_page(msg: str = ""):
+        return login_form(msg=msg)
+
+    @app.post("/login", response_class=HTMLResponse)
+    def login(request: Request, email: str = Form(...), password: str = Form(...)):
+        email = email.strip().lower()
+        keys = [f"ip:{client_ip(request)}", f"email:{email}"]
+        if blocked(keys):
+            return HTMLResponse(login_form(err="Too many attempts. Please wait 15 minutes."), status_code=429)
+        user = find_user(email=email)
+        if not user or not user["password_hash"] or not check_password(password, user["password_hash"]):
+            failed(keys)
+            if user and not user["password_hash"] and user["google_sub"]:
+                return HTMLResponse(login_form(err="This account signs in with Google."), status_code=401)
+            return HTMLResponse(login_form(err="Email or password is wrong."), status_code=401)
+        if user["disabled"]:
+            return HTMLResponse(login_form(err="This account is switched off. Ask the admin."), status_code=403)
+        if not user["email_verified"]:
+            send_verify(user)
+            return HTMLResponse(login_form(err="Please confirm your email first: we just sent the link again."),
+                                status_code=403)
+        if user["password_hash"].startswith("pbkdf2$"):          # imported account: upgrade to scrypt now
+            with engine.begin() as conn:
+                conn.execute(update(users).where(users.c.id == user["id"]).values(password_hash=hash_password(password)))
+        return signed_in(request, user)
+
+    def signup_form(err: str = "", email: str = "") -> str:
+        invite = ('<label>Invite code<input name="invite" required autocomplete="off"></label>'
+                  if signup_mode == "invite" else "")
+        google = ('<p><a class="btn g" style="width:100%;text-align:center" href="/auth/google">Sign up with Google'
+                  '</a></p><p class="muted" style="text-align:center">or with email</p>' if auth.google_enabled() else "")
+        return page("Create account", f"""<div class="card narrow"><h2>Create your account</h2>
+          {f'<div class="err">{esc(err)}</div>' if err else ''}{google}
+          <form method="post" action="/signup">{invite}<label>Name<input name="name" autocomplete="name"></label>
+          <label>Email<input name="email" type="email" required value="{esc(email)}" autocomplete="email"></label>
+          <label>Password (10+ characters)<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+          <button style="width:100%">Create account</button></form><p class="muted"><a href="/login">I have an account</a></p></div>""")
+
+    @app.get("/signup", response_class=HTMLResponse)
+    def signup_page():
+        if signup_mode == "closed":
+            return go_login("New accounts are not open right now.")
+        return signup_form()
+
+    @app.post("/signup", response_class=HTMLResponse)
+    def signup(request: Request, email: str = Form(...), password: str = Form(...), name: str = Form(""),
+               invite: str = Form("")):
+        email = email.strip().lower()
+        if signup_mode == "closed":
+            return go_login()
+        if blocked([f"signup:{client_ip(request)}"], tries=10, window=3600):
+            return HTMLResponse(signup_form("Too many sign-ups from here. Try later."), status_code=429)
+        failed([f"signup:{client_ip(request)}"])                   # counts every sign-up, not only failed ones
+        if signup_mode == "invite" and not invite_ok(invite):
+            return HTMLResponse(signup_form("The invite code is not right.", email), status_code=400)
+        if not EMAIL.match(email):
+            return HTMLResponse(signup_form("Please enter a valid email address.", email), status_code=400)
+        problem = password_problem(password, email)
+        if problem:
+            return HTMLResponse(signup_form(problem, email), status_code=400)
+        user = find_user(email=email)
+        if user is None:
+            user = create_user(email, name.strip()[:100], password)
+            log_event(user["id"], "signup", request)
+            send_verify(user)
+        elif not user["email_verified"]:
+            send_verify(user)
+        # the same answer whether or not the email had an account (nobody can probe who uses Job Hunter)
+        return go_login(f"Almost done: we sent a confirmation link to {email}.")
+
+    @app.get("/verify")
+    def verify(request: Request, t: str = ""):
+        data = unsign(t, "verify")
+        user = find_user(id=data["u"]) if data else None
+        if not user or user["email"] != data["e"]:
+            return go_login("That link is not valid any more. Sign in to get a new one.")
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == user["id"]).values(email_verified=True))
+        log_event(user["id"], "email verified", request)
+        return signed_in(request, {**user, "email_verified": True}, "/account?welcome=1")
+
+    @app.get("/forgot", response_class=HTMLResponse)
+    def forgot_page():
+        return page("Forgot password", """<div class="card narrow"><h2>Reset your password</h2>
+          <form method="post" action="/forgot"><label>Email<input name="email" type="email" required></label>
+          <button style="width:100%">Send me a link</button></form></div>""")
+
+    @app.post("/forgot")
+    def forgot(request: Request, email: str = Form(...)):
+        email = email.strip().lower()
+        if not blocked([f"forgot:{client_ip(request)}"], tries=5, window=3600):
+            failed([f"forgot:{client_ip(request)}"])
+            user = find_user(email=email)
+            if user and not user["disabled"]:
+                token = sign({"u": user["id"], "v": user["session_version"]}, "reset", 3600)
+                auth.send_mail(email, "Reset your Job Hunter password",
+                               f"Hello,\n\nset a new password here (works for 1 hour, once):\n"
+                               f"{auth.public_url()}/reset?t={token}\n\nIf you did not ask for this, ignore it.\n")
+        return go_login("If that email has an account, a reset link is on its way.")
+
+    @app.get("/reset", response_class=HTMLResponse)
+    def reset_page(t: str = "", err: str = ""):
+        return page("New password", f"""<div class="card narrow"><h2>Choose a new password</h2>
+          {f'<div class="err">{esc(err)}</div>' if err else ''}
+          <form method="post" action="/reset"><input type="hidden" name="t" value="{esc(t)}">
+          <label>New password (10+ characters)<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+          <button style="width:100%">Save</button></form></div>""")
+
+    @app.post("/reset")
+    def reset(request: Request, t: str = Form(...), password: str = Form(...)):
+        data = unsign(t, "reset")
+        user = find_user(id=data["u"]) if data else None
+        if not user or user["session_version"] != data["v"]:           # used once already, or old
+            return go_login("That link is not valid any more. Ask for a new one.")
+        problem = password_problem(password, user["email"])
+        if problem:
+            return RedirectResponse(f"/reset?t={quote(t)}&err={quote(problem)}", status_code=303)
+        with engine.begin() as conn:                                    # new version: old sessions end
+            conn.execute(update(users).where(users.c.id == user["id"]).values(
+                password_hash=hash_password(password), session_version=user["session_version"] + 1,
+                email_verified=True))
+        log_event(user["id"], "password reset", request)
+        return go_login("Password changed. Please sign in.")
+
+    @app.api_route("/logout", methods=["GET", "POST"])
+    def logout():
+        resp = go_login("Signed out.")
+        resp.delete_cookie(COOKIE)
+        return resp
+
+    @app.post("/logout-everywhere")
+    def logout_everywhere(request: Request):
+        user = current(request)
+        if user:
+            with engine.begin() as conn:
+                conn.execute(update(users).where(users.c.id == user["id"])
+                             .values(session_version=users.c.session_version + 1))
+            log_event(user["id"], "signed out everywhere", request)
+        return logout()
+
+    # ------------------------------------------------------------------ Google sign-in
+    @app.get("/auth/google")
+    def google_start():
+        if not auth.google_enabled():
+            return go_login("Google sign-in is not set up yet.")
+        url, kept = auth.google_start()
+        resp = RedirectResponse(url, status_code=303)
+        resp.set_cookie("jh_oauth", sign(kept, "oauth", 600), max_age=600, httponly=True, samesite="lax",
+                        secure=secure_cookies)
+        return resp
+
+    @app.get("/auth/google/callback")
+    def google_callback(request: Request, code: str = "", state: str = "", error: str = ""):
+        kept = unsign(request.cookies.get("jh_oauth"), "oauth")
+        if error or not code or not kept or state != kept.get("state"):
+            return go_login("Google sign-in was cancelled or took too long. Please try again.")
+        try:
+            who = auth.google_finish(code, kept, http=http)
+        except Exception as exc:
+            log.warning("Google sign-in failed: %s", exc)
+            return go_login("Google sign-in did not work. Please try again.")
+        user = find_user(google_sub=who["sub"]) or find_user(email=who["email"])
+        if user:
+            if user["disabled"]:
+                return go_login("This account is switched off. Ask the admin.")
+            if not user["google_sub"]:                                   # same verified email: link the two
+                with engine.begin() as conn:
+                    conn.execute(update(users).where(users.c.id == user["id"])
+                                 .values(google_sub=who["sub"], email_verified=True))
+                user = {**user, "google_sub": who["sub"], "email_verified": True}
+            resp = signed_in(request, user)
+        elif signup_mode == "open":
+            user = create_user(who["email"], who["name"], google_sub=who["sub"], verified=True)
+            log_event(user["id"], "signup (Google)", request)
+            resp = signed_in(request, user, "/account?welcome=1")
+        elif signup_mode == "invite":
+            resp = RedirectResponse("/signup/google", status_code=303)
+            resp.set_cookie("jh_pending", sign(who, "pending", 900), max_age=900, httponly=True, samesite="lax",
+                            secure=secure_cookies)
+        else:
+            resp = go_login("New accounts are not open right now.")
+        resp.delete_cookie("jh_oauth")
+        return resp
+
+    @app.get("/signup/google", response_class=HTMLResponse)
+    def google_invite_page(request: Request, err: str = ""):
+        who = unsign(request.cookies.get("jh_pending"), "pending")
+        if not who:
+            return go_login("Please start the Google sign-in again.")
+        return page("One more step", f"""<div class="card narrow"><h2>Welcome, {esc(who.get('name') or who['email'])}</h2>
+          {f'<div class="err">{esc(err)}</div>' if err else ''}<p>Job Hunter is invite-only. Enter your invite code to
+          create the account for <b>{esc(who['email'])}</b>.</p><form method="post" action="/signup/google">
+          <label>Invite code<input name="invite" required autocomplete="off"></label><button style="width:100%">Create account</button></form></div>""")
+
+    @app.post("/signup/google")
+    def google_invite(request: Request, invite: str = Form(...)):
+        who = unsign(request.cookies.get("jh_pending"), "pending")
+        if not who:
+            return go_login("Please start the Google sign-in again.")
+        if blocked([f"invite:{client_ip(request)}"], tries=8):
+            return go_login("Too many attempts. Please wait 15 minutes.")
+        if not invite_ok(invite):
+            failed([f"invite:{client_ip(request)}"])
+            return RedirectResponse("/signup/google?err=" + quote("The invite code is not right."), status_code=303)
+        user = find_user(google_sub=who["sub"]) or find_user(email=who["email"]) or \
+            create_user(who["email"], who.get("name", ""), google_sub=who["sub"], verified=True)
+        log_event(user["id"], "signup (Google)", request)
+        resp = signed_in(request, user, "/account?welcome=1")
+        resp.delete_cookie("jh_pending")
+        return resp
+
+    # ------------------------------------------------------------------ my jobs
+    @app.get("/", response_class=HTMLResponse)
+    def home(request: Request, show: str = "open"):
+        user = current(request)
+        if not user:
+            return go_login()
+        uid = user["id"]
+        m, p = matches.c, postings.c
+        with as_user(engine, uid) as conn:
+            per_status = dict(conn.execute(select(m.status, func.count()).where(m.user_id == uid).group_by(m.status)).all())
+            q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
+                        p.company, p.title, p.location, p.url, p.apply_url, p.posted_at)
+                 .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
+            q = q.where(m.status.in_(OPEN)) if show == "open" else q.where(m.status == show) if show in STATUSES else q
+            rows = conn.execute(q.order_by(m.score.desc(), p.seq.desc()).limit(300)).mappings().all()
+            waiting = conn.execute(select(tasks.c.kind, func.count()).where(and_(
+                tasks.c.user_id == uid, tasks.c.status.in_(["queued", "running"]))).group_by(tasks.c.kind)).all()
+            has_profile = conn.execute(select(func.length(func.coalesce(profiles.c.profile_yaml, "")))
+                                       .where(profiles.c.user_id == uid)).scalar() or 0
+        tabs = " ".join(
+            f'<a href="/?show={s}">{"<b>" if s == show else ""}{label} <span class="pill">{n}</span>{"</b>" if s == show else ""}</a>'
+            for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN))] +
+            [(s, s.capitalize(), per_status.get(s, 0)) for s in STATUSES[2:]])
+        notes = []
+        if has_profile < 20:
+            notes.append('<div class="err">Add your profile first: <a href="/account">Profile &amp; key</a>. '
+                         'The search starts within 30 minutes after that.</div>')
+        if waiting:
+            notes.append('<div class="ok">Working for you: ' + ", ".join(f"{n} {k}" for k, n in waiting) + "</div>")
+        body = []
+        for r in rows:
+            docs = " ".join(f'<a href="/jobs/{esc(r["posting_uid"])}/file/{k}">{label}</a>'
+                            for k, label in (("cv", "CV"), ("letter", "Letter")) if r[f"{k}_key"])
+            make = ("" if docs or r["status"] not in OPEN else
+                    f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare"><button class="btn g">Make CV + letter</button></form>')
+            choose = "".join(f'<option {"selected" if s == r["status"] else ""}>{s}</option>' for s in STATUSES)
+            why = f'<div class="muted">{esc(r["excluded_reason"])}</div>' if r["excluded_reason"] else ""
+            body.append(f"""<tr><td class="score">{r['score']}</td>
+              <td><a href="{esc(safe_link(r['apply_url'] or r['url']))}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
+              <div class="muted">{esc(r['company'])} · {esc(r['location'])} {('· ' + esc(r['posted_at'][:10])) if r['posted_at'] else ''}</div>{why}</td>
+              <td>{docs} {make}</td><td><form method="post" action="/jobs/{esc(r['posting_uid'])}/status">
+              <select name="status" onchange="this.form.submit()">{choose}</select><noscript><button>Save</button></noscript></form></td></tr>""")
+        table = ("<table><tr><th>Score</th><th>Job</th><th>Documents</th><th>Status</th></tr>" + "".join(body) + "</table>"
+                 if body else '<div class="card muted">No jobs here yet.</div>')
+        return page("My jobs", f'{"".join(notes)}<div class="card tabs">{tabs}</div>{table}', user)
+
+    @app.post("/jobs/{posting}/status")
+    def set_status(request: Request, posting: str, status: str = Form(...)):
+        user = current(request)
+        if not user:
+            return go_login()
+        if status not in STATUSES:
+            return PlainTextResponse("unknown status", status_code=400)
+        values = {"status": status}
+        if status == "applied":
+            values["applied_at"] = date.today().isoformat()
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(update(matches).where(and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting))
+                         .values(**values))
+        return RedirectResponse(request.headers.get("referer") or "/", status_code=303)
+
+    @app.post("/jobs/{posting}/prepare")
+    def prepare(request: Request, posting: str):
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            mine = conn.execute(select(matches.c.status).where(and_(
+                matches.c.user_id == user["id"], matches.c.posting_uid == posting))).first()
+            has_key = conn.execute(select(secrets_table.c.name).where(and_(
+                secrets_table.c.user_id == user["id"], secrets_table.c.name == "ai_key"))).first()
+            if mine and has_key:
+                queue.enqueue(conn, "tailor", {"posting": posting}, user["id"], priority=2,   # you asked: first
+                              dedupe_key=f"tailor:{user['id']}:{posting}:asked:{int(now() // 600)}")
+        if not has_key:
+            return RedirectResponse("/account?need=key", status_code=303)
+        return RedirectResponse("/", status_code=303)
+
+    @app.get("/jobs/{posting}/file/{kind}")
+    def download(request: Request, posting: str, kind: str):
+        user = current(request)
+        if not user:
+            return go_login()
+        if kind not in ("cv", "letter"):
+            return PlainTextResponse("not found", status_code=404)
+        with as_user(engine, user["id"]) as conn:
+            key = conn.execute(select(matches.c[f"{kind}_key"]).where(and_(
+                matches.c.user_id == user["id"], matches.c.posting_uid == posting))).scalar()
+        if not key or not key.startswith(f"users/{user['id']}/"):
+            return PlainTextResponse("not found", status_code=404)
+        name = key.rsplit("/", 1)[-1]
+        kind_type = "application/pdf" if name.endswith(".pdf") else \
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        return Response(files.get(key), media_type=kind_type,
+                        headers={"Content-Disposition": f'attachment; filename="{quote(name)}"'})
+
+    # ------------------------------------------------------------------ profile, key, data
+    def example_profile() -> str:
+        from ..config import ROOT
+        try:
+            return (ROOT / "config" / "profile.example.yaml").read_text(encoding="utf-8")
+        except OSError:
+            return "personal:\n  first_name: \n  last_name: \n"
+
+    @app.get("/account", response_class=HTMLResponse)
+    def account(request: Request, msg: str = "", err: str = "", welcome: str = "", need: str = ""):
+        user = current(request)
+        if not user:
+            return go_login()
+        uid = user["id"]
+        with as_user(engine, uid) as conn:
+            prof = conn.execute(select(profiles).where(profiles.c.user_id == uid)).mappings().first()
+            hint = conn.execute(select(secrets_table.c.hint).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).scalar()
+            used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == uid,
+                                usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
+        profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
+        config_text = prof["config_yaml"] if prof else ""
+        top = []
+        if welcome:
+            top.append('<div class="ok">Welcome! Fill in your profile and add your own AI key; '
+                       'the job search then runs for you every 30 minutes.</div>')
+        if need == "key":
+            top.append('<div class="err">CVs and letters are written with your own AI key. Add it below.</div>')
+        if msg:
+            top.append(f'<div class="ok">{esc(msg)}</div>')
+        if err:
+            top.append(f'<div class="err">{esc(err)}</div>')
+        regions = "".join(f'<option value="{r}" {"selected" if user["region"] == r else ""}>{label}</option>'
+                          for r, label in (("germany", "Germany"), ("india", "India")))
+        return page("Profile & key", f"""{''.join(top)}
+          <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
+          letters (you pay your provider directly). It is stored encrypted and never shown again.
+          Today: {used} of {user['daily_tailor_limit']} CVs used.</p>
+          <p>Saved key: <b>{esc(hint) if hint else 'none yet'}</b></p>
+          <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
+          placeholder="sk-ant-… or AIza…" required><button>Save key</button></form>
+          {'<form method="post" action="/account/key/delete"><button class="btn g">Remove my key</button></form>' if hint else ''}</div>
+          <div class="card"><h3>Where to search</h3><form method="post" action="/account/region">
+          <select name="region">{regions}</select><button>Save</button></form></div>
+          <div class="card"><h3>Your profile</h3><p class="muted">Your CV facts (profile.yaml). Your skills and
+          titles decide which jobs you see.</p><form method="post" action="/account/profile">
+          <textarea name="text" spellcheck="false">{esc(profile_text)}</textarea><button>Save profile</button></form></div>
+          <div class="card"><h3>Search settings (optional)</h3><p class="muted">Only what you want different from the
+          defaults, e.g.<br><code>search:<br>&nbsp;&nbsp;min_score: 60<br>&nbsp;&nbsp;german_level: B1</code></p>
+          <form method="post" action="/account/config"><textarea name="text" spellcheck="false" style="min-height:140px">{esc(config_text)}</textarea>
+          <button>Save settings</button></form></div>
+          <div class="card"><h3>Search now</h3><p class="muted">Scores the newest jobs for you right away
+          (the full search for everybody runs every 30 minutes).</p>
+          <form method="post" action="/account/search-now"><button>Search now</button></form></div>
+          <div class="card"><h3>Your data</h3><p><a class="btn g" href="/account/export">Download all my data</a></p>
+          <form method="post" action="/logout-everywhere"><button class="btn g">Sign out on all devices</button></form>
+          <form method="post" action="/account/delete"><p class="muted">Delete my account: all jobs, documents,
+          profile and key are removed for good. Type DELETE to confirm.</p><input name="confirm" autocomplete="off">
+          <button class="red">Delete my account</button></form></div>""", user)
+
+    def save_profile_field(uid: str, field: str, value: str) -> None:
+        with as_user(engine, uid) as conn:
+            exists = conn.execute(select(profiles.c.user_id).where(profiles.c.user_id == uid)).first()
+            if exists:
+                conn.execute(update(profiles).where(profiles.c.user_id == uid).values(**{field: value, "updated_at": now()}))
+            else:
+                conn.execute(insert(profiles).values(user_id=uid, **{field: value}, updated_at=now()))
+
+    def rematch(uid: str) -> None:
+        """Settings changed: score recent jobs again with the new profile (keeps statuses you set)."""
+        with engine.begin() as conn:
+            last = conn.execute(select(func.max(postings.c.seq))).scalar() or 0
+            conn.execute(update(users).where(users.c.id == uid).values(matched_upto=max(0, last - 3000)))
+        with as_user(engine, uid) as conn:
+            conn.execute(delete(matches).where(and_(matches.c.user_id == uid, matches.c.status.in_(["new", "skipped"]),
+                                                    matches.c.cv_key == "")))
+            queue.enqueue(conn, "match", {}, uid, priority=2, dedupe_key=f"match:{uid}:changed:{int(now() // 60)}")
+
+    @app.post("/account/profile")
+    def save_profile(request: Request, text: str = Form("")):
+        user = current(request)
+        if not user:
+            return go_login()
+        if len(text) > 200_000:
+            return RedirectResponse("/account?err=" + quote("The profile is too long."), status_code=303)
+        problem = profile_ok(text)
+        if problem:
+            return RedirectResponse("/account?err=" + quote(problem), status_code=303)
+        save_profile_field(user["id"], "profile_yaml", text)
+        rematch(user["id"])
+        return RedirectResponse("/account?msg=" + quote("Profile saved. Your jobs are being scored again."), status_code=303)
+
+    @app.post("/account/config")
+    def save_config(request: Request, text: str = Form("")):
+        import yaml
+        user = current(request)
+        if not user:
+            return go_login()
+        try:
+            data = yaml.safe_load(text or "") or {}
+            if not isinstance(data, dict):
+                raise ValueError("use name: value lines")
+        except (yaml.YAMLError, ValueError) as exc:
+            return RedirectResponse("/account?err=" + quote(f"Settings not saved: {exc}"[:300]), status_code=303)
+        if "sources" in data and user["role"] != "admin":         # which sites are searched is the company's call
+            data.pop("sources")
+            text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+        save_profile_field(user["id"], "config_yaml", text[:50_000])
+        rematch(user["id"])
+        return RedirectResponse("/account?msg=" + quote("Settings saved."), status_code=303)
+
+    @app.post("/account/key")
+    def save_key(request: Request, key: str = Form(...)):
+        user = current(request)
+        if not user:
+            return go_login()
+        key = re.sub(r"\s", "", key)
+        if not (20 <= len(key) <= 300) or not re.fullmatch(r"[A-Za-z0-9_\-.:]+", key):
+            return RedirectResponse("/account?err=" + quote("That does not look like an API key."), status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "ai_key")))
+            conn.execute(insert(secrets_table).values(user_id=user["id"], name="ai_key", value=box.seal(key),
+                                                      hint=key_hint(key), updated_at=now()))
+        log_event(user["id"], "AI key saved", request, key_hint(key))
+        return RedirectResponse("/account?msg=" + quote("Key saved (encrypted)."), status_code=303)
+
+    @app.post("/account/key/delete")
+    def delete_key(request: Request):
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "ai_key")))
+        log_event(user["id"], "AI key removed", request)
+        return RedirectResponse("/account?msg=" + quote("Key removed."), status_code=303)
+
+    @app.post("/account/region")
+    def save_region(request: Request, region: str = Form(...)):
+        user = current(request)
+        if not user:
+            return go_login()
+        if region in ("germany", "india") and region != user["region"]:
+            with engine.begin() as conn:
+                conn.execute(update(users).where(users.c.id == user["id"]).values(region=region))
+            rematch(user["id"])
+        return RedirectResponse("/account?msg=" + quote("Saved."), status_code=303)
+
+    @app.post("/account/search-now")
+    def search_now(request: Request):
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            queued = queue.enqueue(conn, "match", {}, user["id"], priority=2,
+                                   dedupe_key=f"match:{user['id']}:now:{int(now() // 300)}")
+        msg = "Searching now: new jobs appear on My jobs in a minute." if queued else "Already searching for you."
+        return RedirectResponse("/account?msg=" + quote(msg), status_code=303)
+
+    @app.get("/account/export")
+    def export(request: Request):
+        """Everything stored about the user (GDPR art. 15/20), as one JSON file. The key stays secret."""
+        user = current(request)
+        if not user:
+            return go_login()
+        uid = user["id"]
+        with as_user(engine, uid) as conn:
+            mine = [dict(r) for r in conn.execute(
+                select(matches, postings.c.company, postings.c.title, postings.c.url)
+                .join(postings, postings.c.uid == matches.c.posting_uid).where(matches.c.user_id == uid)).mappings()]
+            prof = conn.execute(select(profiles).where(profiles.c.user_id == uid)).mappings().first()
+            used = [dict(r) for r in conn.execute(select(usage).where(usage.c.user_id == uid)).mappings()]
+        account_data = {k: v for k, v in user.items() if k not in ("password_hash", "session_version")}
+        data = {"account": account_data, "profile": dict(prof) if prof else {}, "jobs": mine, "ai_usage": used,
+                "exported_at": time.strftime("%Y-%m-%d %H:%M")}
+        log_event(uid, "data exported", request)
+        return Response(json.dumps(data, indent=1, default=str), media_type="application/json",
+                        headers={"Content-Disposition": 'attachment; filename="my-job-hunter-data.json"'})
+
+    @app.post("/account/delete")
+    def delete_account(request: Request, confirm: str = Form("")):
+        """Right to erasure: rows go (ON DELETE CASCADE), files go, the audit keeps only 'account deleted'."""
+        user = current(request)
+        if not user:
+            return go_login()
+        if confirm.strip() != "DELETE":
+            return RedirectResponse("/account?err=" + quote("Type DELETE to delete your account."), status_code=303)
+        uid = user["id"]
+        files.delete_prefix(f"users/{uid}/")
+        with as_user(engine, uid) as conn:
+            for table in (matches, profiles, secrets_table, usage, tasks):
+                conn.execute(delete(table).where(table.c.user_id == uid))
+        with engine.begin() as conn:
+            conn.execute(delete(users).where(users.c.id == uid))
+        log_event(uid, "account deleted", request)
+        resp = go_login("Your account and all its data are deleted.")
+        resp.delete_cookie(COOKIE)
+        return resp
+
+    # ------------------------------------------------------------------ admin (no access to users' data)
+    @app.get("/admin", response_class=HTMLResponse)
+    def admin(request: Request):
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not found", status_code=404)
+        with engine.connect() as conn:
+            people = conn.execute(select(users.c.id, users.c.email, users.c.email_verified, users.c.disabled,
+                                         users.c.role, users.c.last_login, users.c.created_at)
+                                  .order_by(users.c.created_at.desc()).limit(500)).mappings().all()
+            n_postings = conn.execute(select(func.count()).select_from(postings)).scalar()
+        q = queue.counts(engine)
+        qrows = "".join(f"<tr><td>{esc(k)}</td>" + "".join(f"<td>{v.get(s, 0)}</td>" for s in ("queued", "running", "done", "failed"))
+                        + "</tr>" for k, v in sorted(q.items()))
+        urows = "".join(
+            f"<tr><td>{esc(u['email'])}</td><td>{'yes' if u['email_verified'] else 'no'}</td><td>{esc(u['role'])}</td>"
+            f"<td>{time.strftime('%Y-%m-%d %H:%M', time.localtime(u['last_login'])) if u['last_login'] else '–'}</td>"
+            f"<td><form method='post' action='/admin/users/{esc(u['id'])}/{'enable' if u['disabled'] else 'disable'}'>"
+            f"<button class='btn g'>{'Switch on' if u['disabled'] else 'Switch off'}</button></form></td></tr>"
+            for u in people)
+        return page("Admin", f"""<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
+          answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
+          <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
+          <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
+          Admins cannot read anyone's jobs, profile or key through this page.</p></div>
+          <div class="card"><h3>Users</h3><table><tr><th>Email</th><th>Verified</th><th>Role</th><th>Last sign-in</th><th></th></tr>{urows}</table></div>""",
+                    user)
+
+    @app.post("/admin/users/{target}/{action}")
+    def admin_toggle(request: Request, target: str, action: str):
+        user = current(request)
+        if not user or user["role"] != "admin" or action not in ("disable", "enable") or target == user["id"]:
+            return PlainTextResponse("not allowed", status_code=403)
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == target).values(
+                disabled=action == "disable", session_version=users.c.session_version + 1))
+        log_event(user["id"], f"admin {action}", request, target)
+        return RedirectResponse("/admin", status_code=303)
+
+    @app.exception_handler(Exception)
+    async def oops(request: Request, exc: Exception):                 # never show a stack trace to users
+        log.exception("Error on %s", request.url.path)
+        return HTMLResponse(page("Something went wrong", '<div class="card">Sorry, that did not work. '
+                                 'Please try again in a moment.</div>'), status_code=500)
+
+    app.state.engine = engine
+    return app
+
+
+def serve(host: str = "0.0.0.0", port: int = 8000) -> None:
+    import uvicorn
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    from .schema import migrate
+    if os.environ.get("MULTI_MIGRATE_ON_START", "1") == "1":     # the owner login migrates; the app role cannot
+        migrate(make_engine(database_url()))
+    uvicorn.run(create_app(), host=host, port=port, proxy_headers=True, forwarded_allow_ips="*")

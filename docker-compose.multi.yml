@@ -1,0 +1,93 @@
+# Job Hunter for many users, on one computer (the laptop) – the same layout as in the cloud:
+#
+#   browser ─► lb (nginx: load balancer + rate limits) ─► api ×2 ─► db (PostgreSQL) ◄─ worker ×3
+#
+# Start:   multiuser-start.bat      (or: docker compose -f docker-compose.multi.yml up -d --build)
+# More:    docker compose -f docker-compose.multi.yml up -d --scale api=4 --scale worker=6
+# Page:    http://localhost:8080
+# It does not touch the normal Job Hunter (docker-compose.yml): own database, own port, own data folder.
+name: jobhunter-multi
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile.multi
+  image: jobhunter-multi:latest
+  volumes:
+    - ./jobhunter:/app/jobhunter:ro          # code changes apply after a restart, no rebuild
+    - ./data/multi:/app/data/multi           # keys (master/session), documents, outbox – shared by all copies
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: ${MULTI_DB_PASSWORD:-change-me-owner}
+      POSTGRES_DB: jobhunter
+    volumes:
+      - multidb:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U owner -d jobhunter"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:                                    # runs once at every start, then exits
+    <<: *app
+    command: ["python", "-m", "jobhunter", "multi", "migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      APP_DB_PASSWORD: ${MULTI_APP_DB_PASSWORD:-change-me-app}
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: ["python", "-m", "jobhunter", "multi", "api", "--port", "8000"]
+    deploy:
+      replicas: 2
+    environment:
+      APP_DATABASE_URL: postgresql+psycopg://jobhunter_app:${MULTI_APP_DB_PASSWORD:-change-me-app}@db:5432/jobhunter
+      MULTI_MIGRATE_ON_START: "0"             # the api has no owner password: it cannot change tables
+      MULTI_PUBLIC_URL: ${MULTI_PUBLIC_URL:-http://localhost:8080}
+      MULTI_TRUST_PROXY: "1"
+      MULTI_SIGNUP: ${MULTI_SIGNUP:-invite}
+      MULTI_INVITE_CODE: ${MULTI_INVITE_CODE:-}
+      MULTI_DAILY_CVS: ${MULTI_DAILY_CVS:-10}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MULTI_MAIL_FROM: ${MULTI_MAIL_FROM:-}
+      MULTI_MAIL_PASSWORD: ${MULTI_MAIL_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/readyz',timeout=3)"]
+      interval: 15s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "jobhunter", "multi", "worker"]
+    deploy:
+      replicas: 3
+    environment:
+      DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      JOBHUNTER_DATA_DIR: /app/data/multi/shared     # the search's own scratch files, not your personal ones
+      MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  lb:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8080:80"                   # this computer only; a tunnel or the cloud makes it public
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  multidb:

@@ -1,0 +1,239 @@
+"""Collect jobs ONCE for everybody, then score them for each user.
+
+The old way (one full search per user) does not scale: 100 users × 20-40 minutes = 30-60 hours per round, and
+every job site sees 100 visitors. Here:
+
+  1. collect  (one task every 30 minutes): the union of all users' sources and search words is searched once
+     per region (Germany, India); every job goes into `postings` once.
+  2. match    (one task per user): only postings newer than the user's last match are scored against that
+     user's profile and settings. Pure computation, a few seconds per user.
+  3. tailor   (per job, only for users with their own AI key, within their daily budget).
+"""
+from __future__ import annotations
+
+import logging
+from datetime import date
+
+import yaml
+from sqlalchemy import and_, func, insert, select, update
+from sqlalchemy.engine import Engine
+
+from ..config import Settings
+from ..models import Job
+from .queue import enqueue
+from .schema import matches, now, postings, profiles, secrets_table, usage, users
+
+log = logging.getLogger("jobhunter")
+SLOT = 30 * 60                    # one collect round every 30 minutes
+MATCH_BATCH = 5000                # postings scored per match task (the next task continues)
+KEEP_DROPPED = ("title not in target",)   # dropped jobs not worth remembering for the user
+
+
+# --------------------------------------------------------------------------- settings
+_default_config: dict | None = None
+
+
+def default_config() -> dict:
+    """The company's default settings (config.example.yaml); each user's own config overrides parts of it."""
+    global _default_config
+    if _default_config is None:
+        from ..config import EXAMPLES_DIR, ROOT
+        for path in (ROOT / "config" / "config.example.yaml", EXAMPLES_DIR / "config.example.yaml"):
+            if path.exists():
+                _default_config = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+                break
+        else:
+            _default_config = {}
+    return _default_config
+
+
+def _merge(base: dict, mine: dict) -> dict:
+    out = dict(base)
+    for key, value in (mine or {}).items():
+        out[key] = _merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else value
+    return out
+
+
+def user_settings(profile_yaml: str, config_yaml: str) -> Settings:
+    profile = yaml.safe_load(profile_yaml or "") or {}
+    mine = yaml.safe_load(config_yaml or "") or {}
+    return Settings(config=_merge(default_config(), mine), profile=profile)
+
+
+def active_users(conn) -> list[dict]:
+    """Users whose jobs are searched: verified, not disabled, with a profile."""
+    q = (select(users.c.id, users.c.region, users.c.matched_upto, profiles.c.profile_yaml, profiles.c.config_yaml)
+         .join(profiles, profiles.c.user_id == users.c.id)
+         .where(and_(users.c.email_verified.is_(True), users.c.disabled.is_(False),
+                     func.length(func.coalesce(profiles.c.profile_yaml, "")) > 20)))
+    return [dict(r) for r in conn.execute(q).mappings()]
+
+
+def merged_settings(all_settings: list[Settings], region: str) -> Settings:
+    """One search that covers every user of a region: their companies and search words together."""
+    base = _merge(default_config(), {"search": {"region": region}})
+    companies, seen, words = [], set(), []
+    flags: dict[str, dict] = {}
+    for s in all_settings:
+        src = s.sources
+        for c in src.get("companies") or []:
+            key = (c.get("ats"), str(c.get("slug") or c.get("host") or c.get("name") or "").lower())
+            if key not in seen:
+                seen.add(key)
+                companies.append(c)
+        for w in ((src.get("arbeitsagentur") or {}).get("queries") or []):
+            if w.lower() not in {x.lower() for x in words}:
+                words.append(w)
+        for name in ("englishjobs", "arbeitnow", "amazon", "databerlin"):
+            if isinstance(src.get(name), dict) and src[name].get("enabled"):
+                flags[name] = {**flags.get(name, {}), **src[name]}
+    sources = dict(base.get("sources") or {})
+    sources["companies"] = companies or sources.get("companies") or []
+    if isinstance(sources.get("arbeitsagentur"), dict):
+        sources["arbeitsagentur"] = {**sources["arbeitsagentur"], "queries": words[:40] or
+                                     sources["arbeitsagentur"].get("queries")}
+    sources.update(flags)
+    sources["email_alerts"] = {"enabled": False}         # mailboxes are personal, never read globally
+    search = dict(base.get("search") or {})
+    search["from_profile"] = False
+    search["title_keywords"] = []                         # no title pre-filter here: `keep` below decides
+    return Settings(config={**base, "sources": sources, "search": search}, profile={})
+
+
+# --------------------------------------------------------------------------- 1. collect
+def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
+    """Insert jobs not seen before; refresh last_seen (and a longer ad text) of known ones. Returns new ones."""
+    if not jobs:
+        return 0
+    by_uid = {}
+    for job in jobs:
+        by_uid.setdefault(job.uid, job)
+    new = 0
+    uids = list(by_uid)
+    with engine.begin() as conn:
+        for start in range(0, len(uids), 500):
+            chunk = uids[start:start + 500]
+            known = {r.uid: r for r in conn.execute(
+                select(postings.c.uid, postings.c.description).where(postings.c.uid.in_(chunk)))}
+            for uid in chunk:
+                job = by_uid[uid]
+                if uid in known:
+                    values = {"last_seen": now(), "closed": False}
+                    if len(job.description or "") > len(known[uid].description or ""):
+                        values["description"] = job.description
+                    conn.execute(update(postings).where(postings.c.uid == uid).values(**values))
+                    continue
+                conn.execute(insert(postings).values(
+                    uid=uid, source=job.source, external_id=job.external_id, company=job.company, title=job.title,
+                    location=job.location, url=job.url, apply_url=job.apply_url, description=job.description,
+                    posted_at=job.posted_at, remote=job.remote, region=region, collected_at=now(),
+                    last_seen=now(), closed=False))
+                new += 1
+    return new
+
+
+def run_collect(engine: Engine, collect=None, session=None) -> dict:
+    """Search once per region for all users, store the jobs, then queue a match task for every user."""
+    from ..filters import quick_keep
+    if collect is None:
+        from ..collectors import collect_all as collect
+    with engine.connect() as conn:
+        people = active_users(conn)
+    by_region: dict[str, list[tuple[dict, Settings]]] = {}
+    for p in people:
+        try:
+            s = user_settings(p["profile_yaml"], p["config_yaml"])
+        except yaml.YAMLError:
+            continue
+        by_region.setdefault((p["region"] or "germany").lower(), []).append((p, s))
+    result = {"users": len(people), "collected": 0, "new": 0}
+    for region, group in by_region.items():
+        keeps = [quick_keep(s.search) for _, s in group]
+        keep = lambda job: any(k(job) for k in keeps)      # noqa: E731  - wanted by at least one user
+        merged = merged_settings([s for _, s in group], region)
+        jobs = [j for j in collect(merged, keep=keep, session=session) if keep(j)]
+        result["collected"] += len(jobs)
+        result["new"] += save_postings(engine, jobs, region)
+        log.info("Collected %s: %d jobs for %d users", region, len(jobs), len(group))
+    slot = int(now() // SLOT)
+    with engine.begin() as conn:
+        for p in people:
+            enqueue(conn, "match", {}, p["id"], priority=3, dedupe_key=f"match:{p['id']}:{slot}")
+    return result
+
+
+# --------------------------------------------------------------------------- 2. match
+def job_from_posting(row: dict) -> Job:
+    return Job(source=row["source"] or "", external_id=row["external_id"] or "", company=row["company"] or "",
+               title=row["title"] or "", url=row["url"] or "", location=row["location"] or "",
+               description=row["description"] or "", apply_url=row["apply_url"] or "",
+               posted_at=row["posted_at"] or "", remote=bool(row["remote"]))
+
+
+def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
+    """Score the postings this user has not seen yet. Queues CVs for the best ones if the user has a key."""
+    from ..filters import filter_jobs
+    with engine.connect() as conn:
+        me = conn.execute(select(users.c.matched_upto, users.c.region, users.c.disabled,
+                                 profiles.c.profile_yaml, profiles.c.config_yaml)
+                          .join(profiles, profiles.c.user_id == users.c.id)
+                          .where(users.c.id == user_id)).mappings().first()
+        if not me or me["disabled"]:
+            return {"skipped": True}
+        rows = [dict(r) for r in conn.execute(
+            select(postings).where(and_(postings.c.seq > me["matched_upto"],
+                                        postings.c.region == (me["region"] or "germany"),
+                                        postings.c.closed.is_(False)))
+            .order_by(postings.c.seq).limit(MATCH_BATCH)).mappings()]
+    if not rows:
+        return {"scored": 0, "kept": 0}
+    settings = user_settings(me["profile_yaml"], me["config_yaml"])
+    search = settings.search
+    jobs = [job_from_posting(r) for r in rows]
+    kept, dropped = filter_jobs(jobs, search)
+    worth = kept + [j for j in dropped if not j.excluded_reason.startswith(KEEP_DROPPED)]
+    last_seq = rows[-1]["seq"]
+    with engine.begin() as conn:
+        have = {r[0] for r in conn.execute(select(matches.c.posting_uid).where(and_(
+            matches.c.user_id == user_id, matches.c.posting_uid.in_([j.uid for j in worth]))))} if worth else set()
+        for job in worth:
+            if job.uid in have:
+                continue
+            conn.execute(insert(matches).values(
+                user_id=user_id, posting_uid=job.uid, score=job.score, excluded_reason=job.excluded_reason,
+                matched_skills=",".join(job.matched_skills), german_required=job.german_required,
+                status="skipped" if job.excluded_reason else "new", matched_at=now()))
+        conn.execute(update(users).where(users.c.id == user_id).values(matched_upto=last_seq))
+        more = len(rows) == MATCH_BATCH
+        if more:                                            # a big backlog continues in the next task
+            enqueue(conn, "match", {}, user_id, priority=4, dedupe_key=f"match:{user_id}:after:{last_seq}")
+        has_key = conn.execute(select(secrets_table.c.name).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first()
+        queued = 0
+        if has_key and tailor_top:
+            minimum = int(search.get("min_score", 55))
+            for job in [j for j in kept if j.score >= minimum and len(j.description) > 100][:tailor_top]:
+                if enqueue(conn, "tailor", {"posting": job.uid}, user_id, priority=6,
+                           dedupe_key=f"tailor:{user_id}:{job.uid}"):
+                    queued += 1
+    return {"scored": len(rows), "kept": len(kept), "tailor_queued": queued, "more": more}
+
+
+# --------------------------------------------------------------------------- AI budget
+def use_budget(engine: Engine, user_id: str, kind: str = "tailor") -> bool:
+    """Count one AI job against the user's daily limit. False when today's limit is reached."""
+    today = date.today().isoformat()
+    with engine.begin() as conn:
+        limit = conn.execute(select(users.c.daily_tailor_limit).where(users.c.id == user_id)).scalar() or 0
+        row = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == user_id, usage.c.day == today,
+                                                            usage.c.kind == kind))).first()
+        used = row[0] if row else 0
+        if used >= limit:
+            return False
+        if row:
+            conn.execute(update(usage).where(and_(usage.c.user_id == user_id, usage.c.day == today,
+                                                  usage.c.kind == kind, usage.c.count == used))
+                         .values(count=used + 1))
+        else:
+            conn.execute(insert(usage).values(user_id=user_id, day=today, kind=kind, count=1))
+    return True

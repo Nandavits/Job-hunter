@@ -1,0 +1,21 @@
+# Job Hunter for many users: the same image runs the API copies and the workers.
+FROM python:3.12-slim
+
+# LibreOffice turns the generated .docx files into PDFs (workers); Liberation fonts match Times New Roman.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation tzdata \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV TZ=Europe/Berlin PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+COPY requirements.txt requirements-multi.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-multi.txt
+
+COPY jobhunter ./jobhunter
+COPY config/*.example.yaml ./config/
+
+# Never run as root inside the container.
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/data/multi && chown -R app /app/data
+USER app
+
+CMD ["python", "-m", "jobhunter", "multi", "api"]

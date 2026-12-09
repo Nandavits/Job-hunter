@@ -376,6 +376,48 @@ def cmd_webapp(args, settings):  # noqa: ARG001
     serve(port=args.port)
 
 
+def cmd_multi(args, settings):
+    """Job Hunter for many users (see jobhunter/multiuser/__init__.py)."""
+    from .multiuser import schema
+    engine = lambda: schema.make_engine(schema.database_url())      # noqa: E731
+    what = args.what
+    if what == "migrate":
+        print(f"Database at version {schema.migrate(engine())}")
+    elif what == "api":
+        from .multiuser.api import serve
+        serve(port=args.port)
+    elif what == "worker":
+        from .multiuser.worker import main as worker_main
+        worker_main()
+    elif what in ("make-admin", "import-legacy"):
+        if not args.email:
+            sys.exit(f"Usage: python -m jobhunter multi {what} <email>")
+        e = engine()
+        schema.migrate(e)
+        if what == "make-admin":
+            from sqlalchemy import update
+            with e.begin() as conn:
+                n = conn.execute(update(schema.users).where(schema.users.c.email == args.email.lower())
+                                 .values(role="admin")).rowcount
+            print("Done: admin." if n else "No account with that email yet: sign up first, then run this again.")
+        else:
+            from .config import CONFIG_DIR
+            from .multiuser.legacy import import_single_user
+            print(import_single_user(e, args.email, settings.database_url, CONFIG_DIR))
+    elif what == "retry-failed":
+        from sqlalchemy import select
+        from .multiuser import queue
+        e = engine()
+        with e.connect() as conn:
+            ids = [r[0] for r in conn.execute(select(schema.tasks.c.id).where(schema.tasks.c.status == "failed"))]
+        for task_id in ids:
+            queue.retry(e, task_id)
+        print(f"{len(ids)} failed task(s) queued again")
+    elif what == "status":
+        from .multiuser import queue
+        print(json.dumps(queue.counts(engine()), indent=1))
+
+
 def cmd_excel(args, settings):
     _export(_store(settings))
 
@@ -721,6 +763,12 @@ def main(argv=None):
     p = sub.add_parser("webapp", help="the web app for several users (sign-in, own data each)")
     p.add_argument("--port", type=int, default=8100)
     p.set_defaults(func=cmd_webapp)
+    p = sub.add_parser("multi", help="Job Hunter for many users: migrate | api | worker | make-admin | "
+                                     "import-legacy | retry-failed | status")
+    p.add_argument("what", choices=["migrate", "api", "worker", "make-admin", "import-legacy", "retry-failed", "status"])
+    p.add_argument("email", nargs="?")
+    p.add_argument("--port", type=int, default=8000)
+    p.set_defaults(func=cmd_multi)
     sub.add_parser("replies", help="read replies to your applications (rejections, interviews) from your inbox"
                    ).set_defaults(func=cmd_replies)
 

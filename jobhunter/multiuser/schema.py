@@ -1,0 +1,251 @@
+"""Database tables for many users, versioned migrations and row-level security.
+
+One shared PostgreSQL database. Jobs found on the internet (`postings`) are stored ONCE for everybody.
+Everything personal (matches, profile, keys, usage, tasks) carries a `user_id`; in PostgreSQL row-level
+security makes the database itself refuse to show one user's rows to another, even if the code had a bug.
+
+The web app connects as a restricted role (jobhunter_app) that row-level security applies to; the workers
+connect as the owner, because they collect for everybody. SQLite works too (tests, quick trials), without RLS.
+"""
+from __future__ import annotations
+
+import os
+import time
+from contextlib import contextmanager
+
+from sqlalchemy import (Boolean, Column, Float, ForeignKey, Index, Integer, MetaData, String, Table, Text,
+                        create_engine, select, text)
+from sqlalchemy.engine import Connection, Engine
+
+metadata = MetaData()
+
+users = Table(
+    "users", metadata,
+    Column("id", String(24), primary_key=True),
+    Column("email", String(320), nullable=False, unique=True),
+    Column("name", Text, default=""),
+    Column("password_hash", Text, default=""),           # empty: signs in with Google only
+    Column("google_sub", String(64), unique=True),       # Google's stable account id
+    Column("email_verified", Boolean, default=False),
+    Column("role", String(16), default="user"),          # user | admin
+    Column("session_version", Integer, default=1),       # +1 logs the user out everywhere
+    Column("region", String(16), default="germany"),     # germany | india: which job boards to search
+    Column("matched_upto", Integer, default=0),          # last posting seq scored for this user
+    Column("daily_tailor_limit", Integer, default=10),   # CVs + letters per day (their own AI key pays)
+    Column("disabled", Boolean, default=False),
+    Column("created_at", Float),
+    Column("last_login", Float),
+)
+
+postings = Table(                                        # every job seen, once for all users
+    "postings", metadata,
+    Column("seq", Integer, primary_key=True, autoincrement=True),
+    Column("uid", String(16), nullable=False, unique=True),
+    Column("source", Text), Column("external_id", Text), Column("company", Text), Column("title", Text),
+    Column("location", Text), Column("url", Text), Column("apply_url", Text), Column("description", Text),
+    Column("posted_at", Text), Column("remote", Boolean, default=False), Column("region", String(16)),
+    Column("collected_at", Float), Column("last_seen", Float), Column("closed", Boolean, default=False),
+)
+
+matches = Table(                                         # one row per (user, job) worth showing that user
+    "matches", metadata,
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("posting_uid", String(16), primary_key=True),
+    Column("score", Integer, default=0),
+    Column("excluded_reason", Text, default=""),
+    Column("matched_skills", Text, default=""),
+    Column("german_required", Boolean, default=False),
+    Column("status", String(16), default="new"),         # new prepared applied interview offer rejected skipped
+    Column("cv_key", Text, default=""),
+    Column("letter_key", Text, default=""),
+    Column("notes", Text, default=""),
+    Column("applied_at", Text, default=""),
+    Column("matched_at", Float),
+)
+Index("ix_matches_user_status_score", matches.c.user_id, matches.c.status, matches.c.score)
+
+profiles = Table(
+    "profiles", metadata,
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("profile_yaml", Text, default=""),
+    Column("config_yaml", Text, default=""),
+    Column("updated_at", Float),
+)
+
+secrets_table = Table(                                   # API keys, always encrypted (security.SecretBox)
+    "user_secrets", metadata,
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("name", String(32), primary_key=True),
+    Column("value", Text, nullable=False),
+    Column("hint", String(32), default=""),              # e.g. "Claude …a1b2" to show on the account page
+    Column("updated_at", Float),
+)
+
+usage = Table(                                           # AI budget per user and day
+    "usage", metadata,
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("day", String(10), primary_key=True),
+    Column("kind", String(16), primary_key=True),
+    Column("count", Integer, default=0),
+)
+
+tasks = Table(
+    "tasks", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("kind", String(24), nullable=False),          # collect | match | tailor
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE")),
+    Column("payload", Text, default="{}"),
+    Column("status", String(12), default="queued"),      # queued running done failed
+    Column("priority", Integer, default=5),              # lower runs first
+    Column("attempts", Integer, default=0),
+    Column("max_attempts", Integer, default=4),
+    Column("run_after", Float, default=0),
+    Column("locked_by", String(64)),
+    Column("locked_at", Float),
+    Column("error", Text, default=""),
+    Column("dedupe_key", String(120), unique=True),      # the same work is never queued twice
+    Column("created_at", Float),
+    Column("finished_at", Float),
+)
+Index("ix_tasks_ready", tasks.c.status, tasks.c.priority, tasks.c.id)
+
+login_attempts = Table(                                  # shared by all API copies (rate limit)
+    "login_attempts", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("key", String(200), index=True),
+    Column("at", Float, index=True),
+)
+
+audit = Table(
+    "audit_log", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", String(24)),
+    Column("action", String(64)),
+    Column("detail", Text, default=""),
+    Column("ip", String(64), default=""),
+    Column("at", Float),
+)
+
+schema_version = Table("schema_version", metadata, Column("version", Integer, primary_key=True))
+
+PERSONAL = ["matches", "profiles", "user_secrets", "usage", "tasks"]   # row-level security on these
+APP_ROLE = "jobhunter_app"
+
+
+# --------------------------------------------------------------------------- migrations
+def _m1_tables(conn: Connection) -> None:
+    metadata.create_all(conn)
+
+
+def _m2_row_level_security(conn: Connection) -> None:
+    """PostgreSQL only: the app role sees only the rows of the user set with  SET app.user_id."""
+    if conn.dialect.name != "postgresql":
+        return
+    for table in PERSONAL:
+        conn.exec_driver_sql(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+        conn.exec_driver_sql(f"DROP POLICY IF EXISTS own_rows ON {table}")
+        conn.exec_driver_sql(
+            f"CREATE POLICY own_rows ON {table} USING (user_id = current_setting('app.user_id', true)) "
+            f"WITH CHECK (user_id = current_setting('app.user_id', true))")
+
+
+def _m3_app_role(conn: Connection) -> None:
+    """The restricted login the web app uses (row-level security applies to it; it cannot change tables)."""
+    if conn.dialect.name != "postgresql":
+        return
+    password = os.environ.get("APP_DB_PASSWORD", "")
+    exists = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": APP_ROLE}).first()
+    if not exists:
+        if password:
+            quoted = password.replace("'", "''")
+            conn.exec_driver_sql(f"CREATE ROLE {APP_ROLE} LOGIN PASSWORD '{quoted}'")
+        else:
+            conn.exec_driver_sql(f"CREATE ROLE {APP_ROLE} NOLOGIN")
+    elif password:
+        quoted = password.replace("'", "''")
+        conn.exec_driver_sql(f"ALTER ROLE {APP_ROLE} LOGIN PASSWORD '{quoted}'")
+    db = conn.execute(text("SELECT current_database()")).scalar()
+    conn.exec_driver_sql(f'GRANT CONNECT ON DATABASE "{db}" TO {APP_ROLE}')
+    conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA public TO {APP_ROLE}")
+    for table in PERSONAL + ["users"]:
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {APP_ROLE}")
+    conn.exec_driver_sql(f"GRANT SELECT ON postings, schema_version TO {APP_ROLE}")
+    conn.exec_driver_sql(f"GRANT SELECT, INSERT, DELETE ON login_attempts TO {APP_ROLE}")
+    conn.exec_driver_sql(f"GRANT INSERT ON audit_log TO {APP_ROLE}")
+    conn.exec_driver_sql(f"GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO {APP_ROLE}")
+
+
+def _m4_admin_view(conn: Connection) -> None:
+    """Admins see queue health without seeing anyone's tasks: an aggregate view without user data."""
+    if conn.dialect.name != "postgresql":
+        return
+    conn.exec_driver_sql(
+        "CREATE OR REPLACE VIEW queue_health AS SELECT kind, status, count(*) AS n, "
+        "max(attempts) AS max_attempts FROM tasks GROUP BY kind, status")
+    conn.exec_driver_sql(f"GRANT SELECT ON queue_health TO {APP_ROLE}")
+
+
+def _m5_audit_returning(conn: Connection) -> None:
+    """Inserting into the audit log returns the new row's id: allow reading that one column, nothing else."""
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql(f"GRANT SELECT (id) ON audit_log TO {APP_ROLE}")
+
+
+MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning]
+
+
+def migrate(engine: Engine) -> int:
+    """Bring the database up to the newest version (safe to run every start). Returns the version."""
+    with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":                 # two copies starting at once: one migrates
+            conn.exec_driver_sql("SELECT pg_advisory_xact_lock(4711)")
+        schema_version.create(conn, checkfirst=True)
+        current = conn.execute(select(schema_version.c.version).order_by(schema_version.c.version.desc())).scalar() or 0
+        for number, step in enumerate(MIGRATIONS, start=1):
+            if number > current:
+                step(conn)
+                conn.execute(schema_version.insert().values(version=number))
+                current = number
+    return current
+
+
+# --------------------------------------------------------------------------- connections
+def database_url(app: bool = False) -> str:
+    """APP_DATABASE_URL for the web app (restricted role), DATABASE_URL for workers/migrations."""
+    if app and os.environ.get("APP_DATABASE_URL"):
+        return os.environ["APP_DATABASE_URL"]
+    url = os.environ.get("MULTI_DATABASE_URL") or os.environ.get("DATABASE_URL", "")
+    if url:
+        return url
+    from ..config import ROOT
+    folder = ROOT / "data" / "multi"
+    folder.mkdir(parents=True, exist_ok=True)
+    return f"sqlite:///{folder / 'jobhunter-multi.db'}"
+
+
+def make_engine(url: str) -> Engine:
+    if url.startswith("sqlite"):
+        engine = create_engine(url, future=True, connect_args={"check_same_thread": False, "timeout": 30})
+        from sqlalchemy import event
+
+        @event.listens_for(engine, "connect")
+        def _fk(dbapi, _):                                    # SQLite: honour ON DELETE CASCADE
+            dbapi.execute("PRAGMA foreign_keys=ON")
+            dbapi.execute("PRAGMA journal_mode=WAL")
+        return engine
+    # a small pool per API copy: 4 copies × (5+5) stays far below PostgreSQL's 100 connections
+    return create_engine(url, future=True, pool_size=5, max_overflow=5, pool_pre_ping=True, pool_recycle=1800)
+
+
+@contextmanager
+def as_user(engine: Engine, user_id: str):
+    """A transaction in which the database only shows this user's personal rows (PostgreSQL RLS).
+    Queries should still filter by user_id: the database check is the second lock on the door."""
+    with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            conn.execute(text("SELECT set_config('app.user_id', :u, true)"), {"u": user_id})
+        yield conn
+
+
+def now() -> float:
+    return time.time()
