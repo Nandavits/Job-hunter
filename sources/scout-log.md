@@ -516,3 +516,16 @@
 - actupool.com – job board for actuaries and insurance/finance data roles (actuarial data scientist, pricing analytics); German/English; robots.txt and alerts not checked.
 - BayWa r.e. (baywa-re.de/de/stellenangebote, Munich) – working-student roles incl. controlling/budget-tool support; Workday "JR…" IDs behind its own site – try `python -m jobhunter discover` on one job page on the laptop.
 - Panasonic Industry Europe (industry.panasonic.eu/careers, Ottobrunn/Munich) – Data Architect & BI Specialist, Market and Business Intelligence Analyst; own job pages, would need a custom reader.
+
+## 2026-12-09
+
+**Searched:** well-known employers that no list mentioned yet – Celonis, N26, Raisin, Picnic (all already reach Job Hunter via Arbeitnow); health insurers (TK, AOK, KKH); research/intergovernmental bodies in Germany (EMBL, EUMETSAT, DKFZ); lab testing (Eurofins); energy (LEAG); mobility software (PTV Group/PTV Logistics); consultancies and IT service firms (Kearney, McKinsey, Cognizant, Infosys, MAIT); Ravensburger; Workday/SmartRecruiters/Lever/Teamtailor/Recruitee site searches for German data/BI working-student roles (results mostly aggregators: aijobs.net, builtin, wearedevelopers, heyjobs – all known); expat "best job sites Germany" lists and German "Jobbörse Data Science" posts (only known boards came up).
+
+**Added to boards.json (4):** EMBL Heidelberg (Workday embl wd103/EMBL, statistics & ML / data scientist roles), Eurofins (SmartRecruiters "Eurofins", German m/f/d analyst, reporting and working-student roles), LEAG (SAP career site jobs.leag.de, RMK-style URLs – Quantitative Analyst Berlin/Cottbus), PTV Logistics (Personio "ptv-logistics", Karlsruhe/remote working students). Board APIs cannot be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Celonis (Greenhouse "celonis"), N26, Raisin, Picnic, Solactive, Kayak, Statista (all already via Arbeitnow); TK Elevator and congatec (looked at before); Atruvia (mein-check-in.de, not supported); Hornetsecurity (jobs only on a VC board); Cognizant (Radancy-style front end); Kearney/McKinsey (own portals); AOK/KKH (own portals); MAIT (softgarden, not supported).
+
+**Suggested:**
+- d.vinci reader – Ravensburger (ravensburger.dvinci-easy.com: Marketing Data Analyst, Werkstudent Data Management, Consumer Insights) and momox (noted 2026-12-07) both run on d.vinci; one reader would cover both.
+- EUMETSAT (Darmstadt) – Data Services Engineer, ML application developer, junior data roles (English); jobs on onlyfy (eumetsat.onlyfy.jobs), same system as NEURA Robotics – an onlyfy reader would cover both.
+- DKFZ (jobs.dkfz.de, Heidelberg) – Data Scientist and bioinformatics roles, English common; own portal, would need a custom reader.

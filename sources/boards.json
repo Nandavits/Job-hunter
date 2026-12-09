@@ -2353,6 +2353,36 @@
       "slug": "zdf-sparks",
       "found": "2026-12-08",
       "why": "ZDF's Berlin tech/AI subsidiary; (Junior) AI Engineer and data/tech roles, hybrid Berlin (ZDF Digital's board already reaches Job Hunter via Arbeitnow)"
+    },
+    {
+      "name": "EMBL (Heidelberg)",
+      "ats": "workday",
+      "host": "embl.wd103.myworkdayjobs.com",
+      "tenant": "embl",
+      "site": "EMBL",
+      "found": "2026-12-09",
+      "why": "European Molecular Biology Laboratory, Heidelberg; data scientist, statistics/ML and workforce-analytics roles, English-language (Workday JR job IDs seen)"
+    },
+    {
+      "name": "Eurofins (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "Eurofins",
+      "found": "2026-12-09",
+      "why": "Lab-testing group with many German sites (Hamburg, Ebersberg, Planegg …); Data Analyst, reporting analyst, LIMS business analyst and working-student AI roles (m/f/d) on its global SmartRecruiters board"
+    },
+    {
+      "name": "LEAG (Cottbus/Berlin)",
+      "ats": "successfactors",
+      "host": "jobs.leag.de",
+      "found": "2026-12-09",
+      "why": "Lusatian energy company; Quantitative Analyst Berlin/Cottbus, working students in portfolio analysis and power-plant dispatch optimisation (SAP career site, RMK-style /job/ URLs)"
+    },
+    {
+      "name": "PTV Logistics (Karlsruhe)",
+      "ats": "personio",
+      "slug": "ptv-logistics",
+      "found": "2026-12-09",
+      "why": "Route-optimisation software company; working students incl. AI projects (Karlsruhe/remote Germany), FP&A; board not seen on Arbeitnow"
     }
   ]
 }
