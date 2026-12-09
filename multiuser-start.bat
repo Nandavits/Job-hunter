@@ -4,8 +4,14 @@ REM First start: creates data\multi\multi.env with random database passwords and
 cd /d "%~dp0"
 docker info >nul 2>&1 || (echo Docker Desktop is not running. Start it, wait until it is green, then run this again. & pause & exit /b 1)
 if not exist data\multi mkdir data\multi
-if exist data\multi\multi.env goto haveenv
-powershell -NoProfile -Command "function R{-join ((48..57)+(97..122) | Get-Random -Count 24 | ForEach-Object {[char]$_})}; $t = 'MULTI_DB_PASSWORD=' + (R) + [Environment]::NewLine + 'MULTI_APP_DB_PASSWORD=' + (R) + [Environment]::NewLine + 'MULTI_INVITE_CODE=' + (R) + [Environment]::NewLine + 'MULTI_PUBLIC_URL=http://localhost:8080'; Set-Content -Encoding ascii -Path data\multi\multi.env -Value $t"
+if exist data\multi\multi.env for %%f in (data\multi\multi.env) do if %%~zf GTR 0 goto haveenv
+for /f %%g in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N')"') do set P1=%%g
+for /f %%g in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N')"') do set P2=%%g
+for /f %%g in ('powershell -NoProfile -Command "[guid]::NewGuid().ToString('N').Substring(0,12)"') do set P3=%%g
+> data\multi\multi.env echo MULTI_DB_PASSWORD=%P1%
+>> data\multi\multi.env echo MULTI_APP_DB_PASSWORD=%P2%
+>> data\multi\multi.env echo MULTI_INVITE_CODE=%P3%
+>> data\multi\multi.env echo MULTI_PUBLIC_URL=http://localhost:8080
 echo Created data\multi\multi.env
 :haveenv
 set ENVS=--env-file data\multi\multi.env
