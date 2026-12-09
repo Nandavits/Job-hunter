@@ -542,3 +542,15 @@
 - instagrid (careers.instagrid.co, Ludwigsburg) – Director Technology Data & AI, Market Intelligence Specialist, Business Systems Analyst, working students; URLs look like Recruitee ("/o/<job>/c/new") on a custom domain, slug not found – try `python -m jobhunter discover https://careers.instagrid.co` on the laptop.
 - The Local Jobs (jobs.thelocal.com) – English-language job board for Germany/Europe; robots.txt and alerts not checked.
 - Leibniz Association job portal (leibniz-gemeinschaft.de/en/careers/jobs) – student-assistant and research data roles at DIW Berlin and other Leibniz institutes; English common; RSS/alerts not confirmed.
+
+## 2026-12-09 (third run)
+
+**Searched:** fintechs and start-ups no list mentioned yet (SumUp, Solaris, Upvest, Inkitt, Mercanis, Purpose Green, Forward Earth, Tomorrow Bank); Ashby/Personio/Teamtailor site searches for Berlin, Hamburg, Munich, Frankfurt/Köln and Leipzig/Dresden data roles; healthtech data-analyst roles in Berlin; Speedinvest portfolio job board (Getro) as a lead list; "Traineeprogramm Data Analytics 2027" (R+V, RWE, HUK, Deloitte – known); English-job-site lists and German "Jobportale Data Science" posts (only known boards came up).
+
+**Added to boards.json (7):** Greenhouse – Solaris ("solarisbank", Berlin Advanced Data Analyst); Ashby – Upvest ("upvest", Berlin data analyst/data product roles, link taken from upvest.co/careers); Lever – Inkitt ("inkitt", Berlin); Personio – Mercanis ("mercanis", Berlin Data Analytics Intern), Purpose Green ("purpose-green", Berlin data/AI engineer), Xempus ("xempus", Munich Senior Analytics Engineer), Westbridge Group ("westbridge-group", Hamburg working student data & analytics). Board APIs could not be reached from the sandbox (job pages could), so Job Hunter's own test decides.
+
+**Looked at, not added:** SumUp (Greenhouse behind sumup.com, slug not confirmed; already via Arbeitnow), Forward Earth (Recruitee job gone), Tomorrow Bank (own job pages, no data role), Parkdepot (ATS not found), KlimaInvest (ads only on student boards), Academia Holding (via Arbeitnow), roger (JOIN, not supported), Visable (via Arbeitnow), Frankfurt School job portal (university portal, software not identified).
+
+**Suggested:**
+- VC portfolio job boards on Getro (careers.speedinvest.com, jobs.earlybird.com, portfoliojobs.partechpartners.com) – many Berlin/Munich start-up data roles (English); one Getro reader would cover all of them; robots.txt not checked.
+- jobs.frankfurt-school.de – Frankfurt School career portal with working-student data/analytics roles in Frankfurt (English common); software and alerts not identified.

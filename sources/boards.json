@@ -2397,6 +2397,55 @@
       "slug": "xayn",
       "found": "2026-12-09",
       "why": "Berlin legal-AI scale-up, Data Engineer (remote in Germany, offices Berlin/Munich)"
+    },
+    {
+      "name": "Solaris (Berlin)",
+      "ats": "greenhouse",
+      "slug": "solarisbank",
+      "found": "2026-12-09",
+      "why": "Berlin banking-as-a-service fintech; Advanced Data Analyst and analytics-engineer roles (English); board not seen on Arbeitnow"
+    },
+    {
+      "name": "Upvest (Berlin)",
+      "ats": "ashby",
+      "slug": "upvest",
+      "found": "2026-12-09",
+      "why": "Berlin investment-API fintech; Full-Stack Data Analyst, Data Product Engineer, Analytics Engineer roles (English); careers page links to this Ashby board"
+    },
+    {
+      "name": "Mercanis (Berlin)",
+      "ats": "personio",
+      "slug": "mercanis",
+      "found": "2026-12-09",
+      "why": "Berlin procurement-software start-up; Data Analytics Intern and other internships"
+    },
+    {
+      "name": "Purpose Green (Berlin)",
+      "ats": "personio",
+      "slug": "purpose-green",
+      "found": "2026-12-09",
+      "why": "Berlin climate/real-estate start-up; Senior Engineer Data, AI & Analytics"
+    },
+    {
+      "name": "Inkitt (Berlin)",
+      "ats": "lever",
+      "slug": "inkitt",
+      "found": "2026-12-09",
+      "why": "Berlin reading-app company (Galatea); Business Analyst, product/data-quality analyst roles over time"
+    },
+    {
+      "name": "Xempus (Munich)",
+      "ats": "personio",
+      "slug": "xempus",
+      "found": "2026-12-09",
+      "why": "Munich insurtech (group pensions); Senior Analytics Engineer"
+    },
+    {
+      "name": "Westbridge Group (Hamburg)",
+      "ats": "personio",
+      "slug": "westbridge-group",
+      "found": "2026-12-09",
+      "why": "Hamburg real-estate ESG consultancy; Working Student Data & Analytics (Finance)"
     }
   ]
 }
