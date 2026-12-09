@@ -75,6 +75,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
       JOBHUNTER_DATA_DIR: /app/data/multi/shared     # the search's own scratch files, not your personal ones
+      MULTI_NO_SCHEDULE: ${MULTI_NO_SCHEDULE:-0}     # 1 = no automatic 30-minute search (laptop trials, load tests)
       MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
     depends_on:
       migrate: {condition: service_completed_successfully}

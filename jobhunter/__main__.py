@@ -394,6 +394,14 @@ def cmd_multi(args, settings):
             sys.exit(f"Usage: python -m jobhunter multi {what} <email>")
         e = engine()
         schema.migrate(e)
+        if args.email == "latest":                       # the account created last (trial on the laptop)
+            from sqlalchemy import select
+            with e.connect() as conn:
+                args.email = conn.execute(select(schema.users.c.email)
+                                          .order_by(schema.users.c.created_at.desc()).limit(1)).scalar() or ""
+            if not args.email:
+                sys.exit("No account yet: sign up first.")
+            print(f"Account: {args.email}")
         if what == "make-admin":
             from sqlalchemy import update
             with e.begin() as conn:
@@ -401,9 +409,20 @@ def cmd_multi(args, settings):
                                  .values(role="admin")).rowcount
             print("Done: admin." if n else "No account with that email yet: sign up first, then run this again.")
         else:
+            from pathlib import Path
             from .config import CONFIG_DIR
             from .multiuser.legacy import import_single_user
-            print(import_single_user(e, args.email, settings.database_url, CONFIG_DIR))
+            sources = [args.source] if args.source else [settings.database_url]
+            if args.fallback:
+                sources.append(args.fallback)
+            for source in sources:
+                try:
+                    print(import_single_user(e, args.email, source, Path(args.config_dir or CONFIG_DIR)))
+                    break
+                except Exception as exc:                  # e.g. the normal Job Hunter's database is not running
+                    print(f"Could not read {source.split('@')[-1]}: {type(exc).__name__}")
+            else:
+                sys.exit("No job list found to import.")
     elif what == "retry-failed":
         from sqlalchemy import select
         from .multiuser import queue
@@ -768,6 +787,9 @@ def main(argv=None):
     p.add_argument("what", choices=["migrate", "api", "worker", "make-admin", "import-legacy", "retry-failed", "status"])
     p.add_argument("email", nargs="?")
     p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--from", dest="source", help="import-legacy: database URL of the one-person Job Hunter")
+    p.add_argument("--fallback", help="import-legacy: second database URL to try")
+    p.add_argument("--config-dir", help="import-legacy: folder with profile.yaml and config.yaml")
     p.set_defaults(func=cmd_multi)
     sub.add_parser("replies", help="read replies to your applications (rejections, interviews) from your inbox"
                    ).set_defaults(func=cmd_replies)
