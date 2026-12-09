@@ -2446,6 +2446,55 @@
       "slug": "westbridge-group",
       "found": "2026-12-09",
       "why": "Hamburg real-estate ESG consultancy; Working Student Data & Analytics (Finance)"
+    },
+    {
+      "name": "MANN+HUMMEL (Ludwigsburg)",
+      "ats": "successfactors",
+      "host": "careers.mann-hummel.com",
+      "found": "2026-12-09",
+      "why": "Filtration group; recruitment page names SuccessFactors and links careers.mann-hummel.com; Data Analyst (Facton), Specialist Analytics, AI Data Quality roles"
+    },
+    {
+      "name": "Daiichi Sankyo Europe (Munich)",
+      "ats": "successfactors",
+      "host": "careers.daiichisankyo.com",
+      "found": "2026-12-09",
+      "why": "Pharma EU HQ Munich; SAP career site (rmkcdn) with Working Student Data Engineer, Data Analyst Working Student, Data Analytics Senior Specialist"
+    },
+    {
+      "name": "Daiichi Sankyo Europe (older site)",
+      "ats": "successfactors",
+      "host": "jobs.daiichi-sankyo.eu",
+      "found": "2026-12-09",
+      "why": "Older RMK-style site of the same company (Data Engineer, Commercial BI Manager, DX-DSS Data Engineering, Munich); kept in case the new site has no RSS – Job Hunter's test decides"
+    },
+    {
+      "name": "LBBW (Stuttgart)",
+      "ats": "successfactors",
+      "host": "karriere.lbbw.de",
+      "found": "2026-12-09",
+      "why": "Landesbank Baden-Württemberg; SAP career site (rmkcdn) with ~30 student/trainee roles incl. Trainee Data Analytics & KI im Retail Banking"
+    },
+    {
+      "name": "Valtech (Germany)",
+      "ats": "greenhouse",
+      "slug": "valtech",
+      "found": "2026-12-09",
+      "why": "Digital agency, EU Greenhouse board with 135 jobs incl. Data department and DACH roles (Munich, Düsseldorf), student assistant roles"
+    },
+    {
+      "name": "Publicis Groupe (Germany)",
+      "ats": "smartrecruiters",
+      "slug": "PublicisGroupe",
+      "found": "2026-12-09",
+      "why": "Publicis Emil Berlin Data Analyst (m/f/d), Data Strategist roles, Publicis Media Germany working students"
+    },
+    {
+      "name": "Oxera (Berlin)",
+      "ats": "teamtailor",
+      "slug": "oxera",
+      "found": "2026-12-09",
+      "why": "Economics consultancy; Berlin Graduate Analyst – Data Science / Analytics, Data Science Intern (English)"
     }
   ]
 }

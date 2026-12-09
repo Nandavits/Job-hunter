@@ -554,3 +554,17 @@
 **Suggested:**
 - VC portfolio job boards on Getro (careers.speedinvest.com, jobs.earlybird.com, portfoliojobs.partechpartners.com) – many Berlin/Munich start-up data roles (English); one Getro reader would cover all of them; robots.txt not checked.
 - jobs.frankfurt-school.de – Frankfurt School career portal with working-student data/analytics roles in Frankfurt (English common); software and alerts not identified.
+
+## 2026-12-09 (fourth run)
+
+**Searched:** sectors and names no list mentioned yet – ad/media agencies (dentsu/Merkle, WPP Media, Publicis, Valtech, Syzygy, diva-e), mid-cap industrials and suppliers (MANN+HUMMEL, Aixtron, Gerresheimer, SMA Solar, Dräxlmaier, LEONI, Kostal, Aptiv, HARMAN), chip makers with German sites (Micron, Qualcomm, NXP), pharma (Daiichi Sankyo, Sandoz, Astellas, Berlin-Chemie, Charles River), banks (LBBW, BayernLB, HCOB, TARGOBANK, Santander, HVB/UniCredit, Hypoport), graduate programmes 2027 (Oxera, Nexi, Aurora); the jobrise.io "who's hiring data & AI in Germany" list (voize, Rematiq, JUPUS, Ramp106 – all already via Arbeitnow); Flix and Productsup again; Berlin university and research job portals; Reddit/blog posts on job portals (only known boards came up).
+
+**Added to boards.json (7):** SAP career sites – MANN+HUMMEL (careers.mann-hummel.com, SuccessFactors named on its recruitment page), Daiichi Sankyo Europe Munich (careers.daiichisankyo.com, plus the older jobs.daiichi-sankyo.eu – whichever answers), LBBW (karriere.lbbw.de, trainee/working-student roles incl. Trainee Data Analytics & KI); Greenhouse – Valtech (EU board "valtech", 135 jobs incl. DACH); SmartRecruiters – Publicis Groupe ("PublicisGroupe", Berlin Data Analyst); Teamtailor – Oxera ("oxera", Berlin Graduate Analyst Data Science/Analytics). Board APIs cannot be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** WPP Media (Greenhouse "wppmedia", already via Arbeitnow), dentsu (SmartRecruiters "Dentsu" German ads expired; Merkle now shows Workday-style R-numbers, tenant not found), Flix (Greenhouse IDs, slug still hidden; via Arbeitnow), Productsup and Fioneer (JOIN/Workable, via Arbeitnow), Dynatrace (SAP site, but data roles are in Austria), HARMAN (Avature), Parexel and Qualcomm (Radancy/dejobs front ends), Aptiv and Micron (Workday tenants not confirmed), Berlin-Chemie (own site), Charles River (lab roles only), HVB/UniCredit (careers.unicredit.eu, own system), Nexi graduate programme (removed).
+
+**Suggested:**
+- Max Planck Society job feed (www.mpg.de/feeds/jobs.rss) – all institutes' openings incl. student-assistant ML/data science and data-scientist roles; English common; a plain RSS reader would do; robots.txt not checked.
+- Hypoport / Europace (karriere.hypoport.de, Berlin) – Senior Data Analyst / Analytics Engineer (dbt, SQL, Python), BI Specialist; softgarden, not supported.
+- TARGOBANK (jobs.targobank.de, Düsseldorf) – Senior Data Engineer Risk, Datenmanagement & MIS, Scoring/Rating Analyst; own WordPress job site, would need a custom reader.
+- Remotive (remotive.com) – remote-job board with a public JSON API (data category); some roles open to Germany; terms not checked.
