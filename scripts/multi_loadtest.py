@@ -101,7 +101,38 @@ def match(db: str) -> None:
     print("tasks per worker:", dict(done) if done else "(worker names cleared)")
 
 
-async def http(urls: list[str], n_users: int, rounds: int) -> None:
+def cleanup(db: str) -> None:
+    from jobhunter.multiuser import schema
+    engine = schema.make_engine(db)
+    with engine.begin() as conn:
+        n = conn.execute(schema.users.delete().where(schema.users.c.email.like("loadtest-%"))).rowcount
+        m = conn.execute(schema.postings.delete().where(schema.postings.c.source == "loadtest")).rowcount
+    print(f"removed {n} test users and {m} test job ads")
+
+
+def session_cookies(db: str) -> list[str]:
+    """Signed session cookies for the test users (the API copies check them with the shared session key)."""
+    from sqlalchemy import select
+    from jobhunter.multiuser import schema
+    from jobhunter.multiuser.security import make_session
+    engine = schema.make_engine(db)
+    with engine.connect() as conn:
+        rows = conn.execute(select(schema.users.c.id, schema.users.c.session_version)
+                            .where(schema.users.c.email.like("loadtest-%")).order_by(schema.users.c.email)).all()
+    return [make_session(uid, v) for uid, v in rows]
+
+
+async def rate_limit_check(url: str) -> None:
+    import httpx
+    codes = collections.Counter()
+    async with httpx.AsyncClient(base_url=url, headers={"origin": url}, timeout=30) as c:
+        for _ in range(25):
+            r = await c.post("/login", data={"email": "nobody@example.com", "password": "wrong password"})
+            codes[r.status_code] += 1
+    print("25 wrong sign-ins from one address ->", dict(codes), "(429 = blocked by the rate limit)")
+
+
+async def http(urls: list[str], n_users: int, rounds: int, cookies: list[str] | None = None) -> None:
     import httpx
     times: list[float] = []
     served = collections.Counter()
@@ -110,10 +141,13 @@ async def http(urls: list[str], n_users: int, rounds: int) -> None:
     async def one_user(i: int):
         base = urls[i % len(urls)]
         async with httpx.AsyncClient(base_url=base, headers={"origin": base}, timeout=30) as c:
-            r = await c.post("/login", data={"email": f"loadtest-{i}@example.com", "password": "load test pw 1"})
-            if r.status_code not in (200, 303):
-                errors[f"login {r.status_code}"] += 1
-                return
+            if cookies:
+                c.cookies.set("jh", cookies[i % len(cookies)])
+            else:
+                r = await c.post("/login", data={"email": f"loadtest-{i}@example.com", "password": "load test pw 1"})
+                if r.status_code not in (200, 303):
+                    errors[f"login {r.status_code}"] += 1
+                    return
             for _ in range(rounds):
                 for path in ("/", "/account", "/?show=skipped"):
                     t = time.perf_counter()
@@ -137,16 +171,22 @@ async def http(urls: list[str], n_users: int, rounds: int) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["seed", "match", "http"])
+    ap.add_argument("step", choices=["seed", "match", "http", "ratelimit", "cleanup"])
     ap.add_argument("--db")
     ap.add_argument("--users", type=int, default=100)
     ap.add_argument("--jobs", type=int, default=3000)
     ap.add_argument("--urls", default="http://localhost:8080")
     ap.add_argument("--rounds", type=int, default=10)
     a = ap.parse_args()
+    import os
+    a.db = a.db or os.environ.get("DATABASE_URL")          # inside the worker container: already set
     if a.step == "seed":
         seed(a.db, a.users, a.jobs)
     elif a.step == "match":
         match(a.db)
+    elif a.step == "cleanup":
+        cleanup(a.db)
+    elif a.step == "ratelimit":
+        asyncio.run(rate_limit_check(a.urls))
     else:
-        asyncio.run(http(a.urls.split(","), a.users, a.rounds))
+        asyncio.run(http(a.urls.split(","), a.users, a.rounds, session_cookies(a.db) if a.db else None))
