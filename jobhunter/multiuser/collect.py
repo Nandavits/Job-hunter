@@ -165,7 +165,8 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
     return out
 
 
-def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail=None) -> dict:
+def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail=None,
+                check_expiry: bool = False) -> dict:
     """Search once per region for all users, store the jobs, then queue a match task for every user."""
     from ..filters import quick_keep
     if collect is None:
@@ -191,6 +192,12 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
     if box is not None:
         mail = read_mailboxes(engine, box, people, fetch=fetch_mail, session=session)
         result["mail"] = sum(n for n in mail.values() if n > 0)
+    if check_expiry:
+        from .expiry import close_expired
+        try:
+            result["expired"] = close_expired(engine, session=session)
+        except Exception as exc:                            # never let the check stop the search
+            log.warning("Expiry check failed: %s", exc)
     slot = int(now() // SLOT)
     with engine.begin() as conn:
         for p in people:

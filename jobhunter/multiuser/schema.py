@@ -45,6 +45,7 @@ postings = Table(                                        # every job seen, once 
     Column("location", Text), Column("url", Text), Column("apply_url", Text), Column("description", Text),
     Column("posted_at", Text), Column("remote", Boolean, default=False), Column("region", String(16)),
     Column("collected_at", Float), Column("last_seen", Float), Column("closed", Boolean, default=False),
+    Column("checked_at", Float), Column("gone_count", Integer, default=0),     # expiry checks (expiry.py)
 )
 
 matches = Table(                                         # one row per (user, job) worth showing that user
@@ -210,7 +211,18 @@ def _m6_invites(conn: Connection) -> None:
         conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE ON invites TO {APP_ROLE}")
 
 
-MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites]
+def _m7_expiry_columns(conn: Connection) -> None:
+    """When each job was last checked for being closed (new databases get these columns from _m1)."""
+    from sqlalchemy import inspect
+    have = {c["name"] for c in inspect(conn).get_columns("postings")}
+    if "checked_at" not in have:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN checked_at DOUBLE PRECISION")
+    if "gone_count" not in have:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN gone_count INTEGER DEFAULT 0")
+
+
+MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
+              _m7_expiry_columns]
 
 
 def migrate(engine: Engine) -> int:

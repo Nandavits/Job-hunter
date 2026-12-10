@@ -525,3 +525,51 @@ def test_admin_creates_invite_shown_once_and_stored_hashed(client):
     c.post(f"/admin/invites/{row['code_hash'][:16]}/cancel")
     assert "expired" in c.get("/admin").text
     assert "invite=" in c.get(f"/signup?invite={code}").text or code in c.get(f"/signup?invite={code}").text
+
+
+# ------------------------------------------------------------------ expired jobs leave the lists
+def test_expired_jobs_leave_open_lists_but_applied_ones_stay(env, monkeypatch):
+    from datetime import date, timedelta
+    from jobhunter import linkcheck
+    from jobhunter.multiuser.expiry import close_expired
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    old = job(1); old.posted_at = (date.today() - timedelta(days=90)).isoformat()
+    fresh = job(2); fresh.posted_at = date.today().isoformat()
+    closed = job(3); closed.apply_url = "https://boards.greenhouse.io/acme/jobs/333"
+    applied = job(4); applied.posted_at = (date.today() - timedelta(days=90)).isoformat()
+    save_postings(engine, [old, fresh, closed, applied], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == applied.uid).values(status="applied"))
+    monkeypatch.setattr(linkcheck, "is_closed", lambda s, url, cache: url.endswith("/333"))
+    monkeypatch.setattr(linkcheck, "ad_state", lambda s, url: None)
+    result = close_expired(engine, session=object(), pause=0)
+    with engine.connect() as conn:
+        status = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)).all())
+    assert status[old.uid] == "skipped" and status[closed.uid] == "skipped"
+    assert status[fresh.uid] == "new" and status[applied.uid] == "applied"
+    assert result["too_old"] == 1 and result["closed"] == 1
+    calls = []
+    monkeypatch.setattr(linkcheck, "is_closed", lambda s, url, cache: calls.append(url))
+    close_expired(engine, session=object(), pause=0)
+    assert calls == []                                       # checked jobs wait 12 hours
+
+
+def test_linkedin_ad_gone_counts_only_the_second_time(env, monkeypatch):
+    from jobhunter import linkcheck
+    from jobhunter.multiuser import expiry
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    li = job(5); li.url = "https://www.linkedin.com/jobs/view/4489745117/"
+    save_postings(engine, [li], "germany")
+    run_match(engine, a)
+    monkeypatch.setattr(linkcheck, "is_closed", lambda s, url, cache: None)
+    monkeypatch.setattr(linkcheck, "ad_state", lambda s, url: "gone")
+    expiry.close_expired(engine, session=object(), pause=0)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "new"
+    monkeypatch.setattr(expiry, "RECHECK", -1)
+    expiry.close_expired(engine, session=object(), pause=0)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "skipped"

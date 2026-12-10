@@ -454,7 +454,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
-            q = q.where(m.status.in_(OPEN)) if show == "open" else q.where(m.status == show) if show in STATUSES else q
+            q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
             rows = conn.execute(q.order_by(m.score.desc(), p.seq.desc()).limit(300)).mappings().all()
             waiting = conn.execute(select(tasks.c.kind, func.count()).where(and_(
                 tasks.c.user_id == uid, tasks.c.status.in_(["queued", "running"]))).group_by(tasks.c.kind)).all()
