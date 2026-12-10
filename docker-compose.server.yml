@@ -5,6 +5,8 @@ services:
   api:
     deploy:
       replicas: 1
+    environment:
+      JAKO_PUBLIC_URL: ${JAKO_PUBLIC_URL:-}          # shows the "Jako" link to the owner
   worker:
     deploy:
       replicas: 1
@@ -15,12 +17,35 @@ services:
       - "443:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
+      JAKO_ADDRESS: ${JAKO_ADDRESS:-jako.localhost}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - lb
+    restart: unless-stopped
+
+  # Jako, the personal assistant: always on here; the laptop link (jako-cloud-link.bat) does the laptop's part.
+  jako:
+    build:
+      context: .
+      dockerfile: Dockerfile.jako
+    image: jobhunter-jako:latest
+    environment:
+      JAKO_CLOUD: "1"
+      JAKO_OWNER_EMAIL: ${JAKO_OWNER_EMAIL:-}
+      JAKO_JOBHUNTER_URL: ${MULTI_PUBLIC_URL:-}
+      JAKO_HANDS_TOKEN: ${JAKO_HANDS_TOKEN:-}
+      MULTI_DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      MULTI_KEY_DIR: /app/data/multi
+      JOBHUNTER_DATA_DIR: /app/data/jako
+      TZ: Europe/Berlin
+    volumes:
+      - ./data/multi:/app/data/multi:ro             # Job Hunter's keys: to read the owner's encrypted AI key
+      - ./data/jako:/app/data/jako                  # Jako's memory, reminders, voice print
+    depends_on:
+      db: {condition: service_healthy}
     restart: unless-stopped
 
 volumes:

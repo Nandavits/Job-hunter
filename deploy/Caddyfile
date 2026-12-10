@@ -4,3 +4,10 @@
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy lb:80
 }
+
+# Jako, the personal assistant (only when JAKO_ADDRESS is set in multi.env; sign-in through Job Hunter).
+{$JAKO_ADDRESS:jako.localhost} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy jako:8765
+}

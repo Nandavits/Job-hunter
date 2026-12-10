@@ -152,6 +152,9 @@ class Skills:
 
     # ----------------------------------------------------------------- job hunter
     def _store(self):
+        if getattr(self, "_store_obj", None) is None and getattr(self.cfg, "cloud", False):
+            from .cloud import ServerJobs                         # on the server: the owner's server job list
+            self._store_obj = ServerJobs(getattr(self.cfg, "jobs_owner_id", ""))
         if getattr(self, "_store_obj", None) is None:           # one connection pool, not a new one per question
             from jobhunter.storage import Store
             self._store_obj = Store(self.cfg.jobs_database_url or f"sqlite:///{self.cfg.data_dir / 'jobs.db'}")

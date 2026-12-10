@@ -58,6 +58,8 @@ def page(title: str, body: str, user: dict | None = None) -> str:
     nav = ""
     if user:
         admin = '<a href="/admin">Admin</a>' if user["role"] == "admin" else ""
+        if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
+            admin += '<a href="/jako">Jako</a>'
         nav = (f'<header><b>Job Hunter</b><a href="/">My jobs</a><a href="/account">Profile &amp; key</a>{admin}'
                f'<span class="muted">{esc(user["email"])}</span>'
                f'<form method="post" action="/logout" style="margin:0"><button class="btn g">Sign out</button></form></header>')
@@ -823,6 +825,18 @@ def create_app(engine=None, files=None, box=None, http=None):
         return resp
 
     # ------------------------------------------------------------------ admin (no access to users' data)
+    @app.get("/jako")
+    def open_jako(request: Request):
+        """Hand the owner over to Jako (own server address) with a 2-minute signed ticket."""
+        user = current(request)
+        jako = os.environ.get("JAKO_PUBLIC_URL", "").rstrip("/")
+        if not user:
+            return go_login()
+        if user["role"] != "admin" or not jako:
+            return PlainTextResponse("not found", status_code=404)
+        log_event(user["id"], "opened Jako", request)
+        return RedirectResponse(f"{jako}/login?t={quote(sign({'u': user['id']}, 'jako-ticket', 120))}", status_code=303)
+
     @app.get("/admin", response_class=HTMLResponse)
     def admin(request: Request):
         user = current(request)

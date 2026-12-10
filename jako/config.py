@@ -45,6 +45,9 @@ class JakoConfig:
     fast_model: str = "claude-sonnet-5-5"     # conversations and questions; "" = always the full model
     hands_url: str = "http://host.docker.internal:8766"
     hands_token: str = ""
+    cloud: bool = False               # running on the server (jako/cloud.py): sign-in required, server job list
+    owner_email: str = ""             # the Job Hunter account Jako belongs to (cloud)
+    jobhunter_url: str = ""           # where the sign-in comes from (cloud)
 
     @property
     def tz(self) -> ZoneInfo:
@@ -62,7 +65,7 @@ def load() -> JakoConfig:
         profile = json.loads((data_dir / "jako-profile.json").read_text(encoding="utf-8"))
     except Exception:
         profile = {}
-    return JakoConfig(
+    cfg = JakoConfig(
         api_key=env("ANTHROPIC_API_KEY", ""),
         model=profile.get("model") or env("JAKO_MODEL", "claude-opus-5-5"),
         owner_name=profile.get("owner_name") or env("JAKO_OWNER_NAME", "Nan"),
@@ -83,4 +86,11 @@ def load() -> JakoConfig:
         fast_model=profile["fast_model"] if "fast_model" in profile else env("JAKO_FAST_MODEL", "claude-sonnet-5-5"),
         hands_url=env("JAKO_HANDS_URL", "http://host.docker.internal:8766"),
         hands_token=env("JAKO_HANDS_TOKEN", ""),
+        cloud=env("JAKO_CLOUD", "") == "1",
+        owner_email=(env("JAKO_OWNER_EMAIL", "") or "").strip().lower(),
+        jobhunter_url=(env("JAKO_JOBHUNTER_URL", "") or "").rstrip("/"),
     )
+    if cfg.cloud:                     # the AI key and Gmail come from the owner's Job Hunter account
+        from .cloud import load_owner_secrets
+        load_owner_secrets(cfg)
+    return cfg

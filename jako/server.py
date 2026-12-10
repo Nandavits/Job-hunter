@@ -44,6 +44,9 @@ log = logging.getLogger("jako.server")
 def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None = None) -> FastAPI:
     app = FastAPI(title="Jako", docs_url=None, redoc_url=None)
     cfg = getattr(brain, "cfg", None)
+    if getattr(cfg, "cloud", False):                  # on the server: only the owner, signed in via Job Hunter
+        from .cloud import protect
+        protect(app, cfg)
     voice = voice or VoiceGate(getattr(cfg, "data_dir", Path("data")))
     if ears is None:
         ears = Ears(getattr(cfg, "data_dir", Path("data")))

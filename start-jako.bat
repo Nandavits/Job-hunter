@@ -47,6 +47,13 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='py
 powershell -NoProfile -Command "Start-Process -FilePath '.venv-hands\Scripts\pythonw.exe' -ArgumentList '-m','jako.hands' -WorkingDirectory '%CD%' -WindowStyle Hidden -RedirectStandardError 'logs\jako-hands.log'"
 
 :docker
+if exist data\jako-cloud.json (
+  rem Jako runs on the server now: the laptop only does the laptop's part ^(WhatsApp, apps, files^).
+  docker compose stop jako >nul 2>&1
+  if not defined BOOT echo Jako runs on your server. This laptop is linked to it for WhatsApp, apps and files.
+  if not defined BOOT timeout /t 5 >nul
+  exit /b 0
+)
 rem --- 4. Jako and the team (Docker). At sign-in Docker needs a minute, so wait for it. ---
 docker info >nul 2>&1
 if not errorlevel 1 goto dockerok

@@ -1092,6 +1092,20 @@ class Hands:
             self.pending.pop(code, None)
 
 
+CLOUD_LINK = ROOT / "data" / "jako-cloud.json"         # {"url": "https://jako...", "token": "..."} (jako-cloud-link.bat)
+
+
+def cloud_link(path=None) -> tuple[str, str] | None:
+    """(server address, token) when this laptop works for Jako on the server; only https addresses count."""
+    import json
+    try:
+        data = json.loads((path or CLOUD_LINK).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    url, token = str(data.get("url", "")).rstrip("/"), str(data.get("token", ""))
+    return (url, token) if url.startswith("https://") and len(token) >= 32 else None
+
+
 def read_token() -> str:
     token = os.environ.get("JAKO_HANDS_TOKEN", "")
     env = ROOT / ".env"
@@ -1257,6 +1271,9 @@ def main() -> None:
     if len(token) < 16:
         raise SystemExit("JAKO_HANDS_TOKEN is missing or too short in .env. start-jako.bat creates one.")
     base = os.environ.get("JAKO_URL", "http://127.0.0.1:8765").rstrip("/")
+    cloud = cloud_link()
+    if cloud:                                            # Jako runs on the server: talk to it over HTTPS
+        base, token = cloud
     hands, computer, quiet = Hands(), platform.node(), 0
 
     def sampler():
