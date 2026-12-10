@@ -33,9 +33,15 @@ STYLE = """<style>
 :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#2563eb;--brand-d:#1d4ed8;--bg:#f8fafc;--card:#fff;
 --ok:#16a34a;--warn:#d97706;--bad:#dc2626}
 *{box-sizing:border-box}
-body{font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);
-background:linear-gradient(180deg,#eef2ff 0,#f8fafc 260px) no-repeat,var(--bg);min-height:100vh}
-header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.96);backdrop-filter:blur(6px);color:#e2e8f0;
+body{font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);min-height:100vh;
+background:radial-gradient(circle at 15% 10%,rgba(99,102,241,.35),transparent 40%),
+radial-gradient(circle at 85% 30%,rgba(14,165,233,.25),transparent 45%),
+radial-gradient(circle at 50% 100%,rgba(139,92,246,.25),transparent 50%),
+linear-gradient(160deg,#0f172a 0%,#1e1b4b 55%,#0b1120 100%) fixed;background-attachment:fixed}
+main>h1,main>.sub,main>.sub b{color:#f1f5f9}main>.sub{color:#cbd5e1}
+.filters label{color:#c7d2fe!important}
+.narrow h1,.narrow h3{color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:rgba(2,6,23,.75);border-bottom:1px solid rgba(148,163,184,.15);backdrop-filter:blur(6px);color:#e2e8f0;
 padding:0 28px;height:58px;display:flex;gap:6px;align-items:center;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 header .logo{display:flex;align-items:center;gap:10px;margin-right:22px;color:#fff;font-weight:700;font-size:17px;
 letter-spacing:.2px;text-decoration:none}
@@ -50,7 +56,7 @@ main{max-width:1180px;margin:28px auto 60px;padding:0 20px}
 h1{font-size:24px;margin:0 0 4px;letter-spacing:-.3px}h3{margin:0 0 10px;font-size:16px}
 .sub{color:var(--muted);margin:0 0 20px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px;
-box-shadow:0 1px 2px rgba(15,23,42,.04)}
+box-shadow:0 10px 30px rgba(2,6,23,.25)}
 .narrow{max-width:440px;margin:70px auto}
 input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;
 margin:4px 0 12px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
@@ -76,7 +82,7 @@ a{color:var(--brand)}
 .filters label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
 .filters select{width:auto;min-width:160px;margin:4px 0 0}
 .jobs{display:grid;gap:10px}
-.job{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:start;background:#fff;border:1px solid var(--line);
+.job{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:start;background:#fff;border:1px solid rgba(255,255,255,.6);box-shadow:0 8px 24px rgba(2,6,23,.25);
 border-radius:14px;padding:16px 18px;transition:box-shadow .15s,border-color .15s}
 .job:hover{border-color:#cbd5e1;box-shadow:0 6px 18px rgba(15,23,42,.06)}
 .score{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;
