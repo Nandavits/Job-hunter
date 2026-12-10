@@ -303,7 +303,7 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
         elif has_key and tailor_top:
             minimum = int(search.get("min_score", 55))
             for job in [j for j in kept if j.score >= minimum and len(j.description) > 100][:tailor_top]:
-                if enqueue(conn, "tailor", {"posting": job.uid}, user_id, priority=6,
+                if enqueue(conn, "tailor", {"posting": job.uid, "auto": True}, user_id, priority=6,
                            dedupe_key=f"tailor:{user_id}:{job.uid}"):
                     queued += 1
     return {"scored": len(rows), "kept": len(kept), "tailor_queued": queued, "more": more}

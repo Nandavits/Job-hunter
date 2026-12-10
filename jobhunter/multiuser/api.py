@@ -529,7 +529,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         return Response(js, media_type="application/javascript", headers={"Cache-Control": "max-age=300"})
 
     @app.get("/", response_class=HTMLResponse)
-    def home(request: Request, show: str = "open", country: str = "all", lang: str = "all"):
+    def home(request: Request, show: str = "open", country: str = "all", lang: str = "all", msg: str = "", err: str = ""):
         user = current(request)
         if not user:
             return go_login()
@@ -551,6 +551,8 @@ def create_app(engine=None, files=None, box=None, http=None):
             rows = conn.execute(q.order_by(m.score.desc(), p.seq.desc()).limit(300)).mappings().all()
             waiting = conn.execute(select(tasks.c.kind, func.count()).where(and_(
                 tasks.c.user_id == uid, tasks.c.status.in_(["queued", "running"]))).group_by(tasks.c.kind)).all()
+            making = {json.loads(r[0] or "{}").get("posting") for r in conn.execute(select(tasks.c.payload).where(and_(
+                tasks.c.user_id == uid, tasks.c.kind == "tailor", tasks.c.status.in_(["queued", "running"]))))}
             has_profile = conn.execute(select(func.length(func.coalesce(profiles.c.profile_yaml, "")))
                                        .where(profiles.c.user_id == uid)).scalar() or 0
         keep = "".join(f"&{k}={v}" for k, v in (("country", country), ("lang", lang)) if v != "all")
@@ -572,8 +574,14 @@ def create_app(engine=None, files=None, box=None, http=None):
         if has_profile < 20:
             notes.append('<div class="err">Add your profile first: <a href="/account">Profile &amp; key</a>. '
                          'The search starts within 30 minutes after that.</div>')
+        if msg:
+            notes.append(f'<div class="ok">{esc(msg[:300])}</div>')
+        if err:
+            notes.append(f'<div class="err">{esc(err[:300])} <a href="/account">Profile &amp; key</a></div>')
+        names = {"tailor": "CVs + letters being made", "fitcheck": "AI reading job ads", "match": "matching new jobs",
+                 "collect": "searching job sites"}
         if waiting:
-            notes.append('<div class="ok">Working for you: ' + ", ".join(f"{n} {k}" for k, n in waiting) + "</div>")
+            notes.append('<div class="ok">Working for you: ' + ", ".join(f"{names.get(k, k)} ({n})" for k, n in waiting) + "</div>")
         cards = []
         for r in rows:
             score = r["score"] or 0
@@ -582,6 +590,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             docs = "".join(f'<a class="btn g sm" href="/jobs/{esc(r["posting_uid"])}/file/{k}">📄 {label}</a>'
                            for k, label in (("cv", "CV"), ("letter", "Letter")) if r[f"{k}_key"])
             make = ("" if docs or r["status"] not in OPEN else
+                    '<span class="btn g sm" style="cursor:default">⏳ Being made…</span>' if r["posting_uid"] in making else
                     f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare">'
                     f'<button class="btn g sm">✨ Make CV + letter</button></form>')
             choose = "".join(f'<option {"selected" if s_ == r["status"] else ""}>{s_}</option>' for s_ in STATUSES)
@@ -640,7 +649,15 @@ def create_app(engine=None, files=None, box=None, http=None):
                               dedupe_key=f"tailor:{user['id']}:{posting}:asked:{int(now() // 600)}")
         if not has_key:
             return RedirectResponse("/account?need=key", status_code=303)
-        return RedirectResponse("/", status_code=303)
+        with engine.connect() as conn:
+            used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == user["id"],
+                                usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
+        if used >= user["daily_tailor_limit"]:
+            msg = (f"Today's limit of {user['daily_tailor_limit']} CVs is used up, so this one waits until tomorrow. "
+                   "To make it now, raise \"CVs per day\" on Profile & key.")
+            return RedirectResponse("/?err=" + quote(msg), status_code=303)
+        return RedirectResponse("/?msg=" + quote("Making your CV and letter: ready in about a minute. "
+                                                 "Refresh the page to see them."), status_code=303)
 
     @app.get("/jobs/{posting}/file/{kind}")
     def download(request: Request, posting: str, kind: str):
@@ -699,7 +716,11 @@ def create_app(engine=None, files=None, box=None, http=None):
         return page("Profile & key", f"""{''.join(top)}
           <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
           letters (you pay your provider directly). It is stored encrypted and never shown again.
-          Today: {used} of {user['daily_tailor_limit']} CVs used.</p>
+          Today: {used} of {user['daily_tailor_limit']} CVs made on request (plus up to 3 automatic ones).</p>
+          <form method="post" action="/account/cv-limit" style="display:flex;gap:8px;align-items:center;max-width:420px">
+          <label class="muted" style="white-space:nowrap">CVs per day when you click</label>
+          <input name="limit" type="number" min="1" max="50" value="{user['daily_tailor_limit']}" style="margin:0;width:90px">
+          <button class="btn g sm">Save</button></form>
           <p>Saved key: <b>{esc(hint) if hint else 'none yet'}</b></p>
           <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
           placeholder="sk-ant-… or AIza…" required><button>Save key</button></form>
@@ -854,6 +875,20 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                           secrets_table.c.name == "mailbox")))
         log_event(user["id"], "mailbox removed", request)
         return RedirectResponse("/account?msg=" + quote("Your emails are no longer read."), status_code=303)
+
+    @app.post("/account/cv-limit")
+    def save_cv_limit(request: Request, limit: int = Form(...)):
+        """How many CVs + letters your clicks may make per day (each costs a few cents on your own AI key)."""
+        user = current(request)
+        if not user:
+            return go_login()
+        limit = max(1, min(50, int(limit)))
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == user["id"]).values(daily_tailor_limit=limit))
+        with engine.begin() as conn:                    # anything waiting because of the old limit can go now
+            conn.execute(update(tasks).where(and_(tasks.c.user_id == user["id"], tasks.c.kind == "tailor",
+                                                  tasks.c.status == "queued")).values(run_after=now()))
+        return RedirectResponse("/account?msg=" + quote(f"Saved: up to {limit} CVs per day."), status_code=303)
 
     @app.post("/account/region")
     def save_region(request: Request, region: str = Form(...)):

@@ -114,6 +114,6 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, tailor_top: 
         minimum = int(search.get("min_score", 55))
         passed = [r for r in rows if r.get("passed") and r["status"] == "new" and r["score"] >= minimum]
         for r in sorted(passed, key=lambda r: -r["score"])[:tailor_top]:
-            enqueue(conn, "tailor", {"posting": r["uid"]}, user_id, priority=6, dedupe_key=f"tailor:{user_id}:{r['uid']}")
+            enqueue(conn, "tailor", {"posting": r["uid"], "auto": True}, user_id, priority=6, dedupe_key=f"tailor:{user_id}:{r['uid']}")
     log.info("Fit check for %s: %s", user_id, result)
     return result

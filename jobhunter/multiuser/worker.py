@@ -48,7 +48,7 @@ class Worker:
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: run_match(self.engine, t["user_id"]),
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
-            "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"]),
+            "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),
             **(handlers or {}),
         }
 

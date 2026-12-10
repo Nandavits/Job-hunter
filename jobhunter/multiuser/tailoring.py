@@ -24,7 +24,11 @@ class OverBudget(Exception):
     """Today's limit is reached; the task is retried tomorrow-ish (not counted as a failure)."""
 
 
-def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=None, documents_fn=None) -> dict:
+AUTO_PER_DAY = int(os.environ.get("MULTI_AUTO_CVS", "3"))   # CVs made without asking, per day (own allowance)
+
+
+def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=None, documents_fn=None,
+               auto: bool = False) -> dict:
     from ..documents import make_documents
     from ..humanize import humanize_paragraphs
     from ..pipeline import profile_for_job
@@ -44,7 +48,10 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
         return {"skipped": f"status {mine[0]}"}
     if not sealed:
         return {"skipped": "no AI key"}
-    if not use_budget(engine, user_id):
+    if auto:                                           # made by itself: a small allowance of its own, so
+        if not use_budget(engine, user_id, kind="tailor-auto", limit=AUTO_PER_DAY):   # your clicks always work
+            return {"skipped": "today's automatic CVs are done"}
+    elif not use_budget(engine, user_id):
         raise OverBudget("daily CV limit reached")
     api_key = box.open(sealed)
     settings = user_settings(prof["profile_yaml"], prof["config_yaml"])

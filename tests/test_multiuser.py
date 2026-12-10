@@ -1,6 +1,8 @@
 """Job Hunter for many users: queue, collect-once/match-per-user, budget, login, isolation, GDPR."""
 import os
+import json
 import time
+from datetime import date
 
 import pytest
 from sqlalchemy import select
@@ -650,7 +652,7 @@ def test_fit_check_hides_jobs_asking_for_more_and_reads_each_ad_once(env):
     assert result["read"] == 3 and result["hidden"] == 2
     with engine.connect() as conn:                               # CV only for the job that passed
         tailor = [t.payload for t in conn.execute(select(schema.tasks).where(schema.tasks.c.kind == "tailor"))]
-    assert tailor == ['{"posting": "' + job(2).uid + '"}']
+    assert [json.loads(t) for t in tailor] == [{"posting": job(2).uid, "auto": True}]
     run_fitcheck(engine, box, a, client=ai)
     assert ai.calls == 3                                         # each ad read once
     with engine.begin() as conn:                                 # allow more years: job 3 comes back, no AI cost
@@ -768,3 +770,40 @@ def test_a_job_in_india_counts_as_india_whichever_search_found_it(env):
     save_postings(engine, [j], "germany")
     with engine.connect() as conn:
         assert conn.execute(select(schema.postings.c.region)).scalar() == "india"
+
+
+# ------------------------------------------------------------------ Make CV + letter: your clicks always get through
+def test_automatic_cvs_never_use_up_the_clicks(env, monkeypatch):
+    from jobhunter.multiuser import tailoring
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    monkeypatch.setattr(tailoring, "AUTO_PER_DAY", 1)
+    from jobhunter.multiuser.collect import use_budget
+    assert use_budget(engine, a, kind="tailor-auto", limit=1) and not use_budget(engine, a, kind="tailor-auto", limit=1)
+    assert use_budget(engine, a)                                    # the automatic one did not count here
+
+
+def test_make_cv_click_says_what_happens(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.connect() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+    box = SecretBox()
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=uid, name="ai_key", value=box.seal("k" * 30), hint=""))
+        conn.execute(schema.postings.insert().values(uid="p1", title="Data Analyst", company="X", location="Berlin",
+                                                     region="germany", url="https://e.com", closed=False))
+        conn.execute(schema.matches.insert().values(user_id=uid, posting_uid="p1", score=80, status="new"))
+    r = c.post("/jobs/p1/prepare", follow_redirects=False)
+    assert "msg=" in r.headers["location"]
+    page_ = c.get(r.headers["location"]).text
+    assert "ready in about a minute" in page_ and "Being made" in page_
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(daily_tailor_limit=1))
+        conn.execute(schema.usage.insert().values(user_id=uid, day=date.today().isoformat(), kind="tailor", count=1))
+    r = c.post("/jobs/p1/prepare", follow_redirects=False)
+    assert "err=" in r.headers["location"] and "used up" in c.get(r.headers["location"]).text
+    r = c.post("/account/cv-limit", data={"limit": "25"}, follow_redirects=False)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.users.c.daily_tailor_limit)).scalar() == 25
+        assert all(t.run_after <= time.time() for t in conn.execute(select(schema.tasks).where(schema.tasks.c.kind == "tailor")))
