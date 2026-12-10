@@ -600,7 +600,7 @@ def test_admin_mailbox_then_invite_is_emailed_and_signup_needs_no_second_confirm
     assert r.status_code == 303 and "boss@gmail.com" in c.get("/admin").text
     with engine.connect() as conn:
         assert "abcdefghijklmnop" not in conn.execute(select(schema.service_settings.c.value)).scalar()
-    r = c.post("/admin/invites", data={"note": "Namratha", "email": "friend@example.com"})
+    r = c.post("/admin/invites", data={"note": "Friend", "email": "friend@example.com"})
     assert "Emailed to" in r.text and sent[-1]["To"] == "friend@example.com"
     import re
     code = re.search(r"invite=([\w-]+)", sent[-1].get_content()).group(1)
