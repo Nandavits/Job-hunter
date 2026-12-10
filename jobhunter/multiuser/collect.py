@@ -253,7 +253,9 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
         has_key = conn.execute(select(secrets_table.c.name).where(and_(
             secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first()
         queued = 0
-        if has_key and tailor_top:
+        if has_key and worth:                               # the AI reads the ads first; it queues the CVs
+            enqueue(conn, "fitcheck", {}, user_id, priority=4, dedupe_key=f"fitcheck:{user_id}:{int(now() // 60)}")
+        elif has_key and tailor_top:
             minimum = int(search.get("min_score", 55))
             for job in [j for j in kept if j.score >= minimum and len(j.description) > 100][:tailor_top]:
                 if enqueue(conn, "tailor", {"posting": job.uid}, user_id, priority=6,
@@ -263,11 +265,12 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
 
 
 # --------------------------------------------------------------------------- AI budget
-def use_budget(engine: Engine, user_id: str, kind: str = "tailor") -> bool:
+def use_budget(engine: Engine, user_id: str, kind: str = "tailor", limit: int | None = None) -> bool:
     """Count one AI job against the user's daily limit. False when today's limit is reached."""
     today = date.today().isoformat()
     with engine.begin() as conn:
-        limit = conn.execute(select(users.c.daily_tailor_limit).where(users.c.id == user_id)).scalar() or 0
+        if limit is None:
+            limit = conn.execute(select(users.c.daily_tailor_limit).where(users.c.id == user_id)).scalar() or 0
         row = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == user_id, usage.c.day == today,
                                                             usage.c.kind == kind))).first()
         used = row[0] if row else 0

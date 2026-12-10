@@ -14,6 +14,7 @@ import traceback
 
 from . import queue
 from .collect import SLOT, run_collect, run_match
+from .fitcheck import run_fitcheck
 from .files import make_files
 from .schema import make_engine, database_url, migrate, now
 from .security import SecretBox
@@ -46,6 +47,7 @@ class Worker:
         self.handlers = {
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: run_match(self.engine, t["user_id"]),
+            "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"]),
             **(handlers or {}),
         }

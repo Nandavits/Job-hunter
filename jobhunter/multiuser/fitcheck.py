@@ -1,0 +1,118 @@
+"""Can you really apply? The AI reads each open job's WHOLE ad against your profile (with your own key).
+
+Keyword scores only count tools. This check (the same rules as on the laptop, see jobhunter/aicheck.py)
+reads what the ad REQUIRES and hides a job when:
+  * a required skill, tool or degree is missing from your profile (nice-to-haves never hide a job;
+    "AWS, Azure or GCP" counts as one requirement);
+  * it asks for more years of experience than your  max_years_experience  setting;
+  * it asks for more German than  german_ads_up_to  allows;
+  * you are not eligible (citizenship, security clearance, must live elsewhere).
+The jobs that pass get the AI's score, and only those get a CV and letter.
+
+Each job is read once; the result is stored with the match and read again only when the ad or your
+profile changes. Settings changes (years, German) are applied again for free. A daily limit per user
+(MULTI_DAILY_CHECKS, default 60) keeps the cost on your key small: about 1-2 cents per ad.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+
+from sqlalchemy import and_, func, select, update
+from sqlalchemy.engine import Engine
+
+from .collect import use_budget, user_settings
+from .queue import enqueue
+from .schema import ai_checks, matches, now, postings, profiles, secrets_table
+
+log = logging.getLogger("jobhunter")
+
+OPEN = ("new", "prepared")
+PER_TASK = 15
+DAILY = int(os.environ.get("MULTI_DAILY_CHECKS", "60"))
+MODEL = os.environ.get("MULTI_CHECK_MODEL", "")          # "" = aicheck.MODEL
+
+
+def _job(row) -> dict:
+    return {"uid": row["uid"], "title": row["title"] or "", "company": row["company"] or "",
+            "description": row["description"] or ""}
+
+
+def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, tailor_top: int = 5) -> dict:
+    from .. import aicheck
+    with engine.connect() as conn:
+        prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
+        sealed = conn.execute(select(secrets_table.c.value).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).scalar()
+        rows = [dict(r) for r in conn.execute(
+            select(matches.c.posting_uid, matches.c.status, matches.c.excluded_reason, matches.c.score,
+                   ai_checks.c.result.label("ai_check"), ai_checks.c.key.label("ai_key"),
+                   postings.c.uid, postings.c.title, postings.c.company, postings.c.description)
+            .join(postings, postings.c.uid == matches.c.posting_uid)
+            .outerjoin(ai_checks, and_(ai_checks.c.user_id == matches.c.user_id,
+                                       ai_checks.c.posting_uid == matches.c.posting_uid))
+            .where(and_(matches.c.user_id == user_id, postings.c.closed.is_(False),
+                        (matches.c.status.in_(OPEN)) |
+                        ((matches.c.status == "skipped") & matches.c.excluded_reason.like("AI check%")),
+                        func.length(func.coalesce(postings.c.description, "")) >= 200))
+            .order_by(matches.c.score.desc())).mappings()]
+    if not prof or not (sealed or client):
+        return {"skipped": "no profile or no AI key"}
+    settings = user_settings(prof["profile_yaml"], prof["config_yaml"])
+    search, profile = settings.search, settings.profile
+    api_key = box.open(sealed) if sealed else ""
+    result = {"read": 0, "hidden": 0, "shown_again": 0, "rescored": 0, "budget_left": True}
+
+    def apply(row: dict, data: dict) -> None:
+        v = aicheck.verdict(data, search)
+        values = {"ai_summary": aicheck.summary(data, search)[:500], "score": v["score"],
+                  "matched_skills": ",".join(v["have"])[:2000]}
+        if v["skip"] and row["status"] in OPEN:
+            values.update(status="skipped", excluded_reason=v["skip"])
+            result["hidden"] += 1
+        elif not v["skip"] and row["status"] == "skipped":          # your profile or settings changed
+            values.update(status="new", excluded_reason="")
+            result["shown_again"] += 1
+        elif row["status"] == "skipped":
+            values["excluded_reason"] = v["skip"]
+        else:
+            result["rescored"] += 1
+        with engine.begin() as conn:
+            conn.execute(update(matches).where(and_(matches.c.user_id == user_id,
+                                                    matches.c.posting_uid == row["uid"])).values(**values))
+        row.update(status=values.get("status", row["status"]), score=v["score"], passed=not v["skip"])
+
+    todo = []
+    for row in rows:
+        key = aicheck.key_for(row, profile)
+        if row["ai_check"] and row["ai_key"] == key:
+            try:
+                apply(row, json.loads(row["ai_check"]))          # settings may have changed: free
+            except ValueError:
+                todo.append(row)
+        elif row["status"] in OPEN:
+            todo.append(row)
+    for row in todo[:PER_TASK]:
+        if not use_budget(engine, user_id, kind="check", limit=DAILY):
+            result["budget_left"] = False
+            break
+        data = aicheck.read_ad(row, profile, api_key, MODEL, client)
+        result["read"] += 1
+        if data:
+            with engine.begin() as conn:
+                conn.execute(ai_checks.delete().where(and_(ai_checks.c.user_id == user_id,
+                                                           ai_checks.c.posting_uid == row["uid"])))
+                conn.execute(ai_checks.insert().values(user_id=user_id, posting_uid=row["uid"], at=now(),
+                                                       key=aicheck.key_for(row, profile),
+                                                       result=json.dumps(data, ensure_ascii=False)))
+            apply(row, data)
+    with engine.begin() as conn:
+        if len(todo) > PER_TASK and result["budget_left"]:          # more to read: continue in a new task
+            enqueue(conn, "fitcheck", {}, user_id, priority=5, dedupe_key=f"fitcheck:{user_id}:{int(now() // 60)}")
+        minimum = int(search.get("min_score", 55))
+        passed = [r for r in rows if r.get("passed") and r["status"] == "new" and r["score"] >= minimum]
+        for r in sorted(passed, key=lambda r: -r["score"])[:tailor_top]:
+            enqueue(conn, "tailor", {"posting": r["uid"]}, user_id, priority=6, dedupe_key=f"tailor:{user_id}:{r['uid']}")
+    log.info("Fit check for %s: %s", user_id, result)
+    return result

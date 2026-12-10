@@ -62,6 +62,7 @@ matches = Table(                                         # one row per (user, jo
     Column("notes", Text, default=""),
     Column("applied_at", Text, default=""),
     Column("matched_at", Float),
+    Column("ai_summary", Text, default=""),               # what the AI check found (fitcheck.py)
 )
 Index("ix_matches_user_status_score", matches.c.user_id, matches.c.status, matches.c.score)
 
@@ -127,6 +128,15 @@ invites = Table(                                         # one code per person: 
     Column("expires_at", Float),
     Column("used_by", String(255)),
     Column("used_at", Float),
+)
+
+ai_checks = Table(                                       # the AI's reading of an ad for one user (worker only)
+    "ai_checks", metadata,
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("posting_uid", String(16), primary_key=True),
+    Column("key", String(16), nullable=False),           # ad + profile fingerprint: changes -> read again
+    Column("result", Text, nullable=False),
+    Column("at", Float),
 )
 
 service_settings = Table(                                # service-wide settings, e.g. the mailbox it sends from
@@ -236,8 +246,16 @@ def _m8_service_settings(conn: Connection) -> None:
         conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON service_settings TO {APP_ROLE}")
 
 
+def _m9_ai_checks(conn: Connection) -> None:
+    """The AI requirement check: results per user and job, and a summary on each match."""
+    from sqlalchemy import inspect
+    ai_checks.create(conn, checkfirst=True)
+    if "ai_summary" not in {c["name"] for c in inspect(conn).get_columns("matches")}:
+        conn.exec_driver_sql("ALTER TABLE matches ADD COLUMN ai_summary TEXT DEFAULT ''")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
-              _m7_expiry_columns, _m8_service_settings]
+              _m7_expiry_columns, _m8_service_settings, _m9_ai_checks]
 
 
 def migrate(engine: Engine) -> int:

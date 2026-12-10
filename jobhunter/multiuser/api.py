@@ -477,6 +477,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         with as_user(engine, uid) as conn:
             per_status = dict(conn.execute(select(m.status, func.count()).where(m.user_id == uid).group_by(m.status)).all())
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
+                        m.ai_summary,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
@@ -503,6 +504,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                     f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare"><button class="btn g">Make CV + letter</button></form>')
             choose = "".join(f'<option {"selected" if s == r["status"] else ""}>{s}</option>' for s in STATUSES)
             why = f'<div class="muted">{esc(r["excluded_reason"])}</div>' if r["excluded_reason"] else ""
+            if r["ai_summary"] and not r["excluded_reason"]:
+                why = f'<div class="muted">{esc(r["ai_summary"])}</div>'
             body.append(f"""<tr><td class="score">{r['score']}</td>
               <td><a href="{esc(safe_link(r['apply_url'] or r['url']))}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
               <div class="muted">{esc(r['company'])} · {esc(r['location'])} {('· ' + esc(r['posted_at'][:10])) if r['posted_at'] else ''}</div>{why}</td>

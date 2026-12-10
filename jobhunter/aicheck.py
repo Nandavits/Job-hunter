@@ -118,6 +118,20 @@ def check(job: dict, profile: dict, api_key: str, model: str = "", client=None) 
     hit = cached(job, profile)
     if hit:
         return hit
+    data = read_ad(job, profile, api_key, model, client)
+    if not data:
+        return None
+    data["key"] = key_for(job, profile)
+    folder = _folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{job['uid']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return data
+
+
+def read_ad(job: dict, profile: dict, api_key: str, model: str = "", client=None) -> dict | None:
+    """One reading of the ad by the AI, no caching (the server keeps results in its database)."""
+    if len(job.get("description") or "") < 200 or not (api_key or client):
+        return None
     try:
         if client is None:
             from .llm import make_client
@@ -144,10 +158,6 @@ def check(job: dict, profile: dict, api_key: str, model: str = "", client=None) 
     except Exception as exc:
         log.warning("AI check failed for %s: %s", job.get("company"), exc)
         return None
-    data["key"] = key_for(job, profile)
-    folder = _folder()
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{job['uid']}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     return data
 
 

@@ -150,15 +150,17 @@ def test_collect_once_for_everybody_then_match_each_user(env):
     assert job(3, title="Nurse").uid not in mine
 
 
-def test_match_queues_cvs_only_with_a_key(env):
+def test_match_queues_the_ai_check_only_with_a_key(env):
     engine, _, box, _ = env
     a = add_user(engine, "a@example.com")
     b = add_user(engine, "b@example.com")
     with engine.begin() as conn:
         conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
     save_postings(engine, [job(1), job(2)], "germany")
-    assert run_match(engine, a)["tailor_queued"] == 2
-    assert run_match(engine, b)["tailor_queued"] == 0
+    run_match(engine, a), run_match(engine, b)
+    with engine.connect() as conn:
+        kinds = [(t.kind, t.user_id) for t in conn.execute(select(schema.tasks).where(schema.tasks.c.kind != "match"))]
+    assert kinds == [("fitcheck", a)]                  # the AI reads the ads first; it queues the CVs
 
 
 def test_daily_budget(env):
@@ -610,3 +612,61 @@ def test_admin_mailbox_then_invite_is_emailed_and_signup_needs_no_second_confirm
     with engine.connect() as conn:
         row = conn.execute(select(schema.users).where(schema.users.c.email == "friend@example.com")).mappings().one()
     assert row["email_verified"] and row["role"] == "user"        # never admin
+
+
+# ------------------------------------------------------------------ AI fit check: jobs asking for more leave the list
+class FakeAI:
+    """Answers like the AI: Databricks required (missing) for job 1, everything fine for job 2."""
+    def __init__(self):
+        self.calls = 0
+        self.messages = self
+
+    def create(self, **kw):
+        self.calls += 1
+        ad = kw["messages"][0]["content"]
+        missing = "Acme 1" in ad
+        data = {"requirements": [{"skill": "Python", "required": True, "candidate_has": True},
+                                 {"skill": "Databricks", "required": True, "candidate_has": not missing}],
+                "min_years": 5 if "Acme 3" in ad else 1, "german_level": "none", "all_required_needed": True}
+        block = type("B", (), {"type": "tool_use", "input": data})()
+        return type("M", (), {"content": [block]})()
+
+
+def test_fit_check_hides_jobs_asking_for_more_and_reads_each_ad_once(env):
+    from jobhunter.multiuser.fitcheck import run_fitcheck
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com", config=CONFIG + "  max_years_experience: 2\n")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    save_postings(engine, [job(1), job(2), job(3)], "germany")
+    run_match(engine, a)
+    ai = FakeAI()
+    result = run_fitcheck(engine, box, a, client=ai)
+    with engine.connect() as conn:
+        rows = {r.posting_uid: r for r in conn.execute(select(schema.matches).where(schema.matches.c.user_id == a))}
+    assert rows[job(1).uid].status == "skipped" and "Databricks" in rows[job(1).uid].excluded_reason
+    assert rows[job(3).uid].status == "skipped" and "5+ years" in rows[job(3).uid].excluded_reason
+    assert rows[job(2).uid].status == "new" and "All required skills: yes" in rows[job(2).uid].ai_summary
+    assert result["read"] == 3 and result["hidden"] == 2
+    with engine.connect() as conn:                               # CV only for the job that passed
+        tailor = [t.payload for t in conn.execute(select(schema.tasks).where(schema.tasks.c.kind == "tailor"))]
+    assert tailor == ['{"posting": "' + job(2).uid + '"}']
+    run_fitcheck(engine, box, a, client=ai)
+    assert ai.calls == 3                                         # each ad read once
+    with engine.begin() as conn:                                 # allow more years: job 3 comes back, no AI cost
+        conn.execute(schema.profiles.update().values(config_yaml=CONFIG + "  max_years_experience: 6\n"))
+    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 1 and ai.calls == 3
+
+
+def test_fit_check_stops_at_the_daily_limit(env, monkeypatch):
+    from jobhunter.multiuser import fitcheck
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    save_postings(engine, [job(n) for n in range(10, 15)], "germany")
+    run_match(engine, a)
+    monkeypatch.setattr(fitcheck, "DAILY", 2)
+    ai = FakeAI()
+    result = fitcheck.run_fitcheck(engine, box, a, client=ai)
+    assert ai.calls == 2 and result["budget_left"] is False
