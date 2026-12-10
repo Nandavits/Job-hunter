@@ -589,10 +589,11 @@ def create_app(engine=None, files=None, box=None, http=None):
             link = esc(safe_link(r["apply_url"] or r["url"]))
             docs = "".join(f'<a class="btn g sm" href="/jobs/{esc(r["posting_uid"])}/file/{k}">📄 {label}</a>'
                            for k, label in (("cv", "CV"), ("letter", "Letter")) if r[f"{k}_key"])
-            make = ("" if docs or r["status"] not in OPEN else
+            make = ("" if r["status"] not in OPEN else
                     '<span class="btn g sm" style="cursor:default">⏳ Being made…</span>' if r["posting_uid"] in making else
                     f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare">'
-                    f'<button class="btn g sm">✨ Make CV + letter</button></form>')
+                    f'<button class="btn g sm" title="Write them again from your current profile">'
+                    f'{"↻ Remake with my latest profile" if docs else "✨ Make CV + letter"}</button></form>')
             choose = "".join(f'<option {"selected" if s_ == r["status"] else ""}>{s_}</option>' for s_ in STATUSES)
             reason = r["excluded_reason"] or r["ai_summary"] or ""
             why = f'<div class="why">{esc(reason)}</div>' if reason else ""
