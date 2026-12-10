@@ -670,3 +670,19 @@ def test_fit_check_stops_at_the_daily_limit(env, monkeypatch):
     ai = FakeAI()
     result = fitcheck.run_fitcheck(engine, box, a, client=ai)
     assert ai.calls == 2 and result["budget_left"] is False
+
+
+def test_fit_check_reads_hidden_jobs_again_after_a_profile_change(env):
+    from jobhunter.multiuser.fitcheck import run_fitcheck
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    save_postings(engine, [job(1)], "germany")
+    run_match(engine, a)
+    ai = FakeAI()
+    run_fitcheck(engine, box, a, client=ai)                      # Databricks missing: hidden
+    with engine.begin() as conn:
+        conn.execute(schema.profiles.update().values(profile_yaml=PROFILE + "  - Databricks\n"))
+    ai.create = lambda **kw: FakeAI.create(FakeAI(), messages=[{"content": "Acme 2"}])   # now the AI says you have it
+    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 1

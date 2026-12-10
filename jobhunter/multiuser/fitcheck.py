@@ -91,8 +91,9 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, tailor_top: 
                 apply(row, json.loads(row["ai_check"]))          # settings may have changed: free
             except ValueError:
                 todo.append(row)
-        elif row["status"] in OPEN:
+        else:                                                   # new ad, or your profile changed
             todo.append(row)
+    todo.sort(key=lambda r: r["status"] not in OPEN)            # open jobs first, then ones hidden earlier
     for row in todo[:PER_TASK]:
         if not use_budget(engine, user_id, kind="check", limit=DAILY):
             result["budget_left"] = False
