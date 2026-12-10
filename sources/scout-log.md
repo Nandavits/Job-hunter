@@ -581,3 +581,15 @@
 - service.bund.de – federal job portal; Data Scientist roles at federal bodies (e.g. Deutsche Rentenversicherung Bund Berlin: Data Scientist and Junior Data Scientist; BZSt Bonn Data & Analytics unit); German; RSS for saved searches not confirmed; robots.txt not checked.
 - Deutsche Rentenversicherung Bund (drv-bund-karriere.de, Berlin) – Data Scientist / Junior Data Scientist; own portal, software not identified.
 - onlyfy reader – disy Informationssysteme (disy.onlyfy.jobs, Karlsruhe: Werkstudent Data Analytics & Software Engineering, Data Storytelling) joins EUMETSAT and NEURA Robotics on onlyfy; one reader would cover all three.
+
+## 2026-12-10 (second run)
+
+**Searched:** names no list mentioned yet (Taxdoo, Mobimeo, Heyflow, Avelios Medical, hepster, Spread Group, Wandelbots, Reonic, Plan A, Tanso, Markt-Pilot, BSH); Personio/Lever/Ashby/EU-Greenhouse/Teamtailor/Recruitee site searches for data working-student and junior roles in Munich, Stuttgart/Mannheim, Köln/Düsseldorf, Hamburg/Bremen, Leipzig/Dresden, Nürnberg/Würzburg (results mostly StepStone pages and companies already covered); "Trainee Data Analytics 2027" (Deloitte, MAN, Arvato, statworx – known); Reddit/blog "best job sites Germany English" (only known boards plus euremotejobs.com).
+
+**Added to boards.json (3):** Personio – Avelios Medical ("avelios-medical", Munich ML Engineer), Baqend ("baqend", Hamburg/remote Principal Data Product & Visualization Analyst); EU Greenhouse – Tanso ("tanso", Munich climate research/data working student). Job pages opened and looked open; board pages could not be opened this run, so Job Hunter's own test decides.
+
+**Looked at, not added:** Markt-Pilot (EU Lever, Working Student Analytics Engineer Stuttgart), Spread Group (Recruitee "spreadgroup"), Reonic, Climate Analytics (Personio "climate") – all already via Arbeitnow; Taxdoo (careers.taxdoo.com, data department has no openings), Heyflow (own job pages, ATS not identified), Mobimeo (only StepStone), Wandelbots (Personio, no data roles), hepster (only PDF ads at uni-rostock.de), niologic Köln (join.com, not supported), Plan A (jobs only on Welcome to the Jungle/climate boards).
+
+**Suggested:**
+- BSH Hausgeräte (jobs.bsh-group.de) – Werkstudent Datenanalyse in Berlin/München/Regensburg; SF_DOMAINS only lists bsh-group.com – try `python -m jobhunter discover` on a jobs.bsh-group.de job page on the laptop.
+- euremotejobs.com – remote job board with a data category (~28 pages), some roles open to Germany; no RSS/API seen, only a newsletter; robots.txt not checked.

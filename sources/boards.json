@@ -2495,6 +2495,28 @@
       "slug": "oxera",
       "found": "2026-12-09",
       "why": "Economics consultancy; Berlin Graduate Analyst – Data Science / Analytics, Data Science Intern (English)"
+    },
+    {
+      "name": "Avelios Medical (Munich)",
+      "ats": "personio",
+      "slug": "avelios-medical",
+      "found": "2026-12-10",
+      "why": "Munich hospital-software scale-up; Machine Learning Engineer and working-student roles (English); not seen on Arbeitnow"
+    },
+    {
+      "name": "Baqend (Hamburg)",
+      "ats": "personio",
+      "slug": "baqend",
+      "found": "2026-12-10",
+      "why": "Hamburg web-performance company; Principal Data Product & Visualization Analyst / Analytics Engineer, remote or Hamburg"
+    },
+    {
+      "name": "Tanso (Munich)",
+      "ats": "greenhouse",
+      "slug": "tanso",
+      "region": "eu",
+      "found": "2026-12-10",
+      "why": "Munich carbon-accounting start-up; Climate Research / data working student (EU Greenhouse board)"
     }
   ]
 }
