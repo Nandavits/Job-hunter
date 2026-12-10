@@ -30,19 +30,69 @@ OPEN = ("new", "prepared")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
 
 STYLE = """<style>
-*{box-sizing:border-box}body{font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1f2328;background:#f6f8fa}
-header{background:#fff;border-bottom:1px solid #d0d7de;padding:10px 24px;display:flex;gap:18px;align-items:center}
-header b{font-size:17px;margin-right:auto}main{max-width:1100px;margin:24px auto;padding:0 16px}
-.card{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:18px;margin:0 0 16px}
-.narrow{max-width:420px;margin:60px auto}input,textarea,select{width:100%;padding:9px;border:1px solid #d0d7de;border-radius:6px;font:inherit;margin:4px 0 12px}
-textarea{font:13px/1.4 ui-monospace,Consolas,monospace;min-height:320px}
-button,.btn{display:inline-block;padding:8px 14px;background:#1f6feb;color:#fff;border:0;border-radius:6px;font:inherit;cursor:pointer;text-decoration:none}
-.btn.g{background:#fff;color:#1f2328;border:1px solid #d0d7de}.btn.red,button.red{background:#cf222e}
-table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #eaeef2;text-align:left;vertical-align:top}
-th{font-size:13px;color:#656d76}.score{font-weight:700}.muted{color:#656d76;font-size:13px}
-.err{background:#ffebe9;padding:10px;border-radius:6px;margin-bottom:12px}.ok{background:#dafbe1;padding:10px;border-radius:6px;margin-bottom:12px}
-.tabs a{margin-right:12px}.pill{background:#eaeef2;border-radius:10px;padding:1px 8px;font-size:12px}
-td form{display:inline}td select{width:auto;margin:0;padding:3px}a{color:#0969da}
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--brand:#2563eb;--brand-d:#1d4ed8;--bg:#f8fafc;--card:#fff;
+--ok:#16a34a;--warn:#d97706;--bad:#dc2626}
+*{box-sizing:border-box}
+body{font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);
+background:linear-gradient(180deg,#eef2ff 0,#f8fafc 260px) no-repeat,var(--bg);min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:rgba(15,23,42,.96);backdrop-filter:blur(6px);color:#e2e8f0;
+padding:0 28px;height:58px;display:flex;gap:6px;align-items:center;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+header .logo{display:flex;align-items:center;gap:10px;margin-right:22px;color:#fff;font-weight:700;font-size:17px;
+letter-spacing:.2px;text-decoration:none}
+header .logo i{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+display:grid;place-items:center;font-style:normal;font-size:15px}
+header nav{display:flex;gap:4px;margin-right:auto}
+header nav a{color:#cbd5e1;text-decoration:none;padding:7px 12px;border-radius:8px;font-size:14px}
+header nav a:hover,header nav a.on{background:rgba(255,255,255,.08);color:#fff}
+header .who{color:#94a3b8;font-size:13px;margin-right:10px}
+header form{margin:0}header .btn.g{background:transparent;color:#e2e8f0;border-color:#334155}
+main{max-width:1180px;margin:28px auto 60px;padding:0 20px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.3px}h3{margin:0 0 10px;font-size:16px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px;
+box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.narrow{max-width:440px;margin:70px auto}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;
+margin:4px 0 12px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;min-height:320px}
+button,.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--brand);color:#fff;
+border:1px solid transparent;border-radius:10px;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;
+text-decoration:none;white-space:nowrap;transition:background .15s,transform .05s}
+button:hover,.btn:hover{background:var(--brand-d)}button:active,.btn:active{transform:translateY(1px)}
+.btn.g{background:#fff;color:var(--ink);border-color:var(--line)}.btn.g:hover{background:#f1f5f9}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.red,button.red{background:var(--bad)}
+table{width:100%;border-collapse:separate;border-spacing:0}td,th{padding:10px;text-align:left;vertical-align:top}
+.muted{color:var(--muted);font-size:13px}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:11px 14px;border-radius:10px;margin-bottom:14px}
+.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:11px 14px;border-radius:10px;margin-bottom:14px}
+a{color:var(--brand)}
+.pill{display:inline-block;background:#f1f5f9;color:#334155;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:14px;margin:0 0 14px}
+.tabs a{text-decoration:none;color:#334155;padding:7px 12px;border-radius:9px;font-size:14px;font-weight:500}
+.tabs a:hover{background:#f1f5f9}.tabs a.on{background:var(--ink);color:#fff}.tabs a.on .pill{background:#334155;color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 16px}.filters>div{display:flex;flex-direction:column}
+.filters label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.filters select{width:auto;min-width:160px;margin:4px 0 0}
+.jobs{display:grid;gap:10px}
+.job{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:start;background:#fff;border:1px solid var(--line);
+border-radius:14px;padding:16px 18px;transition:box-shadow .15s,border-color .15s}
+.job:hover{border-color:#cbd5e1;box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.score{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;
+background:#f1f5f9;color:#334155}
+.score.hi{background:#dcfce7;color:#166534}.score.mid{background:#fef3c7;color:#92400e}.score.lo{background:#fee2e2;color:#991b1b}
+.job .title{font-weight:650;font-size:16px;color:var(--ink);text-decoration:none}.job .title:hover{color:var(--brand)}
+.job .meta{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.chip{font-size:12px;padding:2px 9px;border-radius:999px;background:#f1f5f9;color:#334155;font-weight:600}
+.chip.de{background:#fef3c7;color:#92400e}.chip.en{background:#e0e7ff;color:#3730a3}.chip.in{background:#ffedd5;color:#9a3412}
+.why{font-size:13px;color:#475569;background:#f8fafc;border-left:3px solid #cbd5e1;padding:6px 10px;border-radius:6px;margin-top:6px}
+.actions{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:170px}
+.actions form{display:flex;gap:6px;margin:0}.actions select{margin:0;padding:6px 8px;font-size:13px}
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+@media(max-width:760px){header{padding:0 12px;gap:2px}header .who{display:none}header nav a{padding:6px 7px;font-size:13px;white-space:nowrap}header .logo{margin-right:6px;white-space:nowrap;font-size:15px}header .logo i{width:26px;height:26px}
+.job{grid-template-columns:52px 1fr}.actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}main{padding:0 12px}}
 </style>"""
 
 
@@ -60,11 +110,12 @@ def page(title: str, body: str, user: dict | None = None) -> str:
         admin = '<a href="/admin">Admin</a>' if user["role"] == "admin" else ""
         if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
             admin += '<a href="/jako">Jako</a>'
-        nav = (f'<header><b>Job Hunter</b><a href="/">My jobs</a><a href="/account">Profile &amp; key</a>{admin}'
-               f'<span class="muted">{esc(user["email"])}</span>'
-               f'<form method="post" action="/logout" style="margin:0"><button class="btn g">Sign out</button></form></header>')
+        nav = (f'<header><a class="logo" href="/"><i>JH</i>Job Hunter</a><nav><a href="/">My jobs</a>'
+               f'<a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
+               f'<form method="post" action="/logout"><button class="btn g sm">Sign out</button></form></header>')
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-            f"<title>{esc(title)} – Job Hunter</title>{STYLE}</head><body>{nav}<main>{body}</main></body></html>")
+            f"<title>{esc(title)} – Job Hunter</title>{STYLE}<script src='/app.js' defer></script></head>"
+            f"<body>{nav}<main>{body}</main></body></html>")
 
 
 def create_app(engine=None, files=None, box=None, http=None):
@@ -469,53 +520,95 @@ def create_app(engine=None, files=None, box=None, http=None):
         return resp
 
     # ------------------------------------------------------------------ my jobs
+    @app.get("/app.js")
+    def app_js():
+        """The page's only script (a separate file, so the strict security policy can stay on)."""
+        js = ("document.querySelectorAll('select[data-auto]').forEach(function(s){"
+              "s.addEventListener('change',function(){s.form.submit()})});"
+              "document.querySelectorAll('[data-save]').forEach(function(b){b.style.display='none'});")
+        return Response(js, media_type="application/javascript", headers={"Cache-Control": "max-age=300"})
+
     @app.get("/", response_class=HTMLResponse)
-    def home(request: Request, show: str = "open"):
+    def home(request: Request, show: str = "open", country: str = "all", lang: str = "all"):
         user = current(request)
         if not user:
             return go_login()
         uid = user["id"]
+        country = country if country in ("all", "germany", "india") else "all"
+        lang = lang if lang in ("all", "en", "de") else "all"
         m, p = matches.c, postings.c
         with as_user(engine, uid) as conn:
             per_status = dict(conn.execute(select(m.status, func.count()).where(m.user_id == uid).group_by(m.status)).all())
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
-                        m.ai_summary,
-                        p.company, p.title, p.location, p.url, p.apply_url, p.posted_at)
+                        m.ai_summary, m.german_required,
+                        p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
+            if country != "all":
+                q = q.where(p.region == country)
+            if lang != "all":
+                q = q.where(func.coalesce(p.language, "en") == lang)
             rows = conn.execute(q.order_by(m.score.desc(), p.seq.desc()).limit(300)).mappings().all()
             waiting = conn.execute(select(tasks.c.kind, func.count()).where(and_(
                 tasks.c.user_id == uid, tasks.c.status.in_(["queued", "running"]))).group_by(tasks.c.kind)).all()
             has_profile = conn.execute(select(func.length(func.coalesce(profiles.c.profile_yaml, "")))
                                        .where(profiles.c.user_id == uid)).scalar() or 0
-        tabs = " ".join(
-            f'<a href="/?show={s}">{"<b>" if s == show else ""}{label} <span class="pill">{n}</span>{"</b>" if s == show else ""}</a>'
+        keep = "".join(f"&{k}={v}" for k, v in (("country", country), ("lang", lang)) if v != "all")
+        tabs = "".join(
+            f'<a class="{"on" if s == show else ""}" href="/?show={s}{keep}">{label} <span class="pill">{n}</span></a>'
             for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN))] +
             [(s, s.capitalize(), per_status.get(s, 0)) for s in STATUSES[2:]])
+
+        def options(current_value, pairs):
+            return "".join(f'<option value="{v}" {"selected" if v == current_value else ""}>{t}</option>' for v, t in pairs)
+        filters = (f'<form class="filters" method="get" action="/"><input type="hidden" name="show" value="{esc(show)}">'
+                   f'<div><label>Country</label><select name="country" data-auto>'
+                   f'{options(country, [("all", "All countries"), ("germany", "🇩🇪 Germany"), ("india", "🇮🇳 India")])}</select></div>'
+                   f'<div><label>Ad language</label><select name="lang" data-auto>'
+                   f'{options(lang, [("all", "All languages"), ("en", "English"), ("de", "German")])}</select></div>'
+                   f'<button class="btn g" data-save>Filter</button>'
+                   f'{"<a class=\"btn g\" href=\"/?show=" + esc(show) + "\">Clear</a>" if keep else ""}</form>')
         notes = []
         if has_profile < 20:
             notes.append('<div class="err">Add your profile first: <a href="/account">Profile &amp; key</a>. '
                          'The search starts within 30 minutes after that.</div>')
         if waiting:
             notes.append('<div class="ok">Working for you: ' + ", ".join(f"{n} {k}" for k, n in waiting) + "</div>")
-        body = []
+        cards = []
         for r in rows:
-            docs = " ".join(f'<a href="/jobs/{esc(r["posting_uid"])}/file/{k}">{label}</a>'
-                            for k, label in (("cv", "CV"), ("letter", "Letter")) if r[f"{k}_key"])
+            score = r["score"] or 0
+            level = "hi" if score >= 75 else "mid" if score >= 55 else "lo"
+            link = esc(safe_link(r["apply_url"] or r["url"]))
+            docs = "".join(f'<a class="btn g sm" href="/jobs/{esc(r["posting_uid"])}/file/{k}">📄 {label}</a>'
+                           for k, label in (("cv", "CV"), ("letter", "Letter")) if r[f"{k}_key"])
             make = ("" if docs or r["status"] not in OPEN else
-                    f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare"><button class="btn g">Make CV + letter</button></form>')
-            choose = "".join(f'<option {"selected" if s == r["status"] else ""}>{s}</option>' for s in STATUSES)
-            why = f'<div class="muted">{esc(r["excluded_reason"])}</div>' if r["excluded_reason"] else ""
-            if r["ai_summary"] and not r["excluded_reason"]:
-                why = f'<div class="muted">{esc(r["ai_summary"])}</div>'
-            body.append(f"""<tr><td class="score">{r['score']}</td>
-              <td><a href="{esc(safe_link(r['apply_url'] or r['url']))}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
-              <div class="muted">{esc(r['company'])} · {esc(r['location'])} {('· ' + esc(r['posted_at'][:10])) if r['posted_at'] else ''}</div>{why}</td>
-              <td>{docs} {make}</td><td><form method="post" action="/jobs/{esc(r['posting_uid'])}/status">
-              <select name="status" onchange="this.form.submit()">{choose}</select><noscript><button>Save</button></noscript></form></td></tr>""")
-        table = ("<table><tr><th>Score</th><th>Job</th><th>Documents</th><th>Status</th></tr>" + "".join(body) + "</table>"
-                 if body else '<div class="card muted">No jobs here yet.</div>')
-        return page("My jobs", f'{"".join(notes)}<div class="card tabs">{tabs}</div>{table}', user)
+                    f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/prepare">'
+                    f'<button class="btn g sm">✨ Make CV + letter</button></form>')
+            choose = "".join(f'<option {"selected" if s_ == r["status"] else ""}>{s_}</option>' for s_ in STATUSES)
+            reason = r["excluded_reason"] or r["ai_summary"] or ""
+            why = f'<div class="why">{esc(reason)}</div>' if reason else ""
+            india = (r["region"] or "germany") == "india"
+            chips = [f'<span class="chip {"in" if india else ""}">{"🇮🇳 India" if india else "🇩🇪 Germany"}</span>',
+                     f'<span class="chip {"de" if r["language"] == "de" else "en"}">'
+                     f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
+            if r["german_required"]:
+                chips.append('<span class="chip de">German required</span>')
+            if r["posted_at"]:
+                chips.append(f'<span class="chip">Posted {esc(r["posted_at"][:10])}</span>')
+            cards.append(f"""<div class="job"><div class="score {level}">{score}</div>
+              <div><a class="title" href="{link}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
+              <div class="meta">{esc(r['company'])} · {esc(r['location'])}</div>
+              <div class="chips">{"".join(chips)}</div>{why}</div>
+              <div class="actions"><a class="btn" href="{link}" target="_blank" rel="noopener noreferrer">Open job ↗</a>
+              {docs}{make}
+              <form method="post" action="/jobs/{esc(r['posting_uid'])}/status">
+              <select name="status" data-auto aria-label="Status">{choose}</select>
+              <button class="btn g sm" data-save>Save</button></form></div></div>""")
+        jobs = (f'<div class="jobs">{"".join(cards)}</div>' if cards else
+                '<div class="card empty">No jobs match these filters yet.</div>')
+        head = (f'<h1>My jobs</h1><p class="sub">{len(rows)} shown · best matches first · '
+                f'click <b>Open job</b> to apply on the company\'s page</p>')
+        return page("My jobs", f'{head}{"".join(notes)}<div class="tabs">{tabs}</div>{filters}{jobs}', user)
 
     @app.post("/jobs/{posting}/status")
     def set_status(request: Request, posting: str, status: str = Form(...)):

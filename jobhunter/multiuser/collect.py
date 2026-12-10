@@ -123,6 +123,12 @@ def merged_settings(all_settings: list[Settings], region: str) -> Settings:
 
 
 # --------------------------------------------------------------------------- 1. collect
+def ad_language(title: str, description: str) -> str:
+    """'de' for an ad written in German, else 'en' (the same rule that picks German CVs)."""
+    from ..tailor import doc_language
+    return doc_language({"title": title or "", "description": description or ""})
+
+
 def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
     """Insert jobs not seen before; refresh last_seen (and a longer ad text) of known ones. Returns new ones."""
     if not jobs:
@@ -143,13 +149,14 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                     values = {"last_seen": now(), "closed": False}
                     if len(job.description or "") > len(known[uid].description or ""):
                         values["description"] = job.description
+                        values["language"] = ad_language(job.title, job.description)
                     conn.execute(update(postings).where(postings.c.uid == uid).values(**values))
                     continue
                 conn.execute(insert(postings).values(
                     uid=uid, source=job.source, external_id=job.external_id, company=job.company, title=job.title,
                     location=job.location, url=job.url, apply_url=job.apply_url, description=job.description,
                     posted_at=job.posted_at, remote=job.remote, region=region, collected_at=now(),
-                    last_seen=now(), closed=False))
+                    last_seen=now(), closed=False, language=ad_language(job.title, job.description)))
                 new += 1
     return new
 

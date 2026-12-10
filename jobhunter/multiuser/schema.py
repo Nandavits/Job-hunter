@@ -46,6 +46,7 @@ postings = Table(                                        # every job seen, once 
     Column("posted_at", Text), Column("remote", Boolean, default=False), Column("region", String(16)),
     Column("collected_at", Float), Column("last_seen", Float), Column("closed", Boolean, default=False),
     Column("checked_at", Float), Column("gone_count", Integer, default=0),     # expiry checks (expiry.py)
+    Column("language", String(2), default="en"),        # language the ad is written in: en | de
 )
 
 matches = Table(                                         # one row per (user, job) worth showing that user
@@ -254,8 +255,19 @@ def _m9_ai_checks(conn: Connection) -> None:
         conn.exec_driver_sql("ALTER TABLE matches ADD COLUMN ai_summary TEXT DEFAULT ''")
 
 
+def _m10_ad_language(conn: Connection) -> None:
+    """The language each ad is written in (for the English/German filter); existing ads are sorted once."""
+    from sqlalchemy import inspect, select, update
+    if "language" not in {c["name"] for c in inspect(conn).get_columns("postings")}:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN language VARCHAR(2) DEFAULT 'en'")
+    from .collect import ad_language
+    rows = conn.execute(select(postings.c.uid, postings.c.title, postings.c.description)).all()
+    for r in rows:
+        conn.execute(update(postings).where(postings.c.uid == r.uid).values(language=ad_language(r.title, r.description)))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
-              _m7_expiry_columns, _m8_service_settings, _m9_ai_checks]
+              _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language]
 
 
 def migrate(engine: Engine) -> int:

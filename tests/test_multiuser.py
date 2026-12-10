@@ -718,3 +718,32 @@ def test_one_account_can_search_germany_and_india(env):
     assert region_of_job(li, ["germany", "india"]) == "india"
     li.location = "Munich"
     assert region_of_job(li, ["germany", "india"]) == "germany"
+
+
+def test_my_jobs_filters_by_country_and_ad_language(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.connect() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+    with engine.begin() as conn:
+        for u, reg, lang, title in (("a", "germany", "en", "Data Analyst"), ("b", "india", "en", "Data Engineer"),
+                                    ("c", "germany", "de", "Datenanalyst")):
+            conn.execute(schema.postings.insert().values(uid=u, title=title, company="X", location="Y", region=reg,
+                                                         language=lang, url="https://e.com", closed=False))
+            conn.execute(schema.matches.insert().values(user_id=uid, posting_uid=u, score=80, status="new"))
+    def titles(q):
+        text = c.get("/" + q).text
+        return {t for t in ("Data Analyst", "Data Engineer", "Datenanalyst") if f">{t}</a>" in text}
+    assert titles("") == {"Data Analyst", "Data Engineer", "Datenanalyst"}
+    assert titles("?country=india") == {"Data Engineer"}
+    assert titles("?lang=de") == {"Datenanalyst"}
+    assert titles("?country=germany&lang=en") == {"Data Analyst"}
+    assert titles("?country=mars") == {"Data Analyst", "Data Engineer", "Datenanalyst"}   # unknown = all
+    assert "data-auto" in c.get("/").text and c.get("/app.js").status_code == 200
+
+
+def test_ad_language_is_detected():
+    from jobhunter.multiuser.collect import ad_language
+    de = "Wir suchen eine engagierte Person für unser Team. Sie verfügen über sehr gute Kenntnisse in SQL und " * 5
+    assert ad_language("Datenanalyst (m/w/d)", de) == "de"
+    assert ad_language("Data Analyst", "We are looking for a data analyst with strong SQL and Python skills. " * 5) == "en"
