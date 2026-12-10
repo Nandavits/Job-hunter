@@ -568,3 +568,16 @@
 - Hypoport / Europace (karriere.hypoport.de, Berlin) – Senior Data Analyst / Analytics Engineer (dbt, SQL, Python), BI Specialist; softgarden, not supported.
 - TARGOBANK (jobs.targobank.de, Düsseldorf) – Senior Data Engineer Risk, Datenmanagement & MIS, Scoring/Rating Analyst; own WordPress job site, would need a custom reader.
 - Remotive (remotive.com) – remote-job board with a public JSON API (data category); some roles open to Germany; terms not checked.
+
+## 2026-12-10
+
+**Searched:** Berlin/Munich start-ups no list mentioned yet (Choco, IONITY, Vay, Moss, Ada Health, Kenjo, Workpath, Plancraft, Homeday, ablefy, Charles, Ingestro, memberspot); smaller data consultancies (cintellic, taod, parsionate, Novatec, ISR, BARC, nextlytics); EU Greenhouse/Ashby/Lever/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for German data working-student roles (results were nearly all companies already covered); public sector (service.bund.de, Deutsche Rentenversicherung Bund, BZSt via jobs-beim-staat.de, BVG, Berliner Stadtwerke/Wasserbetriebe); Berlin research institutes (Weizenbaum, HPI) and Karlsruhe/Stuttgart firms (disy); graduate/trainee 2027 searches (Deutsche Bank, DWS, Deloitte, Nexi – known); German "Jobportale" and expat "best job sites" lists (only known boards came up).
+
+**Added to boards.json:** nothing – every new candidate with a readable board already reaches Job Hunter via Arbeitnow or had no open jobs.
+
+**Looked at, not added:** IONITY (Personio "ionity-gmbh", Data Analyst/Scientist/Engineer + Power BI working student, Munich/remote), Vay (EU Greenhouse "vay", data/analytics engineers, Berlin), E.ON Drive Infrastructure (Personio "edri", Werkstudent Data & Reporting, Essen), Wemolo (EU Lever "WEMOLO", Collection Analyst Munich), GetYourGuide (Greenhouse), Choco – all already via Arbeitnow; Ada Health (Greenhouse "adahealth", no openings); Charles (EU Greenhouse, sales roles only); Ingestro (Recruitee, marketing only); ALDI DX (jobs.aldi-sued.de, already probed via SF_DOMAINS); taod, simpleclub, Sdui (JOIN, not supported); Salesfive, Moss, ablefy (ATS not identified); Wikimedia Deutschland and Hypoport (softgarden).
+
+**Suggested:**
+- service.bund.de – federal job portal; Data Scientist roles at federal bodies (e.g. Deutsche Rentenversicherung Bund Berlin: Data Scientist and Junior Data Scientist; BZSt Bonn Data & Analytics unit); German; RSS for saved searches not confirmed; robots.txt not checked.
+- Deutsche Rentenversicherung Bund (drv-bund-karriere.de, Berlin) – Data Scientist / Junior Data Scientist; own portal, software not identified.
+- onlyfy reader – disy Informationssysteme (disy.onlyfy.jobs, Karlsruhe: Werkstudent Data Analytics & Software Engineering, Data Storytelling) joins EUMETSAT and NEURA Robotics on onlyfy; one reader would cover all three.
