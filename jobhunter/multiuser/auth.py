@@ -89,11 +89,13 @@ def outbox_file() -> Path:
     return Path(os.environ.get("MULTI_KEY_DIR", ROOT / "data" / "multi")) / "outbox.log"
 
 
-def send_mail(to: str, subject: str, body: str) -> bool:
+def send_mail(to: str, subject: str, body: str, sender: str = "", password: str = "") -> bool:
     """Send from the service's mailbox (MULTI_MAIL_FROM + MULTI_MAIL_PASSWORD, a Gmail app password).
     Not set up (laptop trial): the email is written to data/multi/outbox.log so the admin can pass it on."""
-    sender = os.environ.get("MULTI_MAIL_FROM", "")
-    password = os.environ.get("MULTI_MAIL_PASSWORD", "").replace(" ", "")
+    if not (sender and password):                      # the admin page's mailbox wins; else the .env one
+        sender = os.environ.get("MULTI_MAIL_FROM", "")
+        password = os.environ.get("MULTI_MAIL_PASSWORD", "")
+    password = password.replace(" ", "")
     if not (sender and password):
         path = outbox_file()
         path.parent.mkdir(parents=True, exist_ok=True)

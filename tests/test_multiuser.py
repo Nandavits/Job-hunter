@@ -573,3 +573,40 @@ def test_linkedin_ad_gone_counts_only_the_second_time(env, monkeypatch):
     expiry.close_expired(engine, session=object(), pause=0)
     with engine.connect() as conn:
         assert conn.execute(select(schema.matches.c.status)).scalar() == "skipped"
+
+
+def test_admin_mailbox_then_invite_is_emailed_and_signup_needs_no_second_confirmation(client, monkeypatch):
+    import smtplib
+    c, engine, tmp = client
+    sign_up(c, tmp, "boss@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    sent = []
+
+    class Smtp:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, address, password):
+            if password != "abcdefghijklmnop":
+                raise smtplib.SMTPAuthenticationError(535, b"no")
+        def send_message(self, msg): sent.append(msg)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", Smtp)
+    assert c.post("/admin/mailbox", data={"address": "boss@gmail.com", "password": "wrong-pass"}).status_code == 400
+    r = c.post("/admin/mailbox", data={"address": "boss@gmail.com", "password": "abcd efgh ijkl mnop"},
+               follow_redirects=False)
+    assert r.status_code == 303 and "boss@gmail.com" in c.get("/admin").text
+    with engine.connect() as conn:
+        assert "abcdefghijklmnop" not in conn.execute(select(schema.service_settings.c.value)).scalar()
+    r = c.post("/admin/invites", data={"note": "Namratha", "email": "friend@example.com"})
+    assert "Emailed to" in r.text and sent[-1]["To"] == "friend@example.com"
+    import re
+    code = re.search(r"invite=([\w-]+)", sent[-1].get_content()).group(1)
+    c2 = type(c)(c.app)
+    c2.headers["origin"] = "http://testserver"
+    r = c2.post("/signup", data={"email": "friend@example.com", "password": "a long password 1", "invite": code},
+                follow_redirects=False)
+    assert r.headers["location"].startswith("/account")          # in straight away: the invite proved the email
+    with engine.connect() as conn:
+        row = conn.execute(select(schema.users).where(schema.users.c.email == "friend@example.com")).mappings().one()
+    assert row["email_verified"] and row["role"] == "user"        # never admin

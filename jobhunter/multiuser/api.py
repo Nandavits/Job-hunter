@@ -17,7 +17,7 @@ from sqlalchemy import and_, delete, func, insert, select, text, update
 
 from . import auth, queue
 from .files import make_files
-from .schema import (as_user, audit, database_url, invites, login_attempts, make_engine, matches, now, postings, profiles,
+from .schema import (as_user, audit, database_url, invites, service_settings, login_attempts, make_engine, matches, now, postings, profiles,
                      secrets_table, tasks, usage, users)
 from .security import (SESSION_DAYS, SecretBox, check_password, hash_password, key_hint, make_session, new_id,
                        password_problem, sign, unsign)
@@ -165,9 +165,25 @@ def create_app(engine=None, files=None, box=None, http=None):
                 created_at=now()))
         return find_user(id=uid)
 
+    def service_mailbox() -> tuple[str, str]:
+        """(address, app password) the service sends from, as set on the admin page; ("", "") if none."""
+        import json as _json
+        with engine.connect() as conn:
+            sealed = conn.execute(select(service_settings.c.value).where(service_settings.c.name == "mailbox")).scalar()
+        if not sealed:
+            return "", ""
+        try:
+            data = _json.loads(box.open(sealed))
+            return data["address"], data["password"]
+        except Exception:
+            return "", ""
+
+    def mail(to: str, subject: str, body: str) -> bool:
+        return auth.send_mail(to, subject, body, *service_mailbox())
+
     def send_verify(user: dict) -> None:
         token = sign({"u": user["id"], "e": user["email"]}, "verify", 3 * 86400)
-        auth.send_mail(user["email"], "Confirm your Job Hunter account",
+        mail(user["email"], "Confirm your Job Hunter account",
                        f"Hello,\n\nplease confirm your email address for Job Hunter:\n"
                        f"{auth.public_url()}/verify?t={token}\n\nThe link works for 3 days. "
                        f"If you did not sign up, ignore this email.\n")
@@ -186,6 +202,12 @@ def create_app(engine=None, files=None, box=None, http=None):
                                .where(invites.c.code_hash == code_hash(code))).first()
         return bool(row) and row.used_at is None and row.expires_at > now() and \
             (not row.email or row.email == email.strip().lower())
+
+    def invite_for_email(code: str, email: str) -> bool:
+        """The invite names this exact email (it was sent to that inbox), so the email needs no confirming."""
+        with engine.connect() as conn:
+            row = conn.execute(select(invites.c.email).where(invites.c.code_hash == code_hash(code))).first()
+        return bool(row and row.email and row.email == email.strip().lower())
 
     def use_invite(code: str, email: str) -> bool:
         """Spend the code (atomic: two people sending it at the same moment, only one gets in)."""
@@ -286,10 +308,13 @@ def create_app(engine=None, files=None, box=None, http=None):
             return HTMLResponse(signup_form(problem, email), status_code=400)
         user = find_user(email=email)
         if user is None:
+            proven = signup_mode == "invite" and invite_for_email(invite, email)
             if signup_mode == "invite" and not use_invite(invite, email):
                 return HTMLResponse(signup_form("This invite code was just used.", email), status_code=400)
-            user = create_user(email, name.strip()[:100], password)
+            user = create_user(email, name.strip()[:100], password, verified=proven)
             log_event(user["id"], "signup", request)
+            if proven:                       # the invite went to this very email: that already proves it
+                return signed_in(request, user, "/account?welcome=1")
             send_verify(user)
         elif not user["email_verified"]:
             send_verify(user)
@@ -321,7 +346,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             user = find_user(email=email)
             if user and not user["disabled"]:
                 token = sign({"u": user["id"], "v": user["session_version"]}, "reset", 3600)
-                auth.send_mail(email, "Reset your Job Hunter password",
+                mail(email, "Reset your Job Hunter password",
                                f"Hello,\n\nset a new password here (works for 1 hour, once):\n"
                                f"{auth.public_url()}/reset?t={token}\n\nIf you did not ask for this, ignore it.\n")
         return go_login("If that email has an account, a reset link is on its way.")
@@ -830,12 +855,18 @@ def create_app(engine=None, files=None, box=None, http=None):
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
           <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
           Admins cannot read anyone's jobs, profile or key through this page.</p></div>
+          <div class="card"><h3>Mailbox for sending emails</h3><p class="muted">Invites, account confirmations and
+          password resets are sent from this Gmail (with a Gmail <b>app password</b>, stored encrypted).</p>
+          <p>Sending from: <b>{esc(service_mailbox()[0]) or 'not set up: emails are not sent'}</b></p>
+          <form method="post" action="/admin/mailbox"><input name="address" type="email" required placeholder="you@gmail.com"
+          autocomplete="off"><input name="password" type="password" required autocomplete="off"
+          placeholder="16-letter app password"><button>Save and check</button></form></div>
           <div class="card"><h3>Invite someone</h3><p class="muted">Every invite is a new code that works
-          <b>once</b>, for 7 days. Put in the person's email and only that email can use it, so a forwarded
-          link is useless. Each person uses their own AI key; yours is never shared.</p>
+          <b>once</b>, for 7 days, and only for the email you enter, so a forwarded link is useless. The link is
+          emailed to them. New accounts are normal users (never admin) and use their own AI key; yours is never shared.</p>
           <form method="post" action="/admin/invites"><input name="note" placeholder="Who is it for (only you see this)"
-          maxlength="100" required><input name="email" type="email" placeholder="Their email (recommended)">
-          <button>Create invite</button></form>
+          maxlength="100" required><input name="email" type="email" required placeholder="Their email">
+          <button>Send invite</button></form>
           {'<table><tr><th>For</th><th>Email</th><th>Status</th></tr>' + irows + '</table>' if irows else ''}</div>
           <div class="card"><h3>Users</h3><table><tr><th>Email</th><th>Verified</th><th>Role</th><th>Last sign-in</th><th></th></tr>{urows}</table></div>""",
                     user)
@@ -856,15 +887,49 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                 expires_at=now() + 7 * 86400))
         log_event(user["id"], "invite created", request, note.strip()[:100])
         link = f"{auth.public_url()}/signup?invite={quote(code)}"
+        sent = bool(email) and mail(email, "Your invite to Job Hunter",
+                                    f"Hello {note.strip()},\n\n{user.get('name') or user['email']} invited you to Job Hunter, "
+                                    f"which finds jobs that fit your profile every 30 minutes.\n\n"
+                                    f"Create your account here (works once, for 7 days, only with this email "
+                                    f"address):\n{link}\n\nThen fill in your profile and add your own AI key "
+                                    f"for CVs and cover letters.\n")
         open_note = "" if signup_mode == "invite" else (
             '<div class="err">Sign-ups are switched off on this server (MULTI_SIGNUP). '
             'Set MULTI_SIGNUP=invite so this invite can be used.</div>')
         return page("Invite", f"""{open_note}<div class="card"><h3>Invite for {esc(note)}</h3>
-          <p>Send this link to {esc(email or 'the person')} yourself. It works once, for 7 days
-          {('and only for <b>' + esc(email) + '</b>') if email else ''}.</p>
+          {('<div class="ok">Emailed to <b>' + esc(email) + '</b>. Nothing else to do.</div>') if sent else
+           '<div class="err">The email could not be sent (set up the mailbox on the Admin page). Send this link yourself.</div>'}
+          <p>It works once, for 7 days{(' and only for <b>' + esc(email) + '</b>') if email else ''}.</p>
           <p><input readonly value="{esc(link)}" style="width:100%"></p>
           <p class="muted">Code: <code>{esc(code)}</code>. It is not shown again.</p>
           <p><a href="/admin">Back</a></p></div>""", user)
+
+    @app.post("/admin/mailbox")
+    def admin_mailbox(request: Request, address: str = Form(...), password: str = Form(...)):
+        import json as _json
+        import smtplib
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        address, password = address.strip().lower(), re.sub(r"\s", "", password)
+        if not EMAIL.match(address) or not (8 <= len(password) <= 64):
+            return PlainTextResponse("Please enter the Gmail address and its app password.", status_code=400)
+        try:                                                  # log in once now, so a wrong password shows here
+            with smtplib.SMTP_SSL(os.environ.get("MULTI_MAIL_HOST", "smtp.gmail.com"), 465, timeout=20) as smtp:
+                smtp.login(address, password)
+        except smtplib.SMTPAuthenticationError:
+            return HTMLResponse(page("Mailbox", '<div class="err">Gmail did not accept this. Use an app password, '
+                                     'not your normal password.</div><p><a href="/admin">Back</a></p>', user), status_code=400)
+        except (smtplib.SMTPException, OSError):
+            return HTMLResponse(page("Mailbox", '<div class="err">Gmail could not be reached. Try again in a minute.'
+                                     '</div><p><a href="/admin">Back</a></p>', user), status_code=503)
+        with engine.begin() as conn:
+            conn.execute(delete(service_settings).where(service_settings.c.name == "mailbox"))
+            conn.execute(insert(service_settings).values(
+                name="mailbox", hint=address, updated_at=now(),
+                value=box.seal(_json.dumps({"address": address, "password": password}))))
+        log_event(user["id"], "service mailbox saved", request, address)
+        return RedirectResponse("/admin", status_code=303)
 
     @app.post("/admin/invites/{prefix}/cancel")
     def admin_invite_cancel(request: Request, prefix: str):

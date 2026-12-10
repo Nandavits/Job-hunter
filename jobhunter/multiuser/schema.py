@@ -129,6 +129,14 @@ invites = Table(                                         # one code per person: 
     Column("used_at", Float),
 )
 
+service_settings = Table(                                # service-wide settings, e.g. the mailbox it sends from
+    "service_settings", metadata,
+    Column("name", String(32), primary_key=True),
+    Column("value", Text, nullable=False),                # encrypted (security.SecretBox) when it holds a password
+    Column("hint", String(255), default=""),
+    Column("updated_at", Float),
+)
+
 audit = Table(
     "audit_log", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -221,8 +229,15 @@ def _m7_expiry_columns(conn: Connection) -> None:
         conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN gone_count INTEGER DEFAULT 0")
 
 
+def _m8_service_settings(conn: Connection) -> None:
+    """The mailbox the service sends from (invites, confirmations, password resets), set on the admin page."""
+    service_settings.create(conn, checkfirst=True)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON service_settings TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
-              _m7_expiry_columns]
+              _m7_expiry_columns, _m8_service_settings]
 
 
 def migrate(engine: Engine) -> int:
