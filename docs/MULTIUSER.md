@@ -24,7 +24,7 @@ browser ─► lb (nginx: load balancer, rate limits) ─► api ×2..4 ─► P
 
 1. Start Docker Desktop.
 2. Double-click `multiuser-start.bat`. The first start builds the image (a few minutes).
-3. Open http://localhost:8080 → **Create an account** with the invite code the window shows.
+3. Open http://localhost:8080 → **Create an account** with a one-time invite: `python -m jobhunter multi invite you@example.com` prints the link. After that, admins create one invite per person on the Admin page (each code works once, for 7 days, optionally only for one email).
 4. The confirmation link is in `data\multi\outbox.log` until a mailbox is set up (below).
 5. Make yourself admin:  
    `docker compose -f docker-compose.multi.yml --env-file data\multi\multi.env exec worker python -m jobhunter multi make-admin you@example.com`

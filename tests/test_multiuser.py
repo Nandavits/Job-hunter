@@ -31,7 +31,6 @@ CONFIG = """search:
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("MULTI_KEY_DIR", str(tmp_path / "keys"))
     monkeypatch.setenv("MULTI_SIGNUP", "invite")
-    monkeypatch.setenv("MULTI_INVITE_CODE", "letmein-2026")
     monkeypatch.setenv("MULTI_PUBLIC_URL", "http://testserver")
     monkeypatch.delenv("MULTI_MAIL_FROM", raising=False)
     url = os.environ.get("MULTI_TEST_PG_URL") or f"sqlite:///{tmp_path / 'multi.db'}"
@@ -220,8 +219,19 @@ def verify_link(tmp):
     return "/verify" + text.rsplit("/verify", 1)[1].split()[0]
 
 
+def make_invite(engine, email="", code=None, days=7):
+    import hashlib, secrets
+    code = code or secrets.token_urlsafe(9)
+    with engine.begin() as conn:
+        conn.execute(schema.invites.insert().values(code_hash=hashlib.sha256(code.encode()).hexdigest(), email=email,
+                                                    note="test", created_at=time.time(),
+                                                    expires_at=time.time() + days * 86400))
+    return code
+
+
 def sign_up(c, tmp, email="new@example.com"):
-    r = c.post("/signup", data={"email": email, "password": "a long password 1", "invite": "letmein-2026"},
+    r = c.post("/signup", data={"email": email, "password": "a long password 1",
+                                "invite": make_invite(c.app.state.engine)},
                follow_redirects=False)
     assert r.status_code == 303
     return c.get(verify_link(tmp), follow_redirects=False)
@@ -231,7 +241,8 @@ def test_signup_needs_invite_and_email_verification(client):
     c, engine, tmp = client
     r = c.post("/signup", data={"email": "x@example.com", "password": "a long password 1", "invite": "nope"})
     assert r.status_code == 400
-    c.post("/signup", data={"email": "x@example.com", "password": "a long password 1", "invite": "letmein-2026"})
+    c.post("/signup", data={"email": "x@example.com", "password": "a long password 1",
+                            "invite": make_invite(engine)})
     r = c.post("/login", data={"email": "x@example.com", "password": "a long password 1"})
     assert r.status_code == 403 and "confirm" in r.text           # not verified yet
     r = c.get(verify_link(tmp), follow_redirects=False)
@@ -349,7 +360,7 @@ def test_google_flow_creates_account_with_invite(client, monkeypatch):
     c2.cookies.set("jh_oauth", r.cookies.get("jh_oauth") or c.cookies.get("jh_oauth"))
     r = c2.get(f"/auth/google/callback?code=abc&state={q['state'][0]}", follow_redirects=False)
     assert r.headers["location"] == "/signup/google"
-    r = c2.post("/signup/google", data={"invite": "letmein-2026"}, follow_redirects=False)
+    r = c2.post("/signup/google", data={"invite": make_invite(engine, email="")}, follow_redirects=False)
     assert r.headers["location"].startswith("/account")
     with engine.connect() as conn:
         row = conn.execute(select(schema.users)).mappings().one()
@@ -476,3 +487,41 @@ def test_mailbox_form_checks_gmail_then_stores_it_encrypted(client, monkeypatch)
     c.post("/account/mailbox/delete")
     with engine.connect() as conn:
         assert conn.execute(select(schema.secrets_table).where(schema.secrets_table.c.name == "mailbox")).first() is None
+
+
+def test_invites_work_once_only_for_their_email_and_can_be_cancelled(client):
+    c, engine, tmp = client
+    pw = "a long password 1"
+    code = make_invite(engine, email="friend@example.com")
+    r = c.post("/signup", data={"email": "stranger@example.com", "password": pw, "invite": code})
+    assert r.status_code == 400                                     # forwarded link: wrong email
+    r = c.post("/signup", data={"email": "Friend@example.com", "password": pw, "invite": code}, follow_redirects=False)
+    assert r.status_code == 303
+    r = c.post("/signup", data={"email": "friend2@example.com", "password": pw, "invite": code})
+    assert r.status_code == 400                                     # used: dead
+    open_code = make_invite(engine)
+    c.post("/signup", data={"email": "a1@example.com", "password": pw, "invite": open_code}, follow_redirects=False)
+    assert c.post("/signup", data={"email": "a2@example.com", "password": pw, "invite": open_code}).status_code == 400
+    old = make_invite(engine, days=-1)
+    assert c.post("/signup", data={"email": "a3@example.com", "password": pw, "invite": old}).status_code == 400
+    with engine.connect() as conn:
+        emails = {r[0] for r in conn.execute(select(schema.users.c.email))}
+    assert emails == {"friend@example.com", "a1@example.com"}
+
+
+def test_admin_creates_invite_shown_once_and_stored_hashed(client):
+    c, engine, tmp = client
+    sign_up(c, tmp, "boss@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    r = c.post("/admin/invites", data={"note": "Priya", "email": "priya@example.com"})
+    assert r.status_code == 200 and "/signup?invite=" in r.text
+    import re
+    code = re.search(r"<code>([^<]+)</code>", r.text).group(1)
+    with engine.connect() as conn:
+        row = conn.execute(select(schema.invites).where(schema.invites.c.note == "Priya")).mappings().one()
+    assert code not in row["code_hash"] and row["email"] == "priya@example.com"
+    assert "Priya" in c.get("/admin").text and "Cancel" in c.get("/admin").text
+    c.post(f"/admin/invites/{row['code_hash'][:16]}/cancel")
+    assert "expired" in c.get("/admin").text
+    assert "invite=" in c.get(f"/signup?invite={code}").text or code in c.get(f"/signup?invite={code}").text

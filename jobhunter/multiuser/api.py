@@ -17,7 +17,7 @@ from sqlalchemy import and_, delete, func, insert, select, text, update
 
 from . import auth, queue
 from .files import make_files
-from .schema import (as_user, audit, database_url, login_attempts, make_engine, matches, now, postings, profiles,
+from .schema import (as_user, audit, database_url, invites, login_attempts, make_engine, matches, now, postings, profiles,
                      secrets_table, tasks, usage, users)
 from .security import (SESSION_DAYS, SecretBox, check_password, hash_password, key_hint, make_session, new_id,
                        password_problem, sign, unsign)
@@ -172,10 +172,28 @@ def create_app(engine=None, files=None, box=None, http=None):
                        f"{auth.public_url()}/verify?t={token}\n\nThe link works for 3 days. "
                        f"If you did not sign up, ignore this email.\n")
 
-    def invite_ok(code: str) -> bool:
-        import hmac
-        want = os.environ.get("MULTI_INVITE_CODE", "")
-        return bool(want) and hmac.compare_digest(code.strip(), want)
+    # ------------------------------------------------------------------ single-use invites
+    def code_hash(code: str) -> str:
+        import hashlib
+        return hashlib.sha256(code.strip().encode()).hexdigest()
+
+    def invite_ok(code: str, email: str) -> bool:
+        """The code exists, is unused, not expired, and (if it names an email) belongs to this email."""
+        if not code.strip():
+            return False
+        with engine.connect() as conn:
+            row = conn.execute(select(invites.c.email, invites.c.expires_at, invites.c.used_at)
+                               .where(invites.c.code_hash == code_hash(code))).first()
+        return bool(row) and row.used_at is None and row.expires_at > now() and \
+            (not row.email or row.email == email.strip().lower())
+
+    def use_invite(code: str, email: str) -> bool:
+        """Spend the code (atomic: two people sending it at the same moment, only one gets in)."""
+        with engine.begin() as conn:
+            done = conn.execute(update(invites).where(and_(
+                invites.c.code_hash == code_hash(code), invites.c.used_at.is_(None), invites.c.expires_at > now()))
+                .values(used_at=now(), used_by=email.strip().lower()))
+        return done.rowcount == 1
 
     # ------------------------------------------------------------------ health (load balancer checks these)
     @app.get("/healthz")
@@ -231,8 +249,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                 conn.execute(update(users).where(users.c.id == user["id"]).values(password_hash=hash_password(password)))
         return signed_in(request, user)
 
-    def signup_form(err: str = "", email: str = "") -> str:
-        invite = ('<label>Invite code<input name="invite" required autocomplete="off"></label>'
+    def signup_form(err: str = "", email: str = "", code: str = "") -> str:
+        invite = (f'<label>Invite code<input name="invite" required autocomplete="off" value="{esc(code)}"></label>'
                   if signup_mode == "invite" else "")
         google = ('<p><a class="btn g" style="width:100%;text-align:center" href="/auth/google">Sign up with Google'
                   '</a></p><p class="muted" style="text-align:center">or with email</p>' if auth.google_enabled() else "")
@@ -244,10 +262,10 @@ def create_app(engine=None, files=None, box=None, http=None):
           <button style="width:100%">Create account</button></form><p class="muted"><a href="/login">I have an account</a></p></div>""")
 
     @app.get("/signup", response_class=HTMLResponse)
-    def signup_page():
+    def signup_page(invite: str = ""):
         if signup_mode == "closed":
             return go_login("New accounts are not open right now.")
-        return signup_form()
+        return signup_form(code=invite[:64])
 
     @app.post("/signup", response_class=HTMLResponse)
     def signup(request: Request, email: str = Form(...), password: str = Form(...), name: str = Form(""),
@@ -258,8 +276,9 @@ def create_app(engine=None, files=None, box=None, http=None):
         if blocked([f"signup:{client_ip(request)}"], tries=10, window=3600):
             return HTMLResponse(signup_form("Too many sign-ups from here. Try later."), status_code=429)
         failed([f"signup:{client_ip(request)}"])                   # counts every sign-up, not only failed ones
-        if signup_mode == "invite" and not invite_ok(invite):
-            return HTMLResponse(signup_form("The invite code is not right.", email), status_code=400)
+        if signup_mode == "invite" and not invite_ok(invite, email):
+            return HTMLResponse(signup_form("This invite code is not valid: it may be used already, expired, "
+                                            "or meant for another email address.", email), status_code=400)
         if not EMAIL.match(email):
             return HTMLResponse(signup_form("Please enter a valid email address.", email), status_code=400)
         problem = password_problem(password, email)
@@ -267,6 +286,8 @@ def create_app(engine=None, files=None, box=None, http=None):
             return HTMLResponse(signup_form(problem, email), status_code=400)
         user = find_user(email=email)
         if user is None:
+            if signup_mode == "invite" and not use_invite(invite, email):
+                return HTMLResponse(signup_form("This invite code was just used.", email), status_code=400)
             user = create_user(email, name.strip()[:100], password)
             log_event(user["id"], "signup", request)
             send_verify(user)
@@ -406,11 +427,15 @@ def create_app(engine=None, files=None, box=None, http=None):
             return go_login("Please start the Google sign-in again.")
         if blocked([f"invite:{client_ip(request)}"], tries=8):
             return go_login("Too many attempts. Please wait 15 minutes.")
-        if not invite_ok(invite):
+        if not invite_ok(invite, who["email"]):
             failed([f"invite:{client_ip(request)}"])
-            return RedirectResponse("/signup/google?err=" + quote("The invite code is not right."), status_code=303)
-        user = find_user(google_sub=who["sub"]) or find_user(email=who["email"]) or \
-            create_user(who["email"], who.get("name", ""), google_sub=who["sub"], verified=True)
+            return RedirectResponse("/signup/google?err=" + quote("This invite code is not valid."), status_code=303)
+        user = find_user(google_sub=who["sub"]) or find_user(email=who["email"])
+        if not user:
+            if not use_invite(invite, who["email"]):
+                return RedirectResponse("/signup/google?err=" + quote("This invite code was just used."),
+                                        status_code=303)
+            user = create_user(who["email"], who.get("name", ""), google_sub=who["sub"], verified=True)
         log_event(user["id"], "signup (Google)", request)
         resp = signed_in(request, user, "/account?welcome=1")
         resp.delete_cookie("jh_pending")
@@ -780,7 +805,18 @@ def create_app(engine=None, files=None, box=None, http=None):
                                          users.c.role, users.c.last_login, users.c.created_at)
                                   .order_by(users.c.created_at.desc()).limit(500)).mappings().all()
             n_postings = conn.execute(select(func.count()).select_from(postings)).scalar()
+            inv = conn.execute(select(invites).order_by(invites.c.created_at.desc()).limit(50)).mappings().all()
         q = queue.counts(engine)
+        def inv_state(i) -> str:
+            if i["used_at"]:
+                return f"used by {esc(i['used_by'])}"
+            if i["expires_at"] <= now():
+                return "expired"
+            return (f"open until {time.strftime('%d %b', time.localtime(i['expires_at']))} "
+                    f"<form method='post' action='/admin/invites/{esc(i['code_hash'][:16])}/cancel' style='display:inline'>"
+                    f"<button class='btn g'>Cancel</button></form>")
+        irows = "".join(f"<tr><td>{esc(i['note'] or '–')}</td><td>{esc(i['email'] or 'any')}</td><td>{inv_state(i)}</td></tr>"
+                        for i in inv)
         qrows = "".join(f"<tr><td>{esc(k)}</td>" + "".join(f"<td>{v.get(s, 0)}</td>" for s in ("queued", "running", "done", "failed"))
                         + "</tr>" for k, v in sorted(q.items()))
         urows = "".join(
@@ -794,8 +830,52 @@ def create_app(engine=None, files=None, box=None, http=None):
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
           <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
           Admins cannot read anyone's jobs, profile or key through this page.</p></div>
+          <div class="card"><h3>Invite someone</h3><p class="muted">Every invite is a new code that works
+          <b>once</b>, for 7 days. Put in the person's email and only that email can use it, so a forwarded
+          link is useless. Each person uses their own AI key; yours is never shared.</p>
+          <form method="post" action="/admin/invites"><input name="note" placeholder="Who is it for (only you see this)"
+          maxlength="100" required><input name="email" type="email" placeholder="Their email (recommended)">
+          <button>Create invite</button></form>
+          {'<table><tr><th>For</th><th>Email</th><th>Status</th></tr>' + irows + '</table>' if irows else ''}</div>
           <div class="card"><h3>Users</h3><table><tr><th>Email</th><th>Verified</th><th>Role</th><th>Last sign-in</th><th></th></tr>{urows}</table></div>""",
                     user)
+
+    @app.post("/admin/invites", response_class=HTMLResponse)
+    def admin_invite(request: Request, note: str = Form(...), email: str = Form("")):
+        import secrets
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        email = email.strip().lower()
+        if email and not EMAIL.match(email):
+            return PlainTextResponse("That email address does not look right.", status_code=400)
+        code = secrets.token_urlsafe(9)                       # 72 random bits, shown once, stored only as a hash
+        with engine.begin() as conn:
+            conn.execute(insert(invites).values(code_hash=code_hash(code), email=email, note=note.strip()[:100],
+                                                created_by=user["id"], created_at=now(),
+                                                expires_at=now() + 7 * 86400))
+        log_event(user["id"], "invite created", request, note.strip()[:100])
+        link = f"{auth.public_url()}/signup?invite={quote(code)}"
+        open_note = "" if signup_mode == "invite" else (
+            '<div class="err">Sign-ups are switched off on this server (MULTI_SIGNUP). '
+            'Set MULTI_SIGNUP=invite so this invite can be used.</div>')
+        return page("Invite", f"""{open_note}<div class="card"><h3>Invite for {esc(note)}</h3>
+          <p>Send this link to {esc(email or 'the person')} yourself. It works once, for 7 days
+          {('and only for <b>' + esc(email) + '</b>') if email else ''}.</p>
+          <p><input readonly value="{esc(link)}" style="width:100%"></p>
+          <p class="muted">Code: <code>{esc(code)}</code>. It is not shown again.</p>
+          <p><a href="/admin">Back</a></p></div>""", user)
+
+    @app.post("/admin/invites/{prefix}/cancel")
+    def admin_invite_cancel(request: Request, prefix: str):
+        user = current(request)
+        if not user or user["role"] != "admin" or not re.fullmatch(r"[0-9a-f]{16}", prefix):
+            return PlainTextResponse("not allowed", status_code=403)
+        with engine.begin() as conn:
+            conn.execute(update(invites).where(and_(invites.c.code_hash.like(prefix + "%"),
+                                                    invites.c.used_at.is_(None))).values(expires_at=now()))
+        log_event(user["id"], "invite cancelled", request)
+        return RedirectResponse("/admin", status_code=303)
 
     @app.post("/admin/users/{target}/{action}")
     def admin_toggle(request: Request, target: str, action: str):

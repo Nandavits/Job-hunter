@@ -28,7 +28,6 @@ if [ ! -s data/multi/multi.env ]; then
   {
     echo "MULTI_DB_PASSWORD=$(r)"
     echo "MULTI_APP_DB_PASSWORD=$(r)"
-    echo "MULTI_INVITE_CODE=$(r | head -c 12)"
     echo "MULTI_PUBLIC_URL=https://$SITE"
     echo "SITE_ADDRESS=$SITE"
     echo "MULTI_SIGNUP=invite"

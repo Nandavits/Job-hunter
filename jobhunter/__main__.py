@@ -403,6 +403,18 @@ def cmd_multi(args, settings):
     elif what == "worker":
         from .multiuser.worker import main as worker_main
         worker_main()
+    elif what == "invite":                               # first account on a new server: no admin page yet
+        import hashlib, secrets, time as _t
+        e = engine()
+        schema.migrate(e)
+        code = secrets.token_urlsafe(9)
+        with e.begin() as conn:
+            conn.execute(schema.invites.insert().values(
+                code_hash=hashlib.sha256(code.encode()).hexdigest(), email=(args.email or "").lower(),
+                note="command line", created_at=_t.time(), expires_at=_t.time() + 7 * 86400))
+        from .multiuser.auth import public_url
+        print(f"One-time invite (7 days{', only for ' + args.email if args.email else ''}):\n"
+              f"{public_url()}/signup?invite={code}")
     elif what in ("make-admin", "import-legacy"):
         if not args.email:
             sys.exit(f"Usage: python -m jobhunter multi {what} <email>")
@@ -798,7 +810,7 @@ def main(argv=None):
     p.set_defaults(func=cmd_webapp)
     p = sub.add_parser("multi", help="Job Hunter for many users: migrate | api | worker | make-admin | "
                                      "import-legacy | retry-failed | status")
-    p.add_argument("what", choices=["migrate", "api", "worker", "make-admin", "import-legacy", "retry-failed", "status"])
+    p.add_argument("what", choices=["migrate", "api", "worker", "invite", "make-admin", "import-legacy", "retry-failed", "status"])
     p.add_argument("email", nargs="?")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--from", dest="source", help="import-legacy: database URL of the one-person Job Hunter")

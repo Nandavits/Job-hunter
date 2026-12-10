@@ -116,6 +116,18 @@ login_attempts = Table(                                  # shared by all API cop
     Column("at", Float, index=True),
 )
 
+invites = Table(                                         # one code per person: used once, then dead
+    "invites", metadata,
+    Column("code_hash", String(64), primary_key=True),   # sha256 of the code: the code itself is never stored
+    Column("email", String(255), default=""),            # if set, only this email can use the code
+    Column("note", String(100), default=""),
+    Column("created_by", String(24)),
+    Column("created_at", Float),
+    Column("expires_at", Float),
+    Column("used_by", String(255)),
+    Column("used_at", Float),
+)
+
 audit = Table(
     "audit_log", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -191,7 +203,14 @@ def _m5_audit_returning(conn: Connection) -> None:
         conn.exec_driver_sql(f"GRANT SELECT (id) ON audit_log TO {APP_ROLE}")
 
 
-MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning]
+def _m6_invites(conn: Connection) -> None:
+    """Single-use invite codes instead of one shared code."""
+    invites.create(conn, checkfirst=True)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE ON invites TO {APP_ROLE}")
+
+
+MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites]
 
 
 def migrate(engine: Engine) -> int:
