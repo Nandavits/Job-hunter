@@ -818,3 +818,59 @@ def test_a_worker_can_be_a_fast_lane_for_cvs(env, monkeypatch):
     with engine.begin() as conn:
         queue.enqueue(conn, "collect", {}, None)
     assert queue.claim(engine, "x", w.kinds) is None                 # never picks up the job search
+
+
+@pytest.mark.skipif(not os.environ.get("MULTI_TEST_PG_URL"), reason="needs a PostgreSQL test database")
+def test_every_page_works_with_the_restricted_database_login(env, monkeypatch, tmp_path):
+    """The web app runs as jobhunter_app (row-level security), exactly as on the server."""
+    import smtplib
+    from fastapi.testclient import TestClient
+    from sqlalchemy import create_engine
+    from jobhunter.multiuser.api import create_app
+    engine, files, box, _ = env
+    with engine.begin() as conn:
+        conn.exec_driver_sql("ALTER ROLE jobhunter_app LOGIN PASSWORD 'apppw'")
+    owner_url = os.environ["MULTI_TEST_PG_URL"]
+    app_url = "postgresql+psycopg://jobhunter_app:apppw@" + owner_url.split("@", 1)[1]
+    app_engine = create_engine(app_url)
+    c = TestClient(create_app(engine=app_engine, files=files, box=box))
+    c.headers["origin"] = "http://testserver"
+    code = make_invite(engine)
+    r = c.post("/signup", data={"email": "me@example.com", "password": "a long password 1", "invite": code},
+               follow_redirects=False)
+    assert r.status_code == 303
+    c.get(verify_link(tmp_path), follow_redirects=False)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin", email_verified=True))
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+    c.post("/login", data={"email": "me@example.com", "password": "a long password 1"})
+    for path in ("/", "/?show=all&country=india&lang=de", "/account", "/admin", "/app.js"):
+        assert c.get(path).status_code == 200, path
+    assert c.post("/account/key", data={"key": "sk-ant-" + "k" * 40}, follow_redirects=False).status_code == 303
+    assert c.post("/account/region", data={"region": "germany,india"}, follow_redirects=False).status_code == 303
+    save_postings(engine, [job(1)], "germany")
+    with engine.begin() as conn:
+        conn.execute(schema.matches.insert().values(user_id=uid, posting_uid=job(1).uid, score=80, status="new"))
+        conn.execute(schema.usage.insert().values(user_id=uid, day=date.today().isoformat(), kind="tailor", count=10))
+        conn.execute(schema.tasks.insert().values(kind="tailor", payload="{}", user_id=uid, status="queued",
+                                                  priority=2, attempts=0, created_at=time.time(),
+                                                  run_after=time.time() + 6 * 3600))
+    r = c.post(f"/jobs/{job(1).uid}/prepare", follow_redirects=False)
+    assert "err=" in r.headers["location"]                            # the limit message really shows
+    c.post("/account/cv-limit", data={"limit": "20"})
+    with engine.connect() as conn:                                     # and waiting CVs really start
+        assert all(t.run_after <= time.time() for t in conn.execute(select(schema.tasks)
+                                                                    .where(schema.tasks.c.kind == "tailor")))
+    assert c.post(f"/jobs/{job(1).uid}/status", data={"status": "applied"}, follow_redirects=False).status_code == 303
+
+    class Smtp:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, *a): pass
+        def send_message(self, msg): pass
+    monkeypatch.setattr(smtplib, "SMTP_SSL", Smtp)
+    assert c.post("/admin/mailbox", data={"address": "me@gmail.com", "password": "abcdabcdabcdabcd"},
+                  follow_redirects=False).status_code == 303
+    assert "Emailed to" in c.post("/admin/invites", data={"note": "Friend", "email": "f@example.com"}).text
+    assert c.post("/admin/update", follow_redirects=False).status_code == 303

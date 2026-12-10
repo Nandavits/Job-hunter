@@ -232,7 +232,6 @@ class Skills:
 
     def _attachment_path(self, raw: str):
         """Only files from the job-hunter output/data folders (mounted here as /app/output and /app/data)."""
-        from pathlib import Path
         norm = re.sub(r"/+", "/", (raw or "").replace("\\", "/"))
         for folder in ("output", "data"):
             m = re.search(rf"(?:^|/)(?:job-hunter/)?{folder}/(.+)$", norm, re.I)

@@ -120,7 +120,7 @@ def page(title: str, body: str, user: dict | None = None) -> str:
 
 def create_app(engine=None, files=None, box=None, http=None):
     from fastapi import FastAPI, Form, Request
-    from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+    from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
     engine = engine or make_engine(database_url(app=True))
     files = files or make_files()
@@ -650,7 +650,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                               dedupe_key=f"tailor:{user['id']}:{posting}:asked:{int(now() // 600)}")
         if not has_key:
             return RedirectResponse("/account?need=key", status_code=303)
-        with engine.connect() as conn:
+        with as_user(engine, user["id"]) as conn:          # usage is per-user (row-level security)
             used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == user["id"],
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
         if used >= user["daily_tailor_limit"]:
@@ -886,7 +886,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         limit = max(1, min(50, int(limit)))
         with engine.begin() as conn:
             conn.execute(update(users).where(users.c.id == user["id"]).values(daily_tailor_limit=limit))
-        with engine.begin() as conn:                    # anything waiting because of the old limit can go now
+        with as_user(engine, user["id"]) as conn:       # anything waiting because of the old limit can go now
             conn.execute(update(tasks).where(and_(tasks.c.user_id == user["id"], tasks.c.kind == "tailor",
                                                   tasks.c.status == "queued")).values(run_after=now()))
         return RedirectResponse("/account?msg=" + quote(f"Saved: up to {limit} CVs per day."), status_code=303)

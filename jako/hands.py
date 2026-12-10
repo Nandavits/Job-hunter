@@ -220,7 +220,7 @@ def _calendar_account() -> str:
 
 
 def _gcal_time(text: str, all_day: bool) -> str:
-    from datetime import datetime as _dt, timedelta as _td
+    from datetime import datetime as _dt
     t = (text or "").strip().replace(" ", "T")
     d = _dt.fromisoformat(t)
     return d.strftime("%Y%m%d") if all_day else d.strftime("%Y%m%dT%H%M%S")

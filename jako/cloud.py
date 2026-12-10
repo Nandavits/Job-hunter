@@ -67,7 +67,7 @@ class ServerJobs:
         self.engine = engine or _engine()
 
     def list(self, limit: int = 100_000, include_skipped: bool = True) -> list[dict]:
-        from sqlalchemy import and_, select
+        from sqlalchemy import select
         from jobhunter.multiuser.schema import matches, postings
         m, p = matches.c, postings.c
         q = (select(m.posting_uid.label("uid"), m.score, m.status, m.applied_at, m.excluded_reason, m.ai_summary,

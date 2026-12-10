@@ -57,7 +57,6 @@ def fit_summary(r: dict, search: dict | None) -> str:
     if r.get("uid") and search is not None:          # Claude read this ad against your profile: use that
         try:
             from .aicheck import cached, summary
-            from .config import load_settings
             hit = cached(r, _profile())
             if hit:
                 return summary(hit, search)

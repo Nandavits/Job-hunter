@@ -117,7 +117,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
         try:
             fn = getattr(brain, "talk_soon", None) or brain.talk
             parts = fn(text, channel="voice", lang=body.lang) if body.lang else fn(text, channel="voice")
-        except Exception as exc:
+        except Exception:
             log.exception("ask failed: %s", text[:80])
             parts = [{"who": "jako", "text": "Sorry, something went wrong on my side. Please ask me again."}]
         return {"reply": as_text(parts), "parts": parts, "lang": body.lang}
