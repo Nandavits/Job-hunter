@@ -440,6 +440,8 @@ def pdf_pages(pdf: Path) -> int:
 
 def make_documents(profile: dict, t: Tailoring, job: dict, out_root: Path, make_pdf: bool = True) -> dict:
     """Create CV + letter in output/<date>_<company>_<title>/. Shrinks the CV font until it fits one page."""
+    from .region import for_job
+    profile = for_job(profile, job)                    # e.g. your Indian phone number for jobs in India
     me = profile["personal"]
     who = _slug(f"{me['first_name'].split()[0]}_{me['last_name']}")
     folder = out_root / f"{date.today().isoformat()}_{_slug(job.get('company', ''))}_{_slug(job.get('title', ''))}"

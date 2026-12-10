@@ -91,3 +91,13 @@ def in_india(location: str, remote: bool = False) -> bool:
 
 def is_internship(title: str) -> bool:
     return bool(INTERNSHIP.search(title or ""))
+
+
+def for_job(profile: dict, job: dict) -> dict:
+    """The profile as a job in India should see it: your Indian phone number (personal.phone_india) on the CV,
+    the letter and application forms. Jobs elsewhere keep your normal number."""
+    me = profile.get("personal") or {}
+    india_phone = me.get("phone_india") or (profile.get("answers") or {}).get("phone_india")
+    if not india_phone or not INDIA_PLACES.search(f"{job.get('location') or ''} {job.get('country') or ''}"):
+        return profile
+    return {**profile, "personal": {**me, "phone": str(india_phone)}}

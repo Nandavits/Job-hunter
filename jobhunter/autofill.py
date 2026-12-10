@@ -591,6 +591,9 @@ def local_answers(values: dict, job: dict, profile: dict) -> dict:
     e.g. "16 - 20 LPA") and notice period / start date for India if given (answers.earliest_start_date_india)."""
     answers = profile.get("answers") or {}
     if INDIA.search(f"{job.get('location') or ''}"):
+        india_phone = (profile.get("personal") or {}).get("phone_india") or answers.get("phone_india")
+        if india_phone:
+            values = {**values, "phone": str(india_phone)}
         for key in ("salary_expectation", "earliest_start_date", "relocation_answer"):
             if answers.get(f"{key}_india"):
                 values = {**values, key: str(answers[f"{key}_india"])}
