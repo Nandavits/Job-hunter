@@ -29,6 +29,9 @@ STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "ski
 OPEN = ("new", "prepared")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
 
+MAX_MAILBOXES = 3
+MAILBOX_SLOTS = ["mailbox", "mailbox2", "mailbox3"]          # user_secrets names: one Gmail each
+
 STYLE = """<style>
 :root{--bg:#0b0b0c;--panel:#151517;--panel2:#1b1b1e;--line:#2a2a2e;--text:#f2f2f2;--muted:#a3a3a8;
 --gold:#d4af37;--gold2:#f1d27a;--good:#7cc49a;--bad:#e5766d;--warn:#e8a33d}
@@ -696,8 +699,9 @@ def create_app(engine=None, files=None, box=None, http=None):
             prof = conn.execute(select(profiles).where(profiles.c.user_id == uid)).mappings().first()
             hint = conn.execute(select(secrets_table.c.hint).where(and_(
                 secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).scalar()
-            mail_hint = conn.execute(select(secrets_table.c.hint).where(and_(
-                secrets_table.c.user_id == uid, secrets_table.c.name == "mailbox"))).scalar()
+            boxes = conn.execute(select(secrets_table.c.name, secrets_table.c.hint).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name.like("mailbox%")))
+                .order_by(secrets_table.c.name)).all()
             used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == uid,
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
         profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
@@ -730,11 +734,15 @@ def create_app(engine=None, files=None, box=None, http=None):
           30 minutes the jobs in the alert emails these sites send you are added to your list. Your Gmail is
           only read, never changed. You need a Gmail <b>app password</b> (Google account → Security →
           2-Step Verification → App passwords), not your normal password. It is stored encrypted.</p>
-          <p>Reading: <b>{esc(mail_hint) if mail_hint else 'no mailbox yet'}</b></p>
+          {''.join(f'<form method="post" action="/account/mailbox/delete" style="display:flex;gap:10px;align-items:center;margin:0 0 8px">'
+                   f'<input type="hidden" name="slot" value="{esc(n)}"><span>📬 Reading <b>{esc(h)}</b></span>'
+                   f'<button class="btn g sm">Stop reading this one</button></form>' for n, h in boxes)
+           or '<p>Reading: <b>no mailbox yet</b></p>'}
+          {'' if len(boxes) >= MAX_MAILBOXES else
+           f"""<p class="muted" style="margin-top:12px">{'Add another Gmail (up to ' + str(MAX_MAILBOXES) + '):' if boxes else 'Connect a Gmail:'}</p>
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
-          autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>
-          {'<form method="post" action="/account/mailbox/delete"><button class="btn g">Stop reading my emails</button></form>' if mail_hint else ''}</div>
+          autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
           <div class="card"><h3>Where to search</h3><form method="post" action="/account/region">
           <select name="region">{regions}</select><button>Save</button></form></div>
           <div class="card"><h3>Your profile</h3><p class="muted">Your CV facts (profile.yaml). Your skills and
@@ -857,25 +865,38 @@ def create_app(engine=None, files=None, box=None, http=None):
         if problem:
             return RedirectResponse("/account?err=" + quote(problem), status_code=303)
         with as_user(engine, user["id"]) as conn:
+            have = {}
+            for n, sealed in conn.execute(select(secrets_table.c.name, secrets_table.c.value).where(and_(
+                    secrets_table.c.user_id == user["id"], secrets_table.c.name.like("mailbox%")))):
+                try:
+                    have[json.loads(box.open(sealed))["address"]] = n
+                except Exception:
+                    have[f"?{n}"] = n
+            slot = have.get(address) or next((n for n in MAILBOX_SLOTS if n not in have.values()), None)
+            if not slot:
+                return RedirectResponse("/account?err=" + quote(f"You can connect up to {MAX_MAILBOXES} mailboxes. "
+                                                                "Stop reading one first."), status_code=303)
             conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
-                                                          secrets_table.c.name == "mailbox")))
+                                                          secrets_table.c.name == slot)))
             conn.execute(insert(secrets_table).values(
-                user_id=user["id"], name="mailbox", hint=address[:32], updated_at=now(),
+                user_id=user["id"], name=slot, hint=address[:32], updated_at=now(),
                 value=box.seal(json.dumps({"address": address, "password": password}))))
         log_event(user["id"], "mailbox saved", request, address)
         return RedirectResponse("/account?msg=" + quote("Gmail connected: job-alert emails are read from the next "
                                                         "search on (every 30 minutes)."), status_code=303)
 
     @app.post("/account/mailbox/delete")
-    def delete_mailbox(request: Request):
+    def delete_mailbox(request: Request, slot: str = Form("mailbox")):
         user = current(request)
         if not user:
             return go_login()
+        if slot not in MAILBOX_SLOTS:
+            return PlainTextResponse("unknown mailbox", status_code=400)
         with as_user(engine, user["id"]) as conn:
             conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
-                                                          secrets_table.c.name == "mailbox")))
-        log_event(user["id"], "mailbox removed", request)
-        return RedirectResponse("/account?msg=" + quote("Your emails are no longer read."), status_code=303)
+                                                          secrets_table.c.name == slot)))
+        log_event(user["id"], "mailbox removed", request, slot)
+        return RedirectResponse("/account?msg=" + quote("That mailbox is no longer read."), status_code=303)
 
     @app.post("/account/cv-limit")
     def save_cv_limit(request: Request, limit: int = Form(...)):

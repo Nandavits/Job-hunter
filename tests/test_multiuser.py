@@ -5,7 +5,7 @@ import time
 from datetime import date
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from jobhunter.models import Job
 from jobhunter.multiuser import queue, schema
@@ -874,3 +874,46 @@ def test_every_page_works_with_the_restricted_database_login(env, monkeypatch, t
                   follow_redirects=False).status_code == 303
     assert "Emailed to" in c.post("/admin/invites", data={"note": "Friend", "email": "f@example.com"}).text
     assert c.post("/admin/update", follow_redirects=False).status_code == 303
+
+
+def test_up_to_three_gmail_inboxes_are_read(client, monkeypatch):
+    import imaplib
+    from jobhunter.multiuser.collect import read_mailboxes, active_users
+    c, engine, tmp = client
+    sign_up(c, tmp)
+
+    class Imap:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, *a): pass
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", Imap)
+    for n, addr in enumerate(("login@gmail.com", "linkedin@gmail.com", "third@gmail.com", "fourth@gmail.com")):
+        r = c.post("/account/mailbox", data={"address": addr, "password": "abcdabcdabcdabcd"}, follow_redirects=False)
+        assert ("err=" in r.headers["location"]) == (n == 3)       # the 4th is refused
+    page_ = c.get("/account").text
+    assert "linkedin@gmail.com" in page_ and "third@gmail.com" in page_ and "Add another" not in page_
+    c.post("/account/mailbox", data={"address": "linkedin@gmail.com", "password": "efghefghefghefgh"})  # update, no new slot
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    with engine.connect() as conn:
+        assert conn.execute(select(func.count()).select_from(schema.secrets_table)
+                            .where(schema.secrets_table.c.name.like("mailbox%"))).scalar() == 3
+        people = active_users(conn)
+    seen = []
+
+    def fetch(cfg, address, password):
+        seen.append((address, password))
+        if address == "third@gmail.com":
+            raise OSError("down")                                    # one broken inbox: the others still count
+        j = job(len(seen)); j.location = "Berlin"
+        return [j]
+    import jobhunter.collectors as col
+    monkeypatch.setattr(col, "fill_missing_descriptions", lambda *a, **k: None)
+    out = read_mailboxes(engine, SecretBox(), people, fetch=fetch, session=object())
+    assert sorted(a for a, _ in seen) == ["linkedin@gmail.com", "login@gmail.com", "third@gmail.com"]
+    assert ("linkedin@gmail.com", "efghefghefghefgh") in seen and list(out.values()) == [2]
+    c.post("/account/mailbox/delete", data={"slot": "mailbox2"})
+    assert "linkedin@gmail.com" not in c.get("/account").text
+    assert c.post("/account/mailbox/delete", data={"slot": "ai_key"}).status_code == 400   # only mailboxes

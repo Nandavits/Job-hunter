@@ -45,12 +45,14 @@ def load_owner_secrets(cfg, engine=None) -> None:
         with engine.connect() as conn:
             key = conn.execute(select(secrets_table.c.value).where(and_(
                 secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).scalar()
-            mail = conn.execute(select(secrets_table.c.value).where(and_(
-                secrets_table.c.user_id == uid, secrets_table.c.name == "mailbox"))).scalar() or \
-                conn.execute(select(service_settings.c.value).where(service_settings.c.name == "mailbox")).scalar()
+            mails = conn.execute(select(secrets_table.c.value).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name.like("mailbox%")))).scalars().all()
+            mails += conn.execute(select(service_settings.c.value).where(service_settings.c.name == "mailbox")).scalars().all()
         if key and not cfg.api_key:
             cfg.api_key = box.open(key)
-        if mail and not cfg.gmail_password:
+        for mail in mails:
+            if cfg.gmail_password:
+                break
             m = json.loads(box.open(mail))
             if m.get("address", "").lower() == cfg.owner_email:   # only the owner's own mailbox
                 cfg.gmail_address, cfg.gmail_password = m["address"], m["password"]

@@ -182,15 +182,21 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
     out = {}
     for p in people:
         with engine.connect() as conn:
-            sealed = conn.execute(select(secrets_table.c.value).where(and_(
-                secrets_table.c.user_id == p["id"], secrets_table.c.name == MAILBOX))).scalar()
-        if not sealed:
+            sealed_boxes = conn.execute(select(secrets_table.c.value).where(and_(
+                secrets_table.c.user_id == p["id"], secrets_table.c.name.like(MAILBOX + "%")))
+                .order_by(secrets_table.c.name)).scalars().all()
+        if not sealed_boxes:
             continue
         try:
-            mailbox = json.loads(box.open(sealed))
             s = user_settings(p["profile_yaml"], p["config_yaml"])
             cfg = {**(s.sources.get("email_alerts") or {}), "enabled": True}
-            jobs = fetch(cfg, mailbox["address"], mailbox["password"])
+            jobs = []
+            for sealed in sealed_boxes:                     # every connected Gmail (up to 3)
+                mailbox = json.loads(box.open(sealed))
+                try:
+                    jobs += fetch(cfg, mailbox["address"], mailbox["password"])
+                except Exception as exc:                    # one broken mailbox never stops the others
+                    log.warning("A mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
             session = session or make_session()
             fill_missing_descriptions(session, jobs, limit=25)   # alert emails hold no ad text: read the job page
             regions = regions_of(p["region"])
