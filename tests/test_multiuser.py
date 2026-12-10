@@ -686,3 +686,35 @@ def test_fit_check_reads_hidden_jobs_again_after_a_profile_change(env):
         conn.execute(schema.profiles.update().values(profile_yaml=PROFILE + "  - Databricks\n"))
     ai.create = lambda **kw: FakeAI.create(FakeAI(), messages=[{"content": "Acme 2"}])   # now the AI says you have it
     assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 1
+
+
+# ------------------------------------------------------------------ Germany and India in one account
+def test_one_account_can_search_germany_and_india(env):
+    from jobhunter.multiuser.collect import region_of_job, regions_of
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(region="germany,india"))
+    seen = {}
+
+    def collect(settings, keep=None, session=None):
+        region = settings.search["region"]
+        seen[region] = True
+        j = job(1 if region == "germany" else 2)
+        j.location = "Berlin" if region == "germany" else "Hyderabad, Telangana"
+        return [j]
+    run_collect(engine, collect=collect)
+    assert seen == {"germany": True, "india": True}                 # searched once in each country
+    with engine.connect() as conn:
+        regions = dict(conn.execute(select(schema.postings.c.uid, schema.postings.c.region)).all())
+    assert sorted(regions.values()) == ["germany", "india"]
+    run_match(engine, a)
+    with engine.connect() as conn:
+        mine = {r.posting_uid: r.status for r in conn.execute(select(schema.matches).where(schema.matches.c.user_id == a))}
+    assert set(mine) == set(regions) and set(mine.values()) == {"new"}   # both countries in the list
+    assert regions_of("germany,india") == ["germany", "india"] and regions_of("") == ["germany"]
+    assert regions_of("mars") == ["germany"]
+    li = job(3); li.location = "Bengaluru, Karnataka"
+    assert region_of_job(li, ["germany", "india"]) == "india"
+    li.location = "Munich"
+    assert region_of_job(li, ["germany", "india"]) == "germany"

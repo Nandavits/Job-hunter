@@ -602,7 +602,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         if err:
             top.append(f'<div class="err">{esc(err)}</div>')
         regions = "".join(f'<option value="{r}" {"selected" if user["region"] == r else ""}>{label}</option>'
-                          for r, label in (("germany", "Germany"), ("india", "India")))
+                          for r, label in (("germany", "Germany"), ("india", "India"), ("germany,india", "Germany and India")))
         return page("Profile & key", f"""{''.join(top)}
           <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
           letters (you pay your provider directly). It is stored encrypted and never shown again.
@@ -767,7 +767,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
-        if region in ("germany", "india") and region != user["region"]:
+        if region in ("germany", "india", "germany,india") and region != user["region"]:
             with engine.begin() as conn:
                 conn.execute(update(users).where(users.c.id == user["id"]).values(region=region))
             rematch(user["id"])

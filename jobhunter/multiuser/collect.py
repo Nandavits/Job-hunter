@@ -60,6 +60,28 @@ def user_settings(profile_yaml: str, config_yaml: str) -> Settings:
     return Settings(config=_merge(default_config(), mine), profile=profile)
 
 
+REGIONS = ("germany", "india")
+
+
+def regions_of(value: str | None) -> list[str]:
+    """A user's search regions: "germany", "india" or both ("germany,india")."""
+    out = [r.strip().lower() for r in (value or "germany").split(",") if r.strip().lower() in REGIONS]
+    return out or ["germany"]
+
+
+def for_region(settings: Settings, region: str) -> Settings:
+    """The same settings, searching in one region (the filters read search.region)."""
+    return Settings(config=_merge(settings.config, {"search": {"region": region}}), profile=settings.profile)
+
+
+def region_of_job(job, regions: list[str]) -> str:
+    """Which of the user's regions an alert-email job belongs to (by its location)."""
+    from ..region import in_india
+    if "india" in regions and in_india(job.location or "", getattr(job, "remote", False)):
+        return "india"
+    return "germany" if "germany" in regions else regions[0]
+
+
 def active_users(conn) -> list[dict]:
     """Users whose jobs are searched: verified, not disabled, with a profile."""
     q = (select(users.c.id, users.c.region, users.c.matched_upto, profiles.c.profile_yaml, profiles.c.config_yaml)
@@ -157,7 +179,9 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
             jobs = fetch(cfg, mailbox["address"], mailbox["password"])
             session = session or make_session()
             fill_missing_descriptions(session, jobs, limit=25)   # alert emails hold no ad text: read the job page
-            out[p["id"]] = save_postings(engine, jobs, (p["region"] or "germany").lower())
+            regions = regions_of(p["region"])
+            out[p["id"]] = sum(save_postings(engine, [j for j in jobs if region_of_job(j, regions) == r], r)
+                               for r in regions)
             log.info("Mailbox of %s: %d jobs, %d new", p["id"], len(jobs), out[p["id"]])
         except Exception as exc:
             log.warning("Mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
@@ -179,7 +203,8 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
             s = user_settings(p["profile_yaml"], p["config_yaml"])
         except yaml.YAMLError:
             continue
-        by_region.setdefault((p["region"] or "germany").lower(), []).append((p, s))
+        for region in regions_of(p["region"]):              # a user can search Germany and India
+            by_region.setdefault(region, []).append((p, for_region(s, region)))
     result = {"users": len(people), "collected": 0, "new": 0}
     for region, group in by_region.items():
         keeps = [quick_keep(s.search) for _, s in group]
@@ -225,15 +250,21 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
             return {"skipped": True}
         rows = [dict(r) for r in conn.execute(
             select(postings).where(and_(postings.c.seq > me["matched_upto"],
-                                        postings.c.region == (me["region"] or "germany"),
+                                        postings.c.region.in_(regions_of(me["region"])),
                                         postings.c.closed.is_(False)))
             .order_by(postings.c.seq).limit(MATCH_BATCH)).mappings()]
     if not rows:
         return {"scored": 0, "kept": 0}
     settings = user_settings(me["profile_yaml"], me["config_yaml"])
     search = settings.search
-    jobs = [job_from_posting(r) for r in rows]
-    kept, dropped = filter_jobs(jobs, search)
+    kept, dropped = [], []
+    for region in regions_of(me["region"]):                 # each region with its own rules (places, language)
+        part = [job_from_posting(r) for r in rows if (r["region"] or "germany") == region]
+        if part:
+            k, d = filter_jobs(part, for_region(settings, region).search)
+            kept += k
+            dropped += d
+    kept.sort(key=lambda j: -j.score)
     worth = kept + [j for j in dropped if not j.excluded_reason.startswith(KEEP_DROPPED)]
     last_seq = rows[-1]["seq"]
     with engine.begin() as conn:
