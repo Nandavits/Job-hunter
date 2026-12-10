@@ -2517,6 +2517,20 @@
       "region": "eu",
       "found": "2026-12-10",
       "why": "Munich carbon-accounting start-up; Climate Research / data working student (EU Greenhouse board)"
+    },
+    {
+      "name": "friendsurance (Berlin)",
+      "ats": "personio",
+      "slug": "friendsurance",
+      "found": "2026-12-10",
+      "why": "Berlin insurtech; Senior Data Engineer, Berlin or remote (job page friendsurance.jobs.personio.com)"
+    },
+    {
+      "name": "OroraTech (Munich)",
+      "ats": "personio",
+      "slug": "ororatech",
+      "found": "2026-12-10",
+      "why": "Munich space/wildfire-analytics start-up; Senior Data Scientist ML, Cal/Val & Data Quality lead, working students"
     }
   ]
 }

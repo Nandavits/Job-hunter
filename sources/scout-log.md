@@ -593,3 +593,14 @@
 **Suggested:**
 - BSH Hausgeräte (jobs.bsh-group.de) – Werkstudent Datenanalyse in Berlin/München/Regensburg; SF_DOMAINS only lists bsh-group.com – try `python -m jobhunter discover` on a jobs.bsh-group.de job page on the laptop.
 - euremotejobs.com – remote job board with a data category (~28 pages), some roles open to Germany; no RSS/API seen, only a newsletter; robots.txt not checked.
+
+## 2026-12-10 (third run)
+
+**Searched:** insurtechs (friendsurance, thinksurance, Getsafe); freight/logistics tech in Hamburg/Frankfurt (Rail-Flow, LetMeShip, Forto); space and quantum start-ups (OroraTech, Rocket Factory Augsburg, The Exploration Company, IQM, planqc); energy data firms (node.energy, ENVIRIA); Ashby/Lever/Personio/Teamtailor site searches for data roles in Leipzig/Dresden, Mannheim/Karlsruhe/Heidelberg, Ruhr area, Munich/Frankfurt; "Graduate Programme 2027" (Deutsche Bank, DWS, Deloitte, Picnic, Henkel – known); Reddit/blog/German "Jobbörse Datenanalyse" posts (only known boards plus jobs-radar.com).
+
+**Added to boards.json (2):** Personio – friendsurance ("friendsurance", Berlin/remote Senior Data Engineer), OroraTech ("ororatech", Munich Senior Data Scientist ML, data-quality roles). Job pages opened and looked open; board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** thinksurance, LetMeShip, The Exploration Company, node.energy, muvn (already via Arbeitnow); Rocket Factory Augsburg (EU Greenhouse "rocketfactoryaugsburgag" answers, but only one data internship among ~50 engineering roles); Rail-Flow (Personio "rail-flow", only an old finance/data-science ad seen); IQM (Teamtailor "iqm", quantum-engineering roles only); make-it-in-germany.com job listings (mirror of Arbeitsagentur, already read).
+
+**Suggested:**
+- jobs-radar.com – job board that says it pulls listings straight from employers' career systems (~1,500 BI-analyst roles in Germany); English UI; saved-search email/Telegram alerts for signed-in users; no RSS/API seen; robots.txt and terms not checked.
