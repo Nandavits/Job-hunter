@@ -2531,6 +2531,20 @@
       "slug": "ororatech",
       "found": "2026-12-10",
       "why": "Munich space/wildfire-analytics start-up; Senior Data Scientist ML, Cal/Val & Data Quality lead, working students"
+    },
+    {
+      "name": "Rebike Mobility (Munich)",
+      "ats": "personio",
+      "slug": "rebike-mobility",
+      "found": "2026-12-10",
+      "why": "Munich e-bike recommerce, Junior Data Engineer (hybrid) open"
+    },
+    {
+      "name": "IntegrityNext (Munich)",
+      "ats": "personio",
+      "slug": "integrity-next-gmbh",
+      "found": "2026-12-10",
+      "why": "Munich supply-chain sustainability software, Fullstack Data and Platform Engineer (remote in Germany)"
     }
   ]
 }

@@ -604,3 +604,15 @@
 
 **Suggested:**
 - jobs-radar.com – job board that says it pulls listings straight from employers' career systems (~1,500 BI-analyst roles in Germany); English UI; saved-search email/Telegram alerts for signed-in users; no RSS/API seen; robots.txt and terms not checked.
+
+## 2026-12-10 (fourth run)
+
+**Searched:** names no list mentioned yet (deepset, getquin, Parqet/Finanzfluss, Architrave, Evernest, Bryter, ProGlove, Fernride, Magazino, Workist, rebuy, notebooksbilliger, cyberport); large employers still missing from every list (Mainova, W&W, BarmeniaGothaer, LEG Immobilien); digital-analytics agencies (trkkn, digitl, e-dialog, Kapten & Son); Personio/Recruitee/Teamtailor/Ashby/Lever/EU-Greenhouse site searches for data working-student and junior data-engineer roles in Berlin, Munich, Hamburg, Köln; Reddit/blog "which job sites work in Germany 2026" (only known boards plus join.com's own lists).
+
+**Added to boards.json (2):** Personio – Rebike Mobility ("rebike-mobility", Munich Junior Data Engineer), IntegrityNext ("integrity-next-gmbh", Munich/remote Fullstack Data and Platform Engineer). Job pages opened and looked open; board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** rebuy (Recruitee "rebuy", Berlin Data Analyst – already via Arbeitnow), BarmeniaGothaer (via Arbeitnow; Gothaer also on onlyfy), deepset (Personio "deepset", engineering/sales roles only), getquin (Personio "getquin", strategy/finance roles only right now), digitl (via Arbeitnow), TK Elevator (again: ATS not identified), Mainova/W&W/LEG (no data ads found on a supported system).
+
+**Suggested:**
+- trkkn (career.trkkn.com, Hamburg digital-analytics agency) – Junior and Senior Digital Analytics Consultant; Teamtailor on its own domain, slug not visible – try `python -m jobhunter discover https://career.trkkn.com` on the laptop.
+- onlyfy reader – Gothaer (gothaer-versicherung.onlyfy.jobs) and Ippen Digital (ippen-digital.onlyfy.jobs, Munich data engineer) join disy, EUMETSAT and NEURA Robotics on onlyfy.
