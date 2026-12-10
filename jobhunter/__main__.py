@@ -72,9 +72,23 @@ def _watchdog(settings) -> None:
     signal.alarm(RUN_LIMIT_MINUTES * 60)
 
 
+def started_by_scheduler() -> bool:
+    """True when this run was started by `jobhunter schedule` (not by you, Jako or the dashboard)."""
+    try:
+        with open(f"/proc/{os.getppid()}/cmdline", "rb") as fh:
+            parts = fh.read().decode(errors="ignore").split("\0")
+    except OSError:
+        return False
+    return any(parts[i:i + 3] == ["-m", "jobhunter", "schedule"] for i in range(len(parts)))
+
+
 def cmd_run(args, settings):
     from .config import DATA_DIR, OUTPUT_DIR
     from .pipeline import run
+    if (DATA_DIR / "search-paused.flag").exists() and started_by_scheduler():
+        # The search moved to the server: the laptop skips its automatic runs (searching by hand still works).
+        log.info("Automatic search paused on this computer (data/search-paused.flag). Nothing to do.")
+        return
     DATA_DIR.mkdir(parents=True, exist_ok=True)      # a fresh install has no data/ or output/ folder yet
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     handler = logging.FileHandler(DATA_DIR / "last-run.log", mode="w", encoding="utf-8")
