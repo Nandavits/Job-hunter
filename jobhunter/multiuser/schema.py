@@ -266,8 +266,18 @@ def _m10_ad_language(conn: Connection) -> None:
         conn.execute(update(postings).where(postings.c.uid == r.uid).values(language=ad_language(r.title, r.description)))
 
 
+def _m11_country_by_location(conn: Connection) -> None:
+    """Jobs located in India count as India jobs, even if a Germany search found them."""
+    from sqlalchemy import select, update
+    from .collect import country_of
+    for r in conn.execute(select(postings.c.uid, postings.c.location, postings.c.region)).all():
+        right = country_of(r.location, r.region or "germany")
+        if right != r.region:
+            conn.execute(update(postings).where(postings.c.uid == r.uid).values(region=right))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
-              _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language]
+              _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location]
 
 
 def migrate(engine: Engine) -> int:

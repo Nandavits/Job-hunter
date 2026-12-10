@@ -760,3 +760,11 @@ def test_admin_update_button_asks_the_server_to_update(client, monkeypatch):
     c.post("/admin/update")
     assert (tmp / "keys" / "update-request").is_file()
     assert "update requested" in c.get("/admin").text
+
+
+def test_a_job_in_india_counts_as_india_whichever_search_found_it(env):
+    engine = env[0]
+    j = job(9); j.location = "Bangalore, India"
+    save_postings(engine, [j], "germany")
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.postings.c.region)).scalar() == "india"

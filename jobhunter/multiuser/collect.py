@@ -129,6 +129,12 @@ def ad_language(title: str, description: str) -> str:
     return doc_language({"title": title or "", "description": description or ""})
 
 
+def country_of(location: str, searched: str) -> str:
+    """The country a job is in: a job located in India is an India job, whichever search found it."""
+    from ..region import INDIA_PLACES
+    return "india" if INDIA_PLACES.search(location or "") else searched
+
+
 def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
     """Insert jobs not seen before; refresh last_seen (and a longer ad text) of known ones. Returns new ones."""
     if not jobs:
@@ -155,7 +161,8 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                 conn.execute(insert(postings).values(
                     uid=uid, source=job.source, external_id=job.external_id, company=job.company, title=job.title,
                     location=job.location, url=job.url, apply_url=job.apply_url, description=job.description,
-                    posted_at=job.posted_at, remote=job.remote, region=region, collected_at=now(),
+                    posted_at=job.posted_at, remote=job.remote, region=country_of(job.location, region),
+                    collected_at=now(),
                     last_seen=now(), closed=False, language=ad_language(job.title, job.description)))
                 new += 1
     return new

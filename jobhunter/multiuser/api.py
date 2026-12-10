@@ -563,7 +563,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             return "".join(f'<option value="{v}" {"selected" if v == current_value else ""}>{t}</option>' for v, t in pairs)
         filters = (f'<form class="filters" method="get" action="/"><input type="hidden" name="show" value="{esc(show)}">'
                    f'<div><label>Country</label><select name="country" data-auto>'
-                   f'{options(country, [("all", "All countries"), ("germany", "🇩🇪 Germany"), ("india", "🇮🇳 India")])}</select></div>'
+                   f'{options(country, [("all", "All countries"), ("germany", "Germany"), ("india", "India")])}</select></div>'
                    f'<div><label>Ad language</label><select name="lang" data-auto>'
                    f'{options(lang, [("all", "All languages"), ("en", "English"), ("de", "German")])}</select></div>'
                    f'<button class="btn g" data-save>Filter</button>'
@@ -588,7 +588,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             reason = r["excluded_reason"] or r["ai_summary"] or ""
             why = f'<div class="why">{esc(reason)}</div>' if reason else ""
             india = (r["region"] or "germany") == "india"
-            chips = [f'<span class="chip {"in" if india else ""}">{"🇮🇳 India" if india else "🇩🇪 Germany"}</span>',
+            chips = [f'<span class="chip {"in" if india else ""}">{"India" if india else "Germany"}</span>',
                      f'<span class="chip {"de" if r["language"] == "de" else "en"}">'
                      f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
             if r["german_required"]:
