@@ -66,6 +66,15 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
             log.warning("Humanizing the letter failed: %s", exc)
     keys = {}
     with tempfile.TemporaryDirectory() as tmp:
+        photo = f"users/{user_id}/photo/cv.jpg"         # uploaded on the Profile page
+        personal = dict(profile.get("personal") or {})
+        if files.exists(photo):
+            (Path(tmp) / "photo").mkdir()
+            (Path(tmp) / "photo" / "photo.jpg").write_bytes(files.get(photo))
+            personal["photo"] = str(Path(tmp) / "photo" / "photo.jpg")
+        else:
+            personal.pop("photo", None)                 # a laptop file name means nothing on the server
+        profile = {**profile, "personal": personal}
         docs = documents_fn(profile, t, job, Path(tmp), make_pdf=settings.config.get("tailoring", {}).get("make_pdf", True))
         for kind in ("cv", "letter"):
             path = docs.get(f"{kind}_pdf") or docs.get(f"{kind}_docx")

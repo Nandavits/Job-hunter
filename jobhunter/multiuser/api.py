@@ -29,6 +29,36 @@ STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "ski
 OPEN = ("new", "prepared")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
 
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+
+def photo_key(uid: str) -> str:
+    return f"users/{uid}/photo/cv.jpg"            # own folder, so delete_prefix removes it
+
+
+def clean_photo(data: bytes) -> bytes:
+    """Any JPG/PNG upload -> a plain JPEG (EXIF incl. GPS dropped, turned upright, at most 1200 px)."""
+    import io
+    from PIL import Image, ImageOps
+    if len(data) > MAX_PHOTO_BYTES:
+        raise ValueError("The photo is too big (max 8 MB).")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if im.format not in ("JPEG", "PNG"):
+                raise ValueError("Please upload a JPG or PNG photo.")
+            im = ImageOps.exif_transpose(im).convert("RGB")
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError("That file is not a photo Job Hunter can read. Use JPG or PNG.")
+    if im.size[0] < 150 or im.size[1] < 150:
+        raise ValueError("The photo is too small. Use one at least 300 pixels wide.")
+    im.thumbnail((1200, 1600))
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
+
 MAX_MAILBOXES = 3
 MAILBOX_SLOTS = ["mailbox", "mailbox2", "mailbox3"]          # user_secrets names: one Gmail each
 
@@ -122,7 +152,7 @@ def page(title: str, body: str, user: dict | None = None) -> str:
 
 
 def create_app(engine=None, files=None, box=None, http=None):
-    from fastapi import FastAPI, Form, Request
+    from fastapi import FastAPI, File, Form, Request, UploadFile
     from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
     engine = engine or make_engine(database_url(app=True))
@@ -704,6 +734,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                 .order_by(secrets_table.c.name)).all()
             used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == uid,
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
+        has_photo = files.exists(photo_key(uid))
         profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
         config_text = prof["config_yaml"] if prof else ""
         top = []
@@ -743,6 +774,12 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
+          <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
+          (usual in Germany). A clear head-and-shoulders photo, JPG or PNG, at least 300 pixels wide.</p>
+          {'<p><img src="/account/photo" alt="Your CV photo" style="width:84px;height:108px;object-fit:cover;border-radius:6px;border:1px solid #333"></p>' if has_photo else '<p>No photo yet: CVs are made without one.</p>'}
+          <form method="post" action="/account/photo" enctype="multipart/form-data">
+          <input name="photo" type="file" accept="image/jpeg,image/png" required><button>{'Replace photo' if has_photo else 'Upload photo'}</button></form>
+          {'<form method="post" action="/account/photo/delete"><button class="btn g">Remove photo</button></form>' if has_photo else ''}</div>
           <div class="card"><h3>Where to search</h3><form method="post" action="/account/region">
           <select name="region">{regions}</select><button>Save</button></form></div>
           <div class="card"><h3>Your profile</h3><p class="muted">Your CV facts (profile.yaml). Your skills and
@@ -850,6 +887,38 @@ def create_app(engine=None, files=None, box=None, http=None):
         except OSError:
             return "Gmail could not be reached right now. Please try again in a minute."
         return ""
+
+    @app.get("/account/photo")
+    def show_photo(request: Request):
+        user = current(request)
+        if not user or not files.exists(photo_key(user["id"])):
+            return PlainTextResponse("no photo", status_code=404)
+        return Response(files.get(photo_key(user["id"])), media_type="image/jpeg",
+                        headers={"Cache-Control": "private, no-store"})
+
+    @app.post("/account/photo")
+    async def save_photo(request: Request, photo: UploadFile = File(...)):
+        user = current(request)
+        if not user:
+            return go_login()
+        data = await photo.read(MAX_PHOTO_BYTES + 1)
+        try:
+            clean = clean_photo(data)
+        except ValueError as exc:
+            return RedirectResponse("/account?err=" + quote(str(exc)), status_code=303)
+        files.put(photo_key(user["id"]), clean)
+        log_event(user["id"], "photo saved", request)
+        return RedirectResponse("/account?msg=" + quote("Photo saved. New CVs show it; use ↻ Remake for older ones."),
+                                status_code=303)
+
+    @app.post("/account/photo/delete")
+    def delete_photo(request: Request):
+        user = current(request)
+        if not user:
+            return go_login()
+        files.delete_prefix(f"users/{user['id']}/photo/")
+        log_event(user["id"], "photo removed", request)
+        return RedirectResponse("/account?msg=" + quote("Photo removed."), status_code=303)
 
     @app.post("/account/mailbox")
     def save_mailbox(request: Request, address: str = Form(...), password: str = Form(...)):

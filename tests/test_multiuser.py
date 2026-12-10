@@ -917,3 +917,48 @@ def test_up_to_three_gmail_inboxes_are_read(client, monkeypatch):
     c.post("/account/mailbox/delete", data={"slot": "mailbox2"})
     assert "linkedin@gmail.com" not in c.get("/account").text
     assert c.post("/account/mailbox/delete", data={"slot": "ai_key"}).status_code == 400   # only mailboxes
+
+
+def test_cv_photo_upload_is_used_in_server_cvs(client, env, monkeypatch):
+    import io
+    from types import SimpleNamespace
+    from PIL import Image
+    from jobhunter.documents import photo_path
+    from jobhunter.multiuser.tailoring import run_tailor
+    import jobhunter.humanize as hz
+    c, engine, tmp = client
+    files, box = env[1], env[2]
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(
+            user_id=uid, config_yaml=CONFIG,
+            profile_yaml=PROFILE.replace("personal:", "personal:\n  photo: photo.jpg", 1)))   # laptop leftover
+        conn.execute(schema.secrets_table.insert().values(user_id=uid, name="ai_key", value=box.seal("k" * 30), hint=""))
+    assert "No photo yet" in c.get("/account").text
+    assert "not a photo" in c.post("/account/photo", files={"photo": ("x.jpg", b"hello", "image/jpeg")}).text
+
+    buf = io.BytesIO()
+    Image.new("RGB", (600, 800), "gray").save(buf, "JPEG")
+    assert "Photo saved" in c.post("/account/photo", files={"photo": ("me.jpg", buf.getvalue(), "image/jpeg")}).text
+    assert 'src="/account/photo"' in c.get("/account").text
+    assert c.get("/account/photo").headers["content-type"] == "image/jpeg"
+
+    save_postings(engine, [job(1), job(2)], "germany")
+    run_match(engine, uid)
+    used = []
+
+    def docs(profile, t, job_, out, make_pdf=True):
+        found = photo_path(profile)
+        used.append(found and found.read_bytes()[:2])
+        (out / "cv.pdf").write_bytes(b"%PDF cv")
+        return {"cv_pdf": str(out / "cv.pdf")}
+    monkeypatch.setattr(hz, "humanize_paragraphs", lambda p, *a, **k: p)
+    fake = lambda *a, **k: SimpleNamespace(letter_paragraphs=["Hi"], engine="fake")
+    run_tailor(engine, files, box, uid, job(1).uid, tailor_fn=fake, documents_fn=docs)
+    assert used[0] == b"\xff\xd8"     # the uploaded photo, as JPEG
+
+    c.post("/account/photo/delete")
+    assert "No photo yet" in c.get("/account").text
+    run_tailor(engine, files, box, uid, job(2).uid, tailor_fn=fake, documents_fn=docs)
+    assert used[1] is None                     # no photo: the laptop file name is ignored, CV made without one
