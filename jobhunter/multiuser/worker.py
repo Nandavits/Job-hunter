@@ -42,7 +42,8 @@ class Worker:
         self.files = files or make_files()
         self.box = box or SecretBox()
         self.name = name or f"{socket.gethostname()}-{os.getpid()}"
-        self.kinds = kinds
+        env_kinds = [k.strip() for k in os.environ.get("MULTI_WORKER_KINDS", "").split(",") if k.strip()]
+        self.kinds = kinds or env_kinds or None       # e.g. "tailor": a fast lane only for CVs + letters
         self.stopping = False
         self.handlers = {
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),

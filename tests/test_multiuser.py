@@ -807,3 +807,14 @@ def test_make_cv_click_says_what_happens(client):
     with engine.connect() as conn:
         assert conn.execute(select(schema.users.c.daily_tailor_limit)).scalar() == 25
         assert all(t.run_after <= time.time() for t in conn.execute(select(schema.tasks).where(schema.tasks.c.kind == "tailor")))
+
+
+def test_a_worker_can_be_a_fast_lane_for_cvs(env, monkeypatch):
+    from jobhunter.multiuser.worker import Worker
+    monkeypatch.setenv("MULTI_WORKER_KINDS", "tailor")
+    engine, files, box, _ = env
+    w = Worker(engine=engine, files=files, box=box)
+    assert w.kinds == ["tailor"]
+    with engine.begin() as conn:
+        queue.enqueue(conn, "collect", {}, None)
+    assert queue.claim(engine, "x", w.kinds) is None                 # never picks up the job search

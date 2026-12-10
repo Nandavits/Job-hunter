@@ -26,6 +26,26 @@ services:
       - lb
     restart: unless-stopped
 
+  # Fast lane for CVs + letters: a second worker that does nothing else, so a CV you ask for never waits
+  # behind the 15-minute job search or the AI reading ads.
+  cv-worker:
+    image: jobhunter-multi:latest
+    command: ["python", "-m", "jobhunter", "multi", "worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      MULTI_DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      JOBHUNTER_DATA_DIR: /app/data/multi/shared
+      MULTI_KEY_DIR: /app/data/multi
+      MULTI_WORKER_KINDS: tailor
+      MULTI_NO_SCHEDULE: "1"
+      MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
+    volumes:
+      - ./jobhunter:/app/jobhunter:ro
+      - ./data/multi:/app/data/multi
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+
   # Jako, the personal assistant: always on here; the laptop link (jako-cloud-link.bat) does the laptop's part.
   jako:
     build:
