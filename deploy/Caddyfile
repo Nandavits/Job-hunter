@@ -1,0 +1,6 @@
+# HTTPS in front of the load balancer. Caddy gets and renews the Let's Encrypt certificate itself.
+{$SITE_ADDRESS} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy lb:80
+}

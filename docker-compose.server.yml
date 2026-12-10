@@ -1,0 +1,28 @@
+# Server version (Oracle free ARM server, 1-2 OCPU, 6-12 GB): use together with docker-compose.multi.yml
+#   docker compose -f docker-compose.multi.yml -f docker-compose.server.yml --env-file data/multi/multi.env up -d --build
+# Adds HTTPS (Caddy, Let's Encrypt) and sizes the copies for one small server.
+services:
+  api:
+    deploy:
+      replicas: 1
+  worker:
+    deploy:
+      replicas: 1
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - lb
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
