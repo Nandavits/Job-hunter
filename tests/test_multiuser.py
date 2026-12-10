@@ -747,3 +747,16 @@ def test_ad_language_is_detected():
     de = "Wir suchen eine engagierte Person für unser Team. Sie verfügen über sehr gute Kenntnisse in SQL und " * 5
     assert ad_language("Datenanalyst (m/w/d)", de) == "de"
     assert ad_language("Data Analyst", "We are looking for a data analyst with strong SQL and Python skills. " * 5) == "en"
+
+
+def test_admin_update_button_asks_the_server_to_update(client, monkeypatch):
+    c, engine, tmp = client
+    sign_up(c, tmp, "boss@example.com")
+    assert c.post("/admin/update").status_code == 403                 # normal users can't
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    (tmp / "keys" / "version.txt").write_text("abc1234\n")
+    assert "abc1234" in c.get("/admin").text
+    c.post("/admin/update")
+    assert (tmp / "keys" / "update-request").is_file()
+    assert "update requested" in c.get("/admin").text

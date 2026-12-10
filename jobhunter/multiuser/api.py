@@ -965,6 +965,10 @@ def create_app(engine=None, files=None, box=None, http=None):
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
           <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
           Admins cannot read anyone's jobs, profile or key through this page.</p></div>
+          <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
+          on this server (a backup is made first; the site is away for about a minute).</p>
+          <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>
+          <form method="post" action="/admin/update"><button>⬆ Update from GitHub</button></form></div>
           <div class="card"><h3>Mailbox for sending emails</h3><p class="muted">Invites, account confirmations and
           password resets are sent from this Gmail (with a Gmail <b>app password</b>, stored encrypted).</p>
           <p>Sending from: <b>{esc(service_mailbox()[0]) or 'not set up: emails are not sent'}</b></p>
@@ -1039,6 +1043,28 @@ def create_app(engine=None, files=None, box=None, http=None):
                 name="mailbox", hint=address, updated_at=now(),
                 value=box.seal(_json.dumps({"address": address, "password": password}))))
         log_event(user["id"], "service mailbox saved", request, address)
+        return RedirectResponse("/admin", status_code=303)
+
+    def update_dir():
+        from pathlib import Path
+        return Path(os.environ.get("MULTI_KEY_DIR", "data/multi"))
+
+    def update_info() -> tuple[str, str]:
+        """(version running, last update result) as written by the server's update script."""
+        d = update_dir()
+        read = lambda name: (d / name).read_text(encoding="utf-8").strip()[:200] if (d / name).is_file() else ""
+        if (d / "update-request").is_file():
+            return read("version.txt") or "unknown", "update requested: starts within a minute"
+        return read("version.txt") or "unknown", read("update-status.txt") or "no update yet"
+
+    @app.post("/admin/update")
+    def admin_update(request: Request):
+        """Ask the server to install the newest version (the server's own script does it, see deploy/update-watch.sh)."""
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        (update_dir() / "update-request").write_text(f"main {user['email']} {int(now())}\n", encoding="utf-8")
+        log_event(user["id"], "update requested", request)
         return RedirectResponse("/admin", status_code=303)
 
     @app.post("/admin/invites/{prefix}/cancel")
