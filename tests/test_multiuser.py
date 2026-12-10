@@ -419,3 +419,60 @@ def test_web_app_works_as_the_restricted_database_role(env):
     assert c.post("/account/delete", data={"confirm": "DELETE"}, follow_redirects=False).status_code == 303
     with engine.connect() as conn:
         assert conn.execute(select(schema.users)).first() is None
+
+
+# ------------------------------------------------------------------ job-alert emails from your own Gmail
+def test_alert_emails_read_only_for_users_with_a_mailbox(env, monkeypatch):
+    import json
+    import jobhunter.collectors as col
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    add_user(engine, "b@example.com")                       # no mailbox: never read
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(
+            user_id=a, name="mailbox", hint="a@gmail.com",
+            value=box.seal(json.dumps({"address": "a@gmail.com", "password": "abcdabcdabcdabcd"}))))
+    monkeypatch.setattr(col, "fill_missing_descriptions", lambda *a, **k: None)
+    seen = []
+
+    def fake_mail(cfg, address, password):
+        seen.append((address, password))
+        return [job(7, title="Data Engineer")]
+
+    result = run_collect(engine, collect=lambda s, keep=None, session=None: [], box=box, fetch_mail=fake_mail,
+                         session=object())
+    assert seen == [("a@gmail.com", "abcdabcdabcdabcd")] and result["mail"] == 1
+    assert run_match(engine, a)["kept"] == 1                # the LinkedIn job lands in a's list
+
+    def broken(cfg, address, password):
+        raise OSError("gmail down")
+    assert run_collect(engine, collect=lambda s, keep=None, session=None: [], box=box, fetch_mail=broken,
+                       session=object())["mail"] == 0       # a broken mailbox never stops the search
+
+
+def test_mailbox_form_checks_gmail_then_stores_it_encrypted(client, monkeypatch):
+    import imaplib
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    assert "Job-alert emails" in c.get("/account").text
+
+    class Imap:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, address, password):
+            if password != "abcdefghijklmnop":
+                raise imaplib.IMAP4.error("AUTHENTICATIONFAILED")
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", Imap)
+    r = c.post("/account/mailbox", data={"address": "me@gmail.com", "password": "wrong-one"}, follow_redirects=False)
+    assert "err=" in r.headers["location"]
+    r = c.post("/account/mailbox", data={"address": "Me@Gmail.com", "password": "abcd efgh ijkl mnop"},
+               follow_redirects=False)
+    assert "msg=" in r.headers["location"]
+    with engine.connect() as conn:
+        row = conn.execute(select(schema.secrets_table).where(schema.secrets_table.c.name == "mailbox")).mappings().one()
+    assert row["hint"] == "me@gmail.com" and "abcdefghijklmnop" not in row["value"]     # stored encrypted
+    assert "me@gmail.com" in c.get("/account").text
+    c.post("/account/mailbox/delete")
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.secrets_table).where(schema.secrets_table.c.name == "mailbox")).first() is None

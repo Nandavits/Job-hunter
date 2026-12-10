@@ -530,6 +530,8 @@ def create_app(engine=None, files=None, box=None, http=None):
             prof = conn.execute(select(profiles).where(profiles.c.user_id == uid)).mappings().first()
             hint = conn.execute(select(secrets_table.c.hint).where(and_(
                 secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).scalar()
+            mail_hint = conn.execute(select(secrets_table.c.hint).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name == "mailbox"))).scalar()
             used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == uid,
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
         profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
@@ -554,6 +556,15 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
           placeholder="sk-ant-… or AIza…" required><button>Save key</button></form>
           {'<form method="post" action="/account/key/delete"><button class="btn g">Remove my key</button></form>' if hint else ''}</div>
+          <div class="card"><h3>Job-alert emails (LinkedIn, StepStone, Indeed, …)</h3><p class="muted">Every
+          30 minutes the jobs in the alert emails these sites send you are added to your list. Your Gmail is
+          only read, never changed. You need a Gmail <b>app password</b> (Google account → Security →
+          2-Step Verification → App passwords), not your normal password. It is stored encrypted.</p>
+          <p>Reading: <b>{esc(mail_hint) if mail_hint else 'no mailbox yet'}</b></p>
+          <form method="post" action="/account/mailbox"><input name="address" type="email" required
+          placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
+          autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>
+          {'<form method="post" action="/account/mailbox/delete"><button class="btn g">Stop reading my emails</button></form>' if mail_hint else ''}</div>
           <div class="card"><h3>Where to search</h3><form method="post" action="/account/region">
           <select name="region">{regions}</select><button>Save</button></form></div>
           <div class="card"><h3>Your profile</h3><p class="muted">Your CV facts (profile.yaml). Your skills and
@@ -649,6 +660,52 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                           secrets_table.c.name == "ai_key")))
         log_event(user["id"], "AI key removed", request)
         return RedirectResponse("/account?msg=" + quote("Key removed."), status_code=303)
+
+    def check_mailbox(address: str, password: str) -> str:
+        """Log in once (read-only, nothing fetched) so a wrong password shows now, not silently later."""
+        import imaplib
+        try:
+            with imaplib.IMAP4_SSL("imap.gmail.com", timeout=20) as imap:
+                imap.login(address, password)
+        except imaplib.IMAP4.error:
+            return "Gmail did not accept this. Use an app password (not your normal password) and check IMAP is on."
+        except OSError:
+            return "Gmail could not be reached right now. Please try again in a minute."
+        return ""
+
+    @app.post("/account/mailbox")
+    def save_mailbox(request: Request, address: str = Form(...), password: str = Form(...)):
+        import json
+        user = current(request)
+        if not user:
+            return go_login()
+        address, password = address.strip().lower(), re.sub(r"\s", "", password)
+        if not EMAIL.match(address) or not (8 <= len(password) <= 64):
+            return RedirectResponse("/account?err=" + quote("Please enter your Gmail address and app password."),
+                                    status_code=303)
+        problem = check_mailbox(address, password)
+        if problem:
+            return RedirectResponse("/account?err=" + quote(problem), status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "mailbox")))
+            conn.execute(insert(secrets_table).values(
+                user_id=user["id"], name="mailbox", hint=address[:32], updated_at=now(),
+                value=box.seal(json.dumps({"address": address, "password": password}))))
+        log_event(user["id"], "mailbox saved", request, address)
+        return RedirectResponse("/account?msg=" + quote("Gmail connected: job-alert emails are read from the next "
+                                                        "search on (every 30 minutes)."), status_code=303)
+
+    @app.post("/account/mailbox/delete")
+    def delete_mailbox(request: Request):
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "mailbox")))
+        log_event(user["id"], "mailbox removed", request)
+        return RedirectResponse("/account?msg=" + quote("Your emails are no longer read."), status_code=303)
 
     @app.post("/account/region")
     def save_region(request: Request, region: str = Form(...)):

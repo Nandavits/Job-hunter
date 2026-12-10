@@ -44,7 +44,7 @@ class Worker:
         self.kinds = kinds
         self.stopping = False
         self.handlers = {
-            "collect": lambda t: run_collect(self.engine),
+            "collect": lambda t: run_collect(self.engine, box=self.box),
             "match": lambda t: run_match(self.engine, t["user_id"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"]),
             **(handlers or {}),

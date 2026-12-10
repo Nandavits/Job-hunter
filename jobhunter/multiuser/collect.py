@@ -132,7 +132,40 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
     return new
 
 
-def run_collect(engine: Engine, collect=None, session=None) -> dict:
+MAILBOX = "mailbox"          # user_secrets name: {"address", "password"} of a Gmail account with job alerts
+
+
+def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=None) -> dict:
+    """Job-alert emails (LinkedIn, StepStone, Indeed, ...) from each user's OWN Gmail, read-only with an app
+    password. One broken mailbox never stops the search. Returns {user_id: number of jobs}."""
+    import json
+    from ..collectors import fill_missing_descriptions
+    from ..collectors.base import make_session
+    if fetch is None:
+        from ..collectors.email_alerts import fetch
+    out = {}
+    for p in people:
+        with engine.connect() as conn:
+            sealed = conn.execute(select(secrets_table.c.value).where(and_(
+                secrets_table.c.user_id == p["id"], secrets_table.c.name == MAILBOX))).scalar()
+        if not sealed:
+            continue
+        try:
+            mailbox = json.loads(box.open(sealed))
+            s = user_settings(p["profile_yaml"], p["config_yaml"])
+            cfg = {**(s.sources.get("email_alerts") or {}), "enabled": True}
+            jobs = fetch(cfg, mailbox["address"], mailbox["password"])
+            session = session or make_session()
+            fill_missing_descriptions(session, jobs, limit=25)   # alert emails hold no ad text: read the job page
+            out[p["id"]] = save_postings(engine, jobs, (p["region"] or "germany").lower())
+            log.info("Mailbox of %s: %d jobs, %d new", p["id"], len(jobs), out[p["id"]])
+        except Exception as exc:
+            log.warning("Mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
+            out[p["id"]] = -1
+    return out
+
+
+def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail=None) -> dict:
     """Search once per region for all users, store the jobs, then queue a match task for every user."""
     from ..filters import quick_keep
     if collect is None:
@@ -155,6 +188,9 @@ def run_collect(engine: Engine, collect=None, session=None) -> dict:
         result["collected"] += len(jobs)
         result["new"] += save_postings(engine, jobs, region)
         log.info("Collected %s: %d jobs for %d users", region, len(jobs), len(group))
+    if box is not None:
+        mail = read_mailboxes(engine, box, people, fetch=fetch_mail, session=session)
+        result["mail"] = sum(n for n in mail.values() if n > 0)
     slot = int(now() // SLOT)
     with engine.begin() as conn:
         for p in people:
