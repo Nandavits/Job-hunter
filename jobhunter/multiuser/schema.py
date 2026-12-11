@@ -357,11 +357,42 @@ def _m16_dedupe(conn: Connection) -> None:
             dedupe_key=dedupe_key(r.company, r.title, r.location), sources=r.source or ""))
 
 
+def _m17_merge_old_duplicates(conn: Connection) -> None:
+    """Jobs saved before duplicates were merged: keep one per company|title|city (the company's own site if
+    any, else the first found); the copies close, their sources join the one kept, and an open list entry
+    for a copy is set aside as a duplicate (applied/interview entries stay as they are)."""
+    from sqlalchemy import and_, select, update
+    from .collect import OFFICIAL
+    rows = conn.execute(select(postings.c.uid, postings.c.dedupe_key, postings.c.source, postings.c.sources,
+                               postings.c.seq).where(and_(postings.c.closed.is_(False),
+                                                          postings.c.dedupe_key.isnot(None),
+                                                          ~postings.c.dedupe_key.like("|%")))
+                        .order_by(postings.c.seq)).all()
+    groups: dict = {}
+    for r in rows:
+        groups.setdefault(r.dedupe_key, []).append(r)
+    for key, group in groups.items():
+        if len(group) < 2:
+            continue
+        keep = next((r for r in group if r.source in OFFICIAL), group[0])
+        srcs = []
+        for r in [keep] + [r for r in group if r is not keep]:
+            srcs += [s for s in (r.sources or r.source or "").split(",") if s]
+        conn.execute(update(postings).where(postings.c.uid == keep.uid).values(sources=",".join(dict.fromkeys(srcs))))
+        for r in group:
+            if r is keep:
+                continue
+            conn.execute(update(postings).where(postings.c.uid == r.uid).values(closed=True))
+            conn.execute(update(matches).where(and_(matches.c.posting_uid == r.uid,
+                                                    matches.c.status.in_(["new", "prepared", "skipped"])))
+                         .values(status="skipped", excluded_reason="duplicate: the same job from another site is in your list"))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
-              _m16_dedupe]
+              _m16_dedupe, _m17_merge_old_duplicates]
 
 
 def migrate(engine: Engine) -> int:

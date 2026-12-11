@@ -1242,3 +1242,25 @@ def test_admin_shows_jobs_per_source(client):
     save_postings(engine, [j], "germany")
     page_ = c.get("/admin").text
     assert "Sources" in page_ and "Berlin Startup Jobs" in page_ and "Job feeds" in page_
+
+
+def test_old_duplicates_are_merged_once(env):
+    from jobhunter.multiuser.schema import _m17_merge_old_duplicates
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    x, y = job(1), job(2)
+    x.source, y.source = "databerlin", "arbeitsagentur"
+    save_postings(engine, [x], "germany")
+    with engine.begin() as conn:                    # saved by the old code: no key, so not merged then
+        conn.execute(schema.postings.update().values(dedupe_key=None))
+    save_postings(engine, [y], "germany")
+    with engine.begin() as conn:
+        conn.execute(schema.postings.update().values(dedupe_key="acme|data engineer|berlin"))
+    run_match(engine, a)
+    with engine.begin() as conn:
+        _m17_merge_old_duplicates(conn)
+    with engine.connect() as conn:
+        rows = {r.uid: r for r in conn.execute(select(schema.postings)).all()}
+        st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)).all())
+    assert not rows[x.uid].closed and rows[y.uid].closed and rows[x.uid].sources == "databerlin,arbeitsagentur"
+    assert st.get(y.uid, "skipped") == "skipped"
