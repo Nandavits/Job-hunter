@@ -104,7 +104,8 @@ tasks = Table(
     Column("max_attempts", Integer, default=4),
     Column("run_after", Float, default=0),
     Column("locked_by", String(64)),
-    Column("locked_at", Float),
+    Column("locked_at", Float),                          # last heartbeat of the worker doing it
+    Column("started_at", Float),                         # when the current attempt began
     Column("error", Text, default=""),
     Column("dedupe_key", String(120), unique=True),      # the same work is never queued twice
     Column("created_at", Float),
@@ -286,9 +287,22 @@ def _m12_search_history(conn: Connection) -> None:
     conn.exec_driver_sql(f"GRANT SELECT ON search_history TO {APP_ROLE}")
 
 
+def _m13_task_started(conn: Connection) -> None:
+    """Workers stamp locked_at as a heartbeat, so the start of a task gets its own column."""
+    from sqlalchemy import inspect
+    if "started_at" not in {c["name"] for c in inspect(conn).get_columns("tasks")}:
+        conn.exec_driver_sql("ALTER TABLE tasks ADD COLUMN started_at DOUBLE PRECISION")
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql("DROP VIEW IF EXISTS search_history")
+        conn.exec_driver_sql(
+            "CREATE VIEW search_history AS SELECT id, kind, status, attempts, coalesce(started_at, locked_at) AS "
+            "locked_at, finished_at, left(error, 300) AS error FROM tasks WHERE kind = 'collect' OR status = 'running'")
+        conn.exec_driver_sql(f"GRANT SELECT ON search_history TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
-              _m12_search_history]
+              _m12_search_history, _m13_task_started]
 
 
 def migrate(engine: Engine) -> int:

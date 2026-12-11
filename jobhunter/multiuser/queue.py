@@ -57,7 +57,7 @@ def claim(engine: Engine, worker: str, kinds: list[str] | None = None) -> dict |
             return None
         claimed = conn.execute(
             update(tasks).where(and_(t.id == row.id, t.status == "queued"))       # still free (SQLite)
-            .values(status="running", locked_by=worker, locked_at=now(), attempts=t.attempts + 1))
+            .values(status="running", locked_by=worker, locked_at=now(), started_at=now(), attempts=t.attempts + 1))
         if claimed.rowcount != 1:
             return None
         task = dict(conn.execute(select(tasks).where(t.id == row.id)).mappings().one())
@@ -110,7 +110,8 @@ def history(engine: Engine, n: int = 8) -> list[dict]:
             rows = conn.execute(text(f"SELECT {cols} FROM search_history ORDER BY id DESC LIMIT :n"), {"n": n + 10})
         else:
             t = tasks.c
-            rows = conn.execute(select(t.id, t.kind, t.status, t.attempts, t.locked_at, t.finished_at, t.error)
+            rows = conn.execute(select(t.id, t.kind, t.status, t.attempts,
+                                       func.coalesce(t.started_at, t.locked_at).label("locked_at"), t.finished_at, t.error)
                                 .where((t.kind == "collect") | (t.status == "running")).order_by(t.id.desc()).limit(n + 10))
         out = [dict(r._mapping) for r in rows]
     running = [r for r in out if r["status"] == "running"]

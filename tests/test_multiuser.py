@@ -1020,3 +1020,20 @@ def test_a_working_task_keeps_its_heartbeat(env):
         conn.execute(schema.tasks.update().values(locked_at=time.time() - 3600))
     w.heartbeat()
     assert queue.requeue_stale(engine) == 0          # still alive: a 90-minute search is not taken over
+
+
+def test_search_history_shows_the_real_start_despite_heartbeats(env):
+    import jobhunter.multiuser.worker as wk
+    engine, files, box, _ = env
+    with engine.begin() as conn:
+        queue.enqueue(conn, "collect", {}, None)
+    task = queue.claim(engine, "w1")
+    with engine.begin() as conn:
+        conn.execute(schema.tasks.update().values(started_at=time.time() - 1800))
+    w = wk.Worker(engine=engine, files=files, box=box, name="w1")
+    w.current = (task, time.monotonic())
+    w.heartbeat()
+    queue.done(engine, task["id"], wk.search_note({"took": {"germany": 900, "india": 10}, "new": 4}))
+    row = queue.history(engine)[0]
+    assert row["finished_at"] - row["locked_at"] > 1700
+    assert row["error"] == "germany 15 min · india <1 min · 4 new jobs"
