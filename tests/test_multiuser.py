@@ -1264,3 +1264,11 @@ def test_old_duplicates_are_merged_once(env):
         st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)).all())
     assert not rows[x.uid].closed and rows[y.uid].closed and rows[x.uid].sources == "databerlin,arbeitsagentur"
     assert st.get(y.uid, "skipped") == "skipped"
+
+
+def test_listing_site_dates_are_not_called_posted():
+    from jobhunter.multiuser.api import posted_label
+    label, fresh, exact = posted_label(time.strftime("%Y-%m-%d"), time.time(), "englishjobs")
+    assert label.startswith("Listed on englishjobs.de today") and not fresh and not exact
+    label, fresh, _ = posted_label(time.strftime("%Y-%m-%d"), time.time(), "greenhouse")
+    assert label.startswith("Posted today") and fresh

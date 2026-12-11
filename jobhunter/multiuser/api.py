@@ -68,8 +68,18 @@ def posted_ts(posted_at: str, collected_at: float | None) -> float:
     return ts if ts is not None else (collected_at or 0)
 
 
-def posted_label(posted_at: str, collected_at: float | None) -> tuple[str, bool, bool]:
+# Job sites whose date is the day THEY listed the job, often days after the company posted it.
+LISTING_DATE_SOURCES = {"englishjobs": "englishjobs.de"}
+
+
+def posted_label(posted_at: str, collected_at: float | None, source: str = "") -> tuple[str, bool, bool]:
     """('Posted 5h ago', fresh (<24h), the ad's own date?) for a card."""
+    if source in LISTING_DATE_SOURCES and posted_at:
+        ts, _ = _parse_when(posted_at)
+        if ts is not None:
+            days = (date.today() - date.fromtimestamp(ts)).days
+            when = {0: "today", 1: "yesterday"}.get(days, f"{days} days ago")
+            return f"Listed on {LISTING_DATE_SOURCES[source]} {when} · {posted_at[:10]}", False, False
     ts, has_time = _parse_when(posted_at)
     word = "Posted"
     if ts is None:
@@ -720,9 +730,11 @@ def create_app(engine=None, files=None, box=None, http=None):
                      f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
             if r["german_required"]:
                 chips.append('<span class="chip de">German required</span>')
-            when, fresh, exact = posted_label(r["posted_at"], r["collected_at"])
+            when, fresh, exact = posted_label(r["posted_at"], r["collected_at"], r["source"])
             if when:                                     # every card has a date: posted, else first found
-                tip = "" if exact else ' title="The ad gives no date: this is when Job Hunter first found it"'
+                tip = "" if exact else (' title="The day this site listed it; the company may have posted it '
+                                        'earlier (open the job to see)"' if r["source"] in LISTING_DATE_SOURCES else
+                                        ' title="The ad gives no date: this is when Job Hunter first found it"')
                 chips.append(f'<span class="chip{" fresh" if fresh else ""}"{tip}>{esc(when)}</span>')
             srcs = [s for s in (r["sources"] or r["source"] or "").split(",") if s]
             if srcs:
