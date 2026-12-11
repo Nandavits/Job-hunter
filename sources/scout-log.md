@@ -616,3 +616,17 @@
 **Suggested:**
 - trkkn (career.trkkn.com, Hamburg digital-analytics agency) – Junior and Senior Digital Analytics Consultant; Teamtailor on its own domain, slug not visible – try `python -m jobhunter discover https://career.trkkn.com` on the laptop.
 - onlyfy reader – Gothaer (gothaer-versicherung.onlyfy.jobs) and Ippen Digital (ippen-digital.onlyfy.jobs, Munich data engineer) join disy, EUMETSAT and NEURA Robotics on onlyfy.
+
+## 2026-12-11
+
+**Searched:** Indian/global IT and analytics service firms with German offices (Wipro, Genpact, Tech Mahindra, Globant, Fractal, Tiger Analytics); consultancies (Oliver Wyman/Mercer/Marsh, Simon-Kucher); retailers and fashion (BAUHAUS, Globus, TOM TAILOR, Netto, bonprix, Peek & Cloppenburg, Montblanc/Richemont); energy and utilities (ENGIE, Axpo, gridX, Trianel, SachsenEnergie/enviaM); airlines/airports (Eurowings, Munich Airport, Fraport); insurers (Nürnberger, Swiss Life, Alte Leipziger); research (Helmholtz Munich, MDC, DKFZ, Charité); Ashby/Greenhouse/Workday/SmartRecruiters site searches; HN "Who is hiring" Nov/Dec 2026; Reddit/blog "English-speaking job sites Germany" (only known boards plus graduateships.com).
+
+**Added to boards.json (6):** SAP career sites – BAUHAUS (bewerben.bauhaus.info, Mannheim data engineers / web & digital analysts), ENGIE (jobs.engie.com, Berlin data analyst renewables, working student data analytics), Wipro (careers.wipro.com, Munich data engineer and other German roles); Workday – Marsh McLennan (mmc.wd1 / MMC: Oliver Wyman Data & Analytics analyst Berlin, Mercer Munich); Greenhouse – Eurowings Digital ("eurowingsdigital", Cologne Data Scientist, Senior Data Engineer remote in Germany); Personio – gridX ("gridx", Senior Data Engineer, Aachen/Munich/remote). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** natsana, Bees & Bears, Deutsche GigaNetz (already via Arbeitnow); Axpo (careers.axpo.com, data roles are in Baden, Switzerland); Simon-Kucher (Cornerstone csod.com, not supported); Nect Hamburg (softgarden, Data Analyst / Data Engineer); Richemont/Montblanc Hamburg (moved to Workday "JR" IDs, tenant not found; older jobs.richemont.com SAP site may be retired); Peek & Cloppenburg Düsseldorf (ATS not identified, ads on JobTeaser/FashionUnited); Trianel (PDF ads); Helmholtz Munich (jobs.helmholtz-muenchen.de, software not identified); ICEYE/NetBird/Proxima Fusion (Berlin/Munich roles not data); mynejo.com (re-lists HeyJobs ads).
+
+**Suggested:**
+- Richemont / Montblanc (careers.richemont.com, Hamburg) – Analytics Engineer Finance, Data Analyst Finance, Pricing Analyst, Master Data team lead; Workday behind it – try `python -m jobhunter discover` on an apply link on the laptop to get the tenant.
+- Simon-Kucher (simon-kucher.csod.com) – Data Science / Data Engineering roles and internships in Bonn, Cologne, Berlin, Munich; Cornerstone OnDemand, would need a new reader.
+- graduateships.com – graduate-programme board, ~90 Germany listings (Deutsche Bank Technology, Data & Innovation 2027, Siemens, Munich Re…); English; no RSS/alerts seen; robots.txt not checked. Mostly employers Job Hunter already reads.
+- softgarden reader – Nect (Hamburg Data Analyst, Data Engineer) joins Hypoport and Wikimedia Deutschland on softgarden.

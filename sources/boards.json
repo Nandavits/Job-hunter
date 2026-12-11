@@ -2545,6 +2545,50 @@
       "slug": "integrity-next-gmbh",
       "found": "2026-12-10",
       "why": "Munich supply-chain sustainability software, Fullstack Data and Platform Engineer (remote in Germany)"
+    },
+    {
+      "name": "BAUHAUS (Mannheim)",
+      "ats": "successfactors",
+      "host": "bewerben.bauhaus.info",
+      "found": "2026-12-11",
+      "why": "DIY retailer HQ Mannheim; SAP career site with Data Engineer – Customer, Data Engineer Feedback Management, Junior/Senior Web Analyst, Senior Digital Analyst"
+    },
+    {
+      "name": "ENGIE (Germany)",
+      "ats": "successfactors",
+      "host": "jobs.engie.com",
+      "found": "2026-12-11",
+      "why": "Energy group, SAP career site (rmkcdn, sapsf.eu); Berlin Data Analyst / Performance Analyst Renewable Energies, Working Student Data Analytics"
+    },
+    {
+      "name": "Wipro (Germany)",
+      "ats": "successfactors",
+      "host": "careers.wipro.com",
+      "found": "2026-12-11",
+      "why": "IT services, SAP career site (rmkcdn); German roles incl. Senior Data Engineer Fraud AI (Munich), Network Data Architect, DTS Germany"
+    },
+    {
+      "name": "Marsh McLennan (Oliver Wyman, Mercer, Marsh – Germany)",
+      "ats": "workday",
+      "host": "mmc.wd1.myworkdayjobs.com",
+      "tenant": "mmc",
+      "site": "MMC",
+      "found": "2026-12-11",
+      "why": "Oliver Wyman Data & Analytics Consulting Analyst (Berlin), D&A team roles, Mercer workforce consulting Munich; Workday link seen on an Oliver Wyman D&A analyst posting"
+    },
+    {
+      "name": "Eurowings Digital (Cologne)",
+      "ats": "greenhouse",
+      "slug": "eurowingsdigital",
+      "found": "2026-12-11",
+      "why": "Lufthansa-group airline tech unit; Data Scientist (Cologne/hybrid, new), Senior Data Engineer remote-first within Germany"
+    },
+    {
+      "name": "gridX (Aachen/Munich)",
+      "ats": "personio",
+      "slug": "gridx",
+      "found": "2026-12-11",
+      "why": "E.ON energy-management software; Senior Data Engineer – Flexibility (remote in Germany, Aachen or Munich); not seen on Arbeitnow"
     }
   ]
 }
