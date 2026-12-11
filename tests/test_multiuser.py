@@ -1037,3 +1037,56 @@ def test_search_history_shows_the_real_start_despite_heartbeats(env):
     row = queue.history(engine)[0]
     assert row["finished_at"] - row["locked_at"] > 1700
     assert row["error"] == "germany 15 min · india <1 min · 4 new jobs"
+
+
+def test_import_applications_from_excel_and_csv(client, env):
+    import io
+    from openpyxl import Workbook
+    from jobhunter.multiuser.worker import Worker
+    from jobhunter.multiuser.importer import read_rows, status_of, date_of
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    other = add_user(engine, "friend@example.com")
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id).where(schema.users.c.email == "new@example.com")).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    j1, j2 = job(1), job(2)
+    save_postings(engine, [j1, j2], "germany")
+    run_match(engine, uid)
+    c.post(f"/jobs/{j2.uid}/status", data={"status": "interview"})
+
+    wb = Workbook(); ws = wb.active
+    ws.append(["Applications by Muse"])                                   # a title row above the header
+    ws.append(["Company", "Position", "Job link", "Application status", "Date applied", "City"])
+    ws.append(["ACME 1 GmbH", "data engineer", "", "Submitted", "10.12.2026", "Berlin"])    # in the list
+    ws.append(["Acme 2", "Senior Data Engineer (m/w/d)", "", "applied", "2026-12-10", "Berlin"])               # interview stays
+    ws.append(["Zeta AG", "Junior Data Analyst", "https://zeta.example/jobs/9?utm_source=x", "Rejected", "", "Munich"])
+    buf = io.BytesIO(); wb.save(buf)
+    r = c.post("/import", files={"file": ("muse.xlsx", buf.getvalue(), "application/octet-stream")})
+    assert "3 applications read" in r.text and "1 jobs in your list updated" in r.text
+    assert "1 jobs Job Hunter had not seen" in r.text and "1 kept their later status" in r.text
+    Worker(engine=engine, files=env[1], box=env[2], name="w").run_one()        # adds Zeta
+    with engine.connect() as conn:
+        got = dict(conn.execute(select(schema.postings.c.company, schema.matches.c.status)
+                                .join(schema.matches, schema.matches.c.posting_uid == schema.postings.c.uid)
+                                .where(schema.matches.c.user_id == uid)).all())
+        applied_on = conn.execute(select(schema.matches.c.applied_at).where(schema.matches.c.posting_uid == j1.uid)).scalar()
+    assert got == {"Acme 1": "applied", "Acme 2": "interview", "Zeta AG": "rejected"}
+    assert applied_on == "2026-12-10"
+    assert "Zeta AG" in c.get("/?show=rejected").text
+    run_match(engine, other)                                    # one person's applications never reach others
+    with engine.connect() as conn:
+        assert conn.execute(select(func.count()).select_from(schema.matches)
+                            .where(schema.matches.c.user_id == other)).scalar() == 2
+
+    # the same Zeta job again (other link form, CSV with semicolons): no duplicate
+    csv_ = "Firma;Stelle;Link;Status\nZeta AG;Junior Data Analyst;https://www.zeta.example/jobs/9/;Interview\n"
+    r = c.post("/import", files={"file": ("list.csv", csv_.encode("cp1252"), "text/csv")})
+    assert "1 kept their later status" in r.text and "being added" not in r.text   # found; rejected stays rejected
+    assert "Bitte" not in c.post("/import", files={"file": ("x.pdf", b"%PDF", "application/pdf")}).text
+    assert "Excel file (.xlsx) or a CSV" in c.post("/import", files={"file": ("x.pdf", b"%PDF", "application/pdf")}).text
+    assert "column found" in c.post("/import", files={"file": ("a.csv", b"foo,bar\n1,2\n", "text/csv")}).text
+    assert c.get("/import/template.csv").text.startswith("Company,Job title")
+    assert status_of("Absage erhalten") == "rejected" and status_of("") == "applied"
+    assert date_of("12/10/2026") in ("2026-10-12", "2026-12-10")
+    assert read_rows("a.csv", b"Company,Link\nX,https://www.linkedin.com/jobs/view/data-1234567/\n")[0]["company"] == "X"

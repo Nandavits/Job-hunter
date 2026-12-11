@@ -36,7 +36,7 @@ services:
       MULTI_DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
       JOBHUNTER_DATA_DIR: /app/data/multi/shared
       MULTI_KEY_DIR: /app/data/multi
-      MULTI_WORKER_KINDS: tailor,match,fitcheck   # CVs + scoring never wait for the long search
+      MULTI_WORKER_KINDS: tailor,match,fitcheck,import   # CVs + scoring never wait for the long search
       MULTI_NO_SCHEDULE: "1"
       MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
     volumes:

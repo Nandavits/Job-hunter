@@ -285,7 +285,8 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
         rows = [dict(r) for r in conn.execute(
             select(postings).where(and_(postings.c.seq > me["matched_upto"],
                                         postings.c.region.in_(regions_of(me["region"])),
-                                        postings.c.closed.is_(False)))
+                                        postings.c.closed.is_(False),
+                                        func.coalesce(postings.c.source, "") != "import"))   # someone's own applications
             .order_by(postings.c.seq).limit(MATCH_BATCH)).mappings()]
     if not rows:
         return {"scored": 0, "kept": 0}

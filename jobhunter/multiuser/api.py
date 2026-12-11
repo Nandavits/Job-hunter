@@ -126,6 +126,7 @@ background:#1d1a10;color:var(--gold2);border:1px solid #4a3f17}
 @media(max-width:760px){header{padding:0 12px;gap:2px}header .who{display:none}header nav a{padding:6px 7px;font-size:13px;white-space:nowrap}
 header .logo{margin-right:6px;white-space:nowrap;font-size:15px}header .logo i{width:26px;height:26px}
 .job{grid-template-columns:52px 1fr}.actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}main{padding:0 12px}}
+.imp summary{cursor:pointer;color:var(--gold2);font-weight:600}.imp form{margin-top:10px}
 </style>"""
 
 
@@ -610,8 +611,9 @@ def create_app(engine=None, files=None, box=None, http=None):
         if msg:
             notes.append(f'<div class="ok">{esc(msg[:300])}</div>')
         if err:
-            notes.append(f'<div class="err">{esc(err[:300])} <a href="/account">Profile &amp; key</a></div>')
-        names = {"tailor": "CVs + letters being made", "fitcheck": "AI reading job ads", "match": "matching new jobs",
+            more = ' <a href="/account">Profile &amp; key</a>' if re.search(r"key|limit|profile", err, re.I) else ""
+            notes.append(f'<div class="err">{esc(err[:300])}{more}</div>')
+        names = {"import": "adding your imported applications", "tailor": "CVs + letters being made", "fitcheck": "AI reading job ads", "match": "matching new jobs",
                  "collect": "searching job sites"}
         if waiting:
             notes.append('<div class="ok">Working for you: ' + ", ".join(f"{names.get(k, k)} ({n})" for k, n in waiting) + "</div>")
@@ -647,11 +649,79 @@ def create_app(engine=None, files=None, box=None, http=None):
               <form method="post" action="/jobs/{esc(r['posting_uid'])}/status">
               <select name="status" data-auto aria-label="Status">{choose}</select>
               <button class="btn g sm" data-save>Save</button></form></div></div>""")
+        importer = ('<details class="card imp"><summary>⬆ Import applications (Excel or CSV)</summary>'
+                    '<p class="muted">Applied somewhere else, or through Muse? Upload the list and Job Hunter marks '
+                    'those jobs with their status, adding the ones it has not seen. Columns it understands: '
+                    '<b>Company, Job title, Link, Status, Applied on</b> (Location and Notes optional). '
+                    '<a href="/import/template.csv">Download an example file</a>.</p>'
+                    '<form method="post" action="/import" enctype="multipart/form-data">'
+                    '<input type="file" name="file" accept=".xlsx,.xlsm,.csv" required>'
+                    '<button>Import</button></form></details>')
         jobs = (f'<div class="jobs">{"".join(cards)}</div>' if cards else
                 '<div class="card empty">No jobs match these filters yet.</div>')
         head = (f'<h1>My jobs</h1><p class="sub">{len(rows)} shown · best matches first · '
                 f'click <b>Open job</b> to apply on the company\'s page</p>')
-        return page("My jobs", f'{head}{"".join(notes)}<div class="tabs">{tabs}</div>{filters}{jobs}', user)
+        return page("My jobs", f'{head}{"".join(notes)}<div class="tabs">{tabs}</div>{filters}{importer}{jobs}', user)
+
+    @app.get("/import/template.csv")
+    def import_template(request: Request):
+        from .importer import TEMPLATE
+        if not current(request):
+            return go_login()
+        return Response(TEMPLATE, media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="applications-template.csv"'})
+
+    @app.post("/import")
+    async def import_applications(request: Request, file: UploadFile = File(...)):
+        from .importer import ImportError_, better, find_posting, read_rows, url_key
+        user = current(request)
+        if not user:
+            return go_login()
+        uid = user["id"]
+        try:
+            rows = read_rows(file.filename or "", await file.read(6 * 1024 * 1024))
+        except ImportError_ as exc:
+            return RedirectResponse("/?show=applied&err=" + quote(str(exc)), status_code=303)
+        p, m = postings.c, matches.c
+        updated = kept = 0
+        left = []
+        with as_user(engine, uid) as conn:
+            mine = {r.posting_uid: r.status for r in conn.execute(select(m.posting_uid, m.status).where(m.user_id == uid))}
+            own = conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url)
+                               .join(matches, m.posting_uid == p.uid).where(m.user_id == uid)).all()
+            names = sorted({r["company"].lower() for r in rows if r["company"]})
+            urls = sorted({r["url"] for r in rows if r["url"]})
+            others = []
+            for start in range(0, max(len(names), len(urls)), 400):
+                others += conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url).where(
+                    (func.lower(p.company).in_(names[start:start + 400])) | p.url.in_(urls[start:start + 400])
+                    | p.apply_url.in_(urls[start:start + 400]))).all()
+            for row in rows:
+                found = find_posting(row, own) or find_posting(row, others)
+                if not found:
+                    left.append(row)
+                    continue
+                values = {"status": row["status"], "applied_at": row["date"]}
+                if found in mine:
+                    if not better(mine[found], row["status"]):
+                        kept += 1
+                        continue
+                    conn.execute(update(matches).where(and_(m.user_id == uid, m.posting_uid == found)).values(**values))
+                else:
+                    conn.execute(insert(matches).values(user_id=uid, posting_uid=found, score=0, matched_at=now(),
+                                                        excluded_reason="Added from your import", notes="Imported.",
+                                                        **values))
+                mine[found] = row["status"]
+                updated += 1
+            if left:
+                queue.enqueue(conn, "import", {"rows": left}, uid, priority=2)
+        log_event(uid, "applications imported", request, f"{len(rows)} rows")
+        parts = [f"{len(rows)} applications read", f"{updated} jobs in your list updated"]
+        if left:
+            parts.append(f"{len(left)} jobs Job Hunter had not seen are being added (about a minute)")
+        if kept:
+            parts.append(f"{kept} kept their later status (e.g. interview)")
+        return RedirectResponse("/?show=applied&msg=" + quote(". ".join(parts) + "."), status_code=303)
 
     @app.post("/jobs/{posting}/status")
     def set_status(request: Request, posting: str, status: str = Form(...)):
