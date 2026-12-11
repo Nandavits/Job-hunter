@@ -630,3 +630,15 @@
 - Simon-Kucher (simon-kucher.csod.com) – Data Science / Data Engineering roles and internships in Bonn, Cologne, Berlin, Munich; Cornerstone OnDemand, would need a new reader.
 - graduateships.com – graduate-programme board, ~90 Germany listings (Deutsche Bank Technology, Data & Innovation 2027, Siemens, Munich Re…); English; no RSS/alerts seen; robots.txt not checked. Mostly employers Job Hunter already reads.
 - softgarden reader – Nect (Hamburg Data Analyst, Data Engineer) joins Hypoport and Wikimedia Deutschland on softgarden.
+
+## 2026-12-11 (second run)
+
+**Searched:** EU Ashby/Lever/Workable/Recruitee/Workday site searches for data working-student roles in Hamburg, Leipzig/Dresden, Nürnberg/Bonn/Münster, Bremen/Hannover/Freiburg (results almost all StepStone/aggregator pages or companies already covered); health insurers and trainee programmes (AOK, TK, R+V, ERGO – known); IT/data consultancies not yet listed (TIMETOACT, Materna, viadee, Informationsfabrik, it-economics, IBM); NGOs/think tanks and Bonn international bodies (Agora Think Tanks, Value for Good, Welthungerhilfe, GIZ, UN Bonn); startup.jobs Berlin data-engineer list and the Data Berlin newsletter #21; US tech firms' Berlin offices (PayPal, Stripe); job-board lists (Adzuna, academics.de, UN job feed).
+
+**Added to boards.json (2):** SmartRecruiters – RepRisk ("RepRiskAG", board answers with Berlin ML-platform role; reprisk.com also lists Data Engineer Berlin), Experian ("Experian", Frankfurt/Düsseldorf data-scientist and analytics-consultant ads seen, currently expired – Job Hunter's location filter decides).
+
+**Looked at, not added:** LiveEO, Feather, GlassDollar, Zoi, Kpler, Qdrant, TIMETOACT (already via Arbeitnow); Tipico (SmartRecruiters ad expired, Malta; own site); Agora Think Tanks (Personio, ads expired); Value for Good (no data roles); Aignostics (Teamtailor/Personio, senior ML/backend only); PayPal (Eightfold) and IBM (Avature), not supported; 10Folders Bremen (careers-page.com); CONVALID (again); B. Braun and Dräger (already in SF_DOMAINS).
+
+**Suggested:**
+- Adzuna (developer.adzuna.com) – large aggregator with an official jobs API (country "de", free app_id/app_key after sign-up); English UI, many English data jobs; terms/rate limits need checking; email alerts on the site.
+- UN careers RSS (careers.un.org/jobfeed) – official feed incl. Bonn duty-station posts; few data roles, mostly not entry level.
