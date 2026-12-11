@@ -102,7 +102,9 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
                      if (c["ats"], c["slug"].lower()) not in {(b["ats"], b["slug"].lower()) for b in big}]
     title_ok = None
     search = getattr(settings, "search", None) or {}
-    if search.get("title_keywords") or search.get("exclude_title_keywords"):
+    if callable(search.get("_title_ok")):        # several users searched together: wanted by at least one
+        title_ok = search["_title_ok"]
+    elif search.get("title_keywords") or search.get("exclude_title_keywords"):
         from ..filters import title_matches
         title_ok = lambda job: not title_matches(job, search)          # noqa: E731
     taken = {(c.get("ats"), str(c.get("slug") or "").lower()) for c in big}

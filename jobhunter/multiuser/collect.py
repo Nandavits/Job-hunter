@@ -11,6 +11,7 @@ every job site sees 100 visitors. Here:
 """
 from __future__ import annotations
 
+import time
 import logging
 from datetime import date
 
@@ -212,7 +213,7 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
 def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail=None,
                 check_expiry: bool = False) -> dict:
     """Search once per region for all users, store the jobs, then queue a match task for every user."""
-    from ..filters import quick_keep
+    from ..filters import quick_keep, title_matches
     if collect is None:
         from ..collectors import collect_all as collect
     with engine.connect() as conn:
@@ -225,24 +226,37 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
             continue
         for region in regions_of(p["region"]):              # a user can search Germany and India
             by_region.setdefault(region, []).append((p, for_region(s, region)))
-    result = {"users": len(people), "collected": 0, "new": 0}
+    result = {"users": len(people), "collected": 0, "new": 0, "took": {}}
+    clock = time.monotonic()
+
+    def lap(name: str) -> None:
+        nonlocal clock
+        result["took"][name] = round(time.monotonic() - clock)
+        clock = time.monotonic()
+
     for region, group in by_region.items():
         keeps = [quick_keep(s.search) for _, s in group]
         keep = lambda job: any(k(job) for k in keeps)      # noqa: E731  - wanted by at least one user
+        searches = [s.search for _, s in group]
         merged = merged_settings([s for _, s in group], region)
+        # Like on the laptop: big careers sites open only the pages of roles somebody wants (titles first)
+        merged.config["search"]["_title_ok"] = lambda job, _s=searches: any(not title_matches(job, x) for x in _s)
         jobs = [j for j in collect(merged, keep=keep, session=session) if keep(j)]
         result["collected"] += len(jobs)
         result["new"] += save_postings(engine, jobs, region)
         log.info("Collected %s: %d jobs for %d users", region, len(jobs), len(group))
+        lap(region)
     if box is not None:
         mail = read_mailboxes(engine, box, people, fetch=fetch_mail, session=session)
         result["mail"] = sum(n for n in mail.values() if n > 0)
+        lap("emails")
     if check_expiry:
         from .expiry import close_expired
         try:
             result["expired"] = close_expired(engine, session=session)
         except Exception as exc:                            # never let the check stop the search
             log.warning("Expiry check failed: %s", exc)
+        lap("expiry check")
     slot = int(now() // SLOT)
     with engine.begin() as conn:
         for p in people:

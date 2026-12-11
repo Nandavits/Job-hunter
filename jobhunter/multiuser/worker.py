@@ -41,6 +41,14 @@ def schedule_due(engine) -> bool:
                              max_attempts=2) is not None
 
 
+def search_note(result) -> str:
+    """'germany 12 min · india 9 min · emails 1 min · 34 new' for the admin page."""
+    if not isinstance(result, dict):
+        return ""
+    parts = [f"{k} {max(1, round(v / 60)) if v >= 30 else '<1'} min" for k, v in (result.get("took") or {}).items()]
+    return " · ".join(parts + [f"{result.get('new', 0)} new jobs"])
+
+
 class Worker:
     def __init__(self, engine=None, files=None, box=None, name: str | None = None, kinds=None, handlers=None):
         self.engine = engine or make_engine(database_url())
@@ -68,7 +76,7 @@ class Worker:
         self.current = (task, started)
         try:
             result = self.handlers[task["kind"]](task)
-            queue.done(self.engine, task["id"])
+            queue.done(self.engine, task["id"], search_note(result) if task["kind"] == "collect" else "")
             log.info("Task %s %s done in %.1fs: %s", task["id"], task["kind"], time.monotonic() - started, result)
         except OverBudget as exc:                      # not an error: try again in 6 hours, attempts not used
             with self.engine.begin() as conn:

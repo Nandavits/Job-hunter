@@ -65,10 +65,10 @@ def claim(engine: Engine, worker: str, kinds: list[str] | None = None) -> dict |
     return task
 
 
-def done(engine: Engine, task_id: int) -> None:
+def done(engine: Engine, task_id: int, note: str = "") -> None:
     with engine.begin() as conn:
         conn.execute(update(tasks).where(tasks.c.id == task_id)
-                     .values(status="done", finished_at=now(), error=""))   # locked_by stays: who did it
+                     .values(status="done", finished_at=now(), error=note[:2000]))   # locked_by stays: who did it
 
 
 def fail(engine: Engine, task: dict, error: str) -> str:
