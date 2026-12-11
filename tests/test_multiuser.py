@@ -1113,3 +1113,33 @@ def test_scoring_keeps_the_stored_job_id_and_old_entries_are_reconnected(env):
         _m15_reconnect_orphans(conn)
     with engine.connect() as conn:
         assert conn.execute(select(schema.matches.c.posting_uid)).scalar() == stored
+
+
+def test_health_warnings_are_emailed_once_then_all_clear(env, monkeypatch):
+    from jobhunter.multiuser import health
+    engine = env[0]
+    a = add_user(engine, "boss@example.com")
+    add_user(engine, "friend@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(role="admin"))
+        queue.enqueue(conn, "collect", {}, None)
+        conn.execute(schema.tasks.update().values(status="done", created_at=time.time() - 5 * 3600,
+                                                  finished_at=time.time() - 3 * 3600))
+        for i in range(3):
+            queue.enqueue(conn, "tailor", {"posting": str(i)}, a)
+        conn.execute(schema.tasks.update().where(schema.tasks.c.kind == "tailor").values(
+            status="failed", finished_at=time.time(), error="APIError: key invalid"))
+    sent = []
+    send = lambda to, subject, body: sent.append((to, subject, body)) or True       # noqa: E731
+    health.check(engine, send)
+    assert [s[0] for s in sent] == ["boss@example.com"]                # admins only, never the friend
+    assert "No job search has finished for 3.0 hours" in sent[0][2] and "key invalid" in sent[0][2]
+    health.check(engine, send)
+    assert len(sent) == 1                                              # not again for 12 hours
+    with engine.begin() as conn:                                       # fixed: searches run, failures old
+        conn.execute(schema.tasks.update().where(schema.tasks.c.kind == "collect").values(finished_at=time.time()))
+        conn.execute(schema.tasks.update().where(schema.tasks.c.kind == "tailor").values(finished_at=time.time() - 2 * 86400))
+    health.check(engine, send)
+    assert sent[-1][1] == "Job Hunter: all good again" and len(sent) == 2
+    health.check(engine, send)
+    assert len(sent) == 2                                              # quiet while all is well

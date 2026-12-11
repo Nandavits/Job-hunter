@@ -12,7 +12,7 @@ import socket
 import time
 import traceback
 
-from . import queue
+from . import health, queue
 from .collect import SLOT, run_collect, run_match
 from .fitcheck import run_fitcheck
 from .importer import run_import
@@ -139,6 +139,9 @@ class Worker:
         import threading
         threading.Thread(target=self.watchdog, daemon=True, name="watchdog").start()
         last_house = 0.0
+        last_health = time.monotonic() - 10 * 60     # first check 5 minutes after a start (let things settle)
+        checks_health = os.environ.get("MULTI_NO_SCHEDULE") != "1"   # one worker checks, not every copy
+        send = None
         while not self.stopping:
             if time.monotonic() - last_house > 60:          # housekeeping once a minute
                 last_house = time.monotonic()
@@ -146,6 +149,10 @@ class Worker:
                     if os.environ.get("MULTI_NO_SCHEDULE") != "1":      # load tests: no real job search
                         schedule_due(self.engine)
                     queue.requeue_stale(self.engine)
+                    if checks_health and time.monotonic() - last_health > health.EVERY:
+                        last_health = time.monotonic()
+                        send = send or health.mail_sender(self.engine, self.box)
+                        health.check(self.engine, send)
                     queue.purge_done(self.engine)
                 except Exception as exc:
                     log.warning("Housekeeping failed: %s", exc)

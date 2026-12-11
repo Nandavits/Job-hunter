@@ -10,6 +10,10 @@ services:
   worker:
     deploy:
       replicas: 1
+    environment:
+      MULTI_PUBLIC_URL: ${MULTI_PUBLIC_URL:-}         # link in the health warning emails
+      MULTI_MAIL_FROM: ${MULTI_MAIL_FROM:-}
+      MULTI_MAIL_PASSWORD: ${MULTI_MAIL_PASSWORD:-}
   caddy:
     image: caddy:2-alpine
     ports:
