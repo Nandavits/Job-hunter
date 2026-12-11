@@ -642,3 +642,18 @@
 **Suggested:**
 - Adzuna (developer.adzuna.com) – large aggregator with an official jobs API (country "de", free app_id/app_key after sign-up); English UI, many English data jobs; terms/rate limits need checking; email alerts on the site.
 - UN careers RSS (careers.un.org/jobfeed) – official feed incl. Bonn duty-station posts; few data roles, mostly not entry level.
+
+## 2026-12-11 (third run)
+
+**Searched:** hidden board slugs of strong data employers earlier runs could not resolve (Flix, Taxfix, Sennder, idealo, Mytheresa, Statista, trivago); Greenhouse/Ashby/Personio/Lever/SmartRecruiters/Teamtailor/Recruitee site searches for data roles and working students (results mostly aggregators or covered companies); names no list mentioned yet – Indian/global IT firms (LTIMindtree, Persistent, Coforge, GlobalLogic, Netcompany), consumer goods (Nestlé, P&G), banks (BNP Paribas/Consorsbank, Barclays), media (ZEIT, Süddeutsche), Haufe, Interhyp, Dolby, Lufthansa Systems, outdoor/bike retail (Canyon, Jack Wolfskin, Bike24, Bergfreunde, Marc O'Polo), Steag/Iqony, Gauselmann; Potsdam/Jena/Kiel data jobs; Berlin nonprofits; "Traineeprogramm Data & Analytics 2027"; Reddit/blog "best sites for data jobs in Germany" (only known boards).
+
+**Added to boards.json (6):** Greenhouse – Flix ("flix", embed board answers: Munich Analytics Engineer/Data Generalist, Data Engineer); Ashby – Taxfix ("taxfix.com", linked from taxfix.de); Recruitee – idealo ("idealocareer", redirects to jobs.idealo.com), paiqo ("paiqo", Data Engineer); SAP career sites – Mytheresa (careers.mytheresa.com, customer-analytics junior/intern roles), Canyon (careers.canyon.com, SuccessFactors confirmed; data roles recur). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Similarweb (Greenhouse, data roles in London/Israel), Statista (career site links only to statista.com/business/jobs, ATS hidden; via Arbeitnow), Haufe, Sereact, Contentsquare, The Quality Group (already via Arbeitnow), Lufthansa Systems (Lufthansa Group already covered), E.ON/Iqony (E.ON covered), Dolby Nuremberg (SAP career site careers.dolby.com, but German roles are engineering/research), Beat81 (no data roles), ZEIT Verlagsgruppe (ATS not found), Interhyp (no data ads found).
+
+**Suggested:**
+- Gem ATS reader – Sennder (Berlin Head of Data, Data Platform Engineer, Pricing Analyst) applies through Gem inline forms; Gem has a public job-board API.
+- BNP Paribas Germany (Consorsbank/DAB, Personal Investors Nuremberg/Munich, CIB Frankfurt) – many Data Analyst and data working-student roles on group.bnpparibas, applying via bwelcome.hr.bnpparibas (Avature-style, not supported).
+- Procter & Gamble (pgcareers.com, Schwalbach) – Analytics & Insights Internship, R&D Data Science/ML internship; Workday behind it (R-numbers), tenant not found – try `python -m jobhunter discover` on an apply link on the laptop.
+- Jack Wolfskin (Idstein) – Data & Analytics Architect, Web Analyst on its own job pages; custom site.
+- onlyfy reader – Bergfreunde (Tübingen, Analytics Engineer Marketing) joins the onlyfy list.

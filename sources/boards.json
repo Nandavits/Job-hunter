@@ -2603,6 +2603,48 @@
       "slug": "Experian",
       "found": "2026-12-11",
       "why": "Credit-data company, Frankfurt/Düsseldorf: Senior Data Scientist, Data Analyst Insurance, Analytics Consultant roles (recent ones expired; global board, location filter decides)"
+    },
+    {
+      "name": "Flix (FlixBus/FlixTrain, Munich/Berlin)",
+      "ats": "greenhouse",
+      "slug": "flix",
+      "found": "2026-12-11",
+      "why": "Mobility company; Greenhouse board 'flix' answers (embed board) with Analytics Engineer/Data Generalist and Data Engineer in Munich; data analyst and working-student data roles in Berlin seen; slug was hidden behind flix.careers"
+    },
+    {
+      "name": "Taxfix (Berlin)",
+      "ats": "ashby",
+      "slug": "taxfix.com",
+      "found": "2026-12-11",
+      "why": "Berlin tax-app scale-up; careers page links jobs.ashbyhq.com/taxfix.com; Data Analyst Product, Senior Marketing Data Analyst, Data Platform Engineer roles seen"
+    },
+    {
+      "name": "idealo (Berlin)",
+      "ats": "recruitee",
+      "slug": "idealocareer",
+      "found": "2026-12-11",
+      "why": "Berlin price-comparison site; idealocareer.recruitee.com redirects to jobs.idealo.com; Senior Data Engineer, data-processing platform and career-starter roles"
+    },
+    {
+      "name": "Mytheresa (Munich)",
+      "ats": "successfactors",
+      "host": "careers.mytheresa.com",
+      "found": "2026-12-11",
+      "why": "Munich luxury e-commerce; SAP career site with Customer Analytics analysts, Junior Manager Customer Analytics, Intern Business & Web Analytics, Data Engineer roles"
+    },
+    {
+      "name": "Canyon Bicycles (Koblenz)",
+      "ats": "successfactors",
+      "host": "careers.canyon.com",
+      "found": "2026-12-11",
+      "why": "Koblenz D2C bike maker; SAP SuccessFactors career site (rmkcdn) with Digital Data Analyst, Data Science & AI Manager, SAP BW roles (some recent ones closed)"
+    },
+    {
+      "name": "paiqo (Paderborn/Frankfurt)",
+      "ats": "recruitee",
+      "slug": "paiqo",
+      "found": "2026-12-11",
+      "why": "Data & AI consultancy; Data Engineer (remote in Germany, Paderborn/Frankfurt) on Recruitee"
     }
   ]
 }
