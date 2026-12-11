@@ -102,6 +102,22 @@ def retry(engine: Engine, task_id: int) -> None:
                      .values(status="queued", attempts=0, run_after=now(), error=""))
 
 
+def history(engine: Engine, n: int = 8) -> list[dict]:
+    """The last job searches and every running task, for the admin page (no user data)."""
+    cols = "id, kind, status, attempts, locked_at, finished_at, error"
+    with engine.connect() as conn:
+        if conn.dialect.name == "postgresql":
+            rows = conn.execute(text(f"SELECT {cols} FROM search_history ORDER BY id DESC LIMIT :n"), {"n": n + 10})
+        else:
+            t = tasks.c
+            rows = conn.execute(select(t.id, t.kind, t.status, t.attempts, t.locked_at, t.finished_at, t.error)
+                                .where((t.kind == "collect") | (t.status == "running")).order_by(t.id.desc()).limit(n + 10))
+        out = [dict(r._mapping) for r in rows]
+    running = [r for r in out if r["status"] == "running"]
+    searches = [r for r in out if r["kind"] == "collect" and r["status"] != "running"][:n]
+    return running + searches
+
+
 def counts(engine: Engine) -> dict:
     """{kind: {status: n}} for the admin page (no user data)."""
     out: dict[str, dict[str, int]] = {}

@@ -22,6 +22,11 @@ from .tailoring import OverBudget, run_tailor
 
 log = logging.getLogger("jobhunter")
 
+# The longest a task may run. A task still going after this is stuck (a site or mailbox that never answers):
+# the worker gives it back to the queue and restarts itself (docker starts it again within seconds).
+LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(75 * 60))), "tailor": 15 * 60}
+DEFAULT_LIMIT = 20 * 60
+
 
 def schedule_due(engine) -> bool:
     from sqlalchemy import and_, select
@@ -45,6 +50,7 @@ class Worker:
         env_kinds = [k.strip() for k in os.environ.get("MULTI_WORKER_KINDS", "").split(",") if k.strip()]
         self.kinds = kinds or env_kinds or None       # e.g. "tailor": a fast lane only for CVs + letters
         self.stopping = False
+        self.current: tuple[dict, float] | None = None    # the task being done and when it started
         self.handlers = {
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: run_match(self.engine, t["user_id"]),
@@ -59,6 +65,7 @@ class Worker:
         if not task:
             return False
         started = time.monotonic()
+        self.current = (task, started)
         try:
             result = self.handlers[task["kind"]](task)
             queue.done(self.engine, task["id"])
@@ -73,11 +80,39 @@ class Worker:
         except Exception as exc:
             log.debug(traceback.format_exc())
             queue.fail(self.engine, task, f"{type(exc).__name__}: {exc}")
+        finally:
+            self.current = None
         return True
+
+    def overdue(self) -> dict | None:
+        """The current task, if it has run longer than its limit."""
+        cur = self.current
+        if not cur:
+            return None
+        task, started = cur
+        return task if time.monotonic() - started > LIMITS.get(task["kind"], DEFAULT_LIMIT) else None
+
+    def give_up_stuck(self, task: dict) -> None:
+        """Put a stuck task back (or fail it after its last attempt) so the next worker starts clean."""
+        mins = LIMITS.get(task["kind"], DEFAULT_LIMIT) // 60
+        queue.fail(self.engine, task, f"stopped: still running after {mins} minutes (stuck)")
+
+    def watchdog(self, check_every: float = 30.0, exit=os._exit) -> None:
+        while not self.stopping:
+            time.sleep(check_every)
+            task = self.overdue()
+            if task:
+                log.error("Task %s %s is stuck; restarting the worker", task["id"], task["kind"])
+                try:
+                    self.give_up_stuck(task)
+                finally:
+                    exit(70)                                 # the stuck call can't be interrupted: start over
 
     def loop(self, idle_sleep: float = 5.0) -> None:
         signal.signal(signal.SIGTERM, lambda *_: setattr(self, "stopping", True))
         log.info("Worker %s started", self.name)
+        import threading
+        threading.Thread(target=self.watchdog, daemon=True, name="watchdog").start()
         last_house = 0.0
         while not self.stopping:
             if time.monotonic() - last_house > 60:          # housekeeping once a minute

@@ -1068,6 +1068,21 @@ def create_app(engine=None, files=None, box=None, http=None):
             n_postings = conn.execute(select(func.count()).select_from(postings)).scalar()
             inv = conn.execute(select(invites).order_by(invites.c.created_at.desc()).limit(50)).mappings().all()
         q = queue.counts(engine)
+        def ago(ts) -> str:
+            if not ts:
+                return "–"
+            m = int((now() - ts) // 60)
+            return f"{m} min ago" if m < 120 else f"{m // 60} h ago"
+        def took(r) -> str:
+            if r["status"] == "running":
+                return f"running for {int((now() - (r['locked_at'] or now())) // 60)} min"
+            if r["locked_at"] and r["finished_at"]:
+                return f"{max(1, int((r['finished_at'] - r['locked_at']) // 60))} min"
+            return "–"
+        hrows = "".join(
+            f"<tr><td>{'job search' if r['kind'] == 'collect' else esc(r['kind'])}</td><td>{esc(r['status'])}</td>"
+            f"<td>{ago(r['locked_at'])}</td><td>{took(r)}</td><td class='muted'>{esc((r['error'] or '')[:120])}</td></tr>"
+            for r in queue.history(engine))
         def inv_state(i) -> str:
             if i["used_at"]:
                 return f"used by {esc(i['used_by'])}"
@@ -1090,7 +1105,11 @@ def create_app(engine=None, files=None, box=None, http=None):
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
           <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
-          Admins cannot read anyone's jobs, profile or key through this page.</p></div>
+          Admins cannot read anyone's jobs, profile or key through this page.</p>
+          <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
+          when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
+          <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
+          '<tr><td colspan=5>none yet</td></tr>'}</table></div>
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>

@@ -962,3 +962,44 @@ def test_cv_photo_upload_is_used_in_server_cvs(client, env, monkeypatch):
     assert "No photo yet" in c.get("/account").text
     run_tailor(engine, files, box, uid, job(2).uid, tailor_fn=fake, documents_fn=docs)
     assert used[1] is None                     # no photo: the laptop file name is ignored, CV made without one
+
+
+def test_a_stuck_task_is_given_back_and_the_worker_restarts(env, monkeypatch):
+    import threading
+    import jobhunter.multiuser.worker as wk
+    from jobhunter.multiuser import queue as q
+    engine, files, box, _ = env
+    monkeypatch.setitem(wk.LIMITS, "collect", 0)          # any running collect counts as stuck
+    release = threading.Event()
+    w = wk.Worker(engine=engine, files=files, box=box, name="w1",
+                  handlers={"collect": lambda t: release.wait(5)})
+    with engine.begin() as conn:
+        q.enqueue(conn, "collect", {"slot": 1}, None, max_attempts=2)
+    runner = threading.Thread(target=w.run_one)
+    runner.start()
+    exits = []
+    for _ in range(100):
+        if w.current:
+            break
+        time.sleep(0.02)
+    w.stopping = False
+
+    def fake_exit(code):
+        exits.append(code)
+        w.stopping = True
+    w.watchdog(check_every=0.01, exit=fake_exit)
+    history = q.history(engine)                            # (a real worker is gone now; this one is released)
+    release.set(); runner.join()
+    assert exits == [70]
+    assert history[0]["status"] == "queued" and "stuck" in history[0]["error"]
+
+
+def test_admin_shows_the_last_job_searches(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    from jobhunter.multiuser import queue as q
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+        q.enqueue(conn, "collect", {"slot": 7}, None)
+    page_ = c.get("/admin").text
+    assert "Last job searches" in page_ and "job search" in page_

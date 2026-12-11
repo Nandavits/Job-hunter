@@ -357,7 +357,7 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
         return []
     since = (datetime.now() - timedelta(days=cfg.get("days_back", 2))).strftime("%d-%b-%Y")
     jobs: dict[str, Job] = {}
-    with imaplib.IMAP4_SSL(cfg.get("imap_host", "imap.gmail.com")) as imap:
+    with imaplib.IMAP4_SSL(cfg.get("imap_host", "imap.gmail.com"), timeout=60) as imap:   # never wait forever
         imap.login(address, app_password)
         imap.select(cfg.get("folder", "INBOX"), readonly=True)  # read-only: nothing is changed
         for sender in all_senders(cfg):
