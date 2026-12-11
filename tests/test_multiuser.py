@@ -1333,3 +1333,13 @@ def test_alert_emails_are_split_by_site_on_stats(client):
     save_postings(engine, [a, b], "germany")
     page_ = c.get("/stats").text
     assert "LinkedIn (alert email)" in page_ and "StepStone (alert email)" in page_
+
+
+def test_alert_jobs_are_named_by_the_site_that_emailed_them(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    a = job(1)
+    a.source, a.url = "email", "https://click.mailer.example/abc"           # a tracking link: no site name in it
+    a.extra["via"] = "absolventa"
+    save_postings(engine, [a], "germany")
+    assert "Absolventa (alert email)" in c.get("/stats").text

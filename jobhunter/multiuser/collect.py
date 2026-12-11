@@ -192,6 +192,8 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                 job = by_uid[uid]
                 if uid in known:
                     values = {"last_seen": now(), "closed": False}
+                    if job.extra.get("via"):
+                        values["via"] = str(job.extra["via"])[:40]
                     if len(job.description or "") > len(known[uid].description or ""):
                         values["description"] = job.description
                         values["language"] = ad_language(job.title, job.description)
@@ -215,7 +217,7 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                     MERGED[0] += 1
                     continue
                 conn.execute(insert(postings).values(
-                    dedupe_key=key, sources=job.source,
+                    dedupe_key=key, sources=job.source, via=str(job.extra.get("via") or "")[:40],
                     uid=uid, source=job.source, external_id=job.external_id, company=job.company, title=job.title,
                     location=job.location, url=job.url, apply_url=job.apply_url, description=job.description,
                     posted_at=job.posted_at, remote=job.remote, region=country_of(job.location, region),

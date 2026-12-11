@@ -649,7 +649,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         m.ai_summary, m.german_required,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
-                        p.collected_at, p.source, p.sources)
+                        p.collected_at, p.source, p.sources, p.via)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
             if country != "all":
@@ -740,7 +740,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             srcs = [s for s in (r["sources"] or r["source"] or "").split(",") if s]
             if srcs and srcs[0] == "email":
                 from .stats import source_label
-                first = source_label("email", r["url"], source_name)
+                first = source_label("email", r["url"], source_name, r["via"] or "")
                 chips.append(f'<span class="chip src">{esc(first)}{f" +{len(srcs) - 1}" if len(srcs) > 1 else ""}</span>')
                 srcs = []
             if srcs:

@@ -353,6 +353,25 @@ def real_job(job: Job) -> bool:
     return bool(job.title) and not NOT_A_JOB_TITLE.search(job.title) and not MATCH_BADGE.search(job.company or "")
 
 
+def sender_site(sender: str) -> str:
+    """The job site that sent an alert email: 'jobalerts-noreply@linkedin.com' -> 'linkedin'."""
+    s = (sender or "").lower()
+    m = re.search(r"@([\w.-]+)", s)
+    host = m.group(1) if m else s
+    for key in ("linkedin", "stepstone", "indeed", "xing", "glassdoor", "naukri", "foundit", "monsterindia",
+                "interamt", "absolventa", "kimeta", "yourfirm", "jobware", "jobvector", "germantechjobs", "get-in-it",
+                "welcometothejungle", "otta", "wellfound", "angellist", "efinancialcareers", "jobruf", "instahyre",
+                "cutshort", "hirist", "shine", "timesjobs", "internshala", "empfehlungsbund", "goodjobs", "joblift",
+                "karriere-familienunternehmen", "entrepreneursclub", "mediapioneer", "unstop", "apna",
+                "berlinstartupjobs", "arbeitnow"):
+        if key in host:
+            return key
+    if "jobs2web" in host or "personio" in host:
+        return "company-alert"
+    parts = host.split(".")
+    return parts[-2] if len(parts) >= 2 else host[:30]
+
+
 def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
     if not (address and app_password):
         log.warning("Email alerts enabled but GMAIL_ADDRESS / GMAIL_APP_PASSWORD not set")
@@ -378,8 +397,10 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
                     found = parse_glassdoor_html(html_body) or parse_alert_text(_body_text(msg)) or \
                         parse_alert_html(html_body)
                 sent = normalize_date(msg.get("Date", ""))
+                via = sender_site(msg.get("From", "") or sender)
                 for job in [j for j in found if real_job(j)]:
                     job.extra["email_subject"] = subject
+                    job.extra["via"] = via                     # the site whose alert email this was
                     job.posted_at = job.posted_at or sent      # alert emails list jobs from the last day
                     jobs.setdefault(job.external_id, job)
     log.info("Email alerts: %d jobs", len(jobs))

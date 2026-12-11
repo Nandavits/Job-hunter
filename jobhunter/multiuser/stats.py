@@ -88,9 +88,24 @@ EMAIL_SITES = [("linkedin.", "LinkedIn"), ("stepstone.", "StepStone"), ("indeed.
                ("goodjobs.", "goodjobs"), ("joblift.", "Joblift"), ("karriere-familienunternehmen", "Familienunternehmen")]
 
 
-def source_label(source: str, url: str, source_name) -> str:
+VIA_NAMES = {"linkedin": "LinkedIn", "stepstone": "StepStone", "indeed": "Indeed", "xing": "XING",
+             "glassdoor": "Glassdoor", "naukri": "Naukri", "foundit": "Foundit", "monsterindia": "Foundit",
+             "interamt": "Interamt", "absolventa": "Absolventa", "kimeta": "Kimeta", "yourfirm": "yourfirm",
+             "jobware": "Jobware", "jobvector": "jobvector", "germantechjobs": "GermanTechJobs", "get-in-it": "get-in-IT",
+             "welcometothejungle": "Welcome to the Jungle", "otta": "Welcome to the Jungle", "wellfound": "Wellfound",
+             "angellist": "Wellfound", "efinancialcareers": "eFinancialCareers", "jobruf": "jobruf",
+             "instahyre": "Instahyre", "cutshort": "Cutshort", "hirist": "Hirist", "shine": "Shine",
+             "timesjobs": "TimesJobs", "internshala": "Internshala", "empfehlungsbund": "Empfehlungsbund",
+             "goodjobs": "goodjobs", "joblift": "Joblift", "karriere-familienunternehmen": "Familienunternehmen",
+             "entrepreneursclub": "Familienunternehmen", "mediapioneer": "Media Pioneer",
+             "company-alert": "Company job alerts", "unstop": "Unstop", "apna": "Apna"}
+
+
+def source_label(source: str, url: str, source_name, via: str = "") -> str:
     """'Job alert email' split by the site that sent it: 'LinkedIn (alert email)'."""
     if source == "email":
+        if via:
+            return f"{VIA_NAMES.get(via, via.capitalize())} (alert email)"
         u = (url or "").lower()
         site = next((name for key, name in EMAIL_SITES if key in u), "")
         return f"{site} (alert email)" if site else "Other alert email"
@@ -117,7 +132,7 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
     days = [(date.today() - timedelta(days=DAYS - 1 - i)).isoformat() for i in range(DAYS)]
     p, m, t = postings.c, matches.c, tasks.c
     with engine.connect() as conn:
-        rows = conn.execute(select(p.collected_at, p.source, p.url).where(p.collected_at >= since)).all()
+        rows = conn.execute(select(p.collected_at, p.source, p.url, p.via).where(p.collected_at >= since)).all()
         total = conn.execute(select(func.count()).select_from(postings)).scalar() or 0
         open_jobs = conn.execute(select(func.count()).select_from(postings).where(p.closed.is_(False))).scalar() or 0
         merged = conn.execute(select(func.count()).select_from(postings).where(p.sources.like("%,%"))).scalar() or 0
@@ -137,10 +152,10 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
 
     # 1. jobs collected per day, by source
     by_source: dict[str, list[int]] = {}
-    for ts, src, url in rows:
+    for ts, src, url, via in rows:
         d = _day(ts)
         if d in days:
-            by_source.setdefault(source_label(src, url, source_name), [0] * DAYS)[days.index(d)] += 1
+            by_source.setdefault(source_label(src, url, source_name, via or ""), [0] * DAYS)[days.index(d)] += 1
     ordered = sorted(by_source.items(), key=lambda kv: -sum(kv[1]))
     series = dict(ordered[:8])
     if len(ordered) > 8:

@@ -49,6 +49,7 @@ postings = Table(                                        # every job seen, once 
     Column("language", String(2), default="en"),        # language the ad is written in: en | de
     Column("dedupe_key", String(200), index=True),       # company|title|city: the same job from other sites
     Column("sources", Text, default=""),                 # every site this job was found on, comma-separated
+    Column("via", String(40), default=""),               # for alert emails: the site that sent it (linkedin …)
 )
 
 matches = Table(                                         # one row per (user, job) worth showing that user
@@ -388,11 +389,18 @@ def _m17_merge_old_duplicates(conn: Connection) -> None:
                          .values(status="skipped", excluded_reason="duplicate: the same job from another site is in your list"))
 
 
+def _m18_via(conn: Connection) -> None:
+    """Alert-email jobs remember which site's email they came from."""
+    from sqlalchemy import inspect
+    if "via" not in {c["name"] for c in inspect(conn).get_columns("postings")}:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN via VARCHAR(40) DEFAULT ''")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
-              _m16_dedupe, _m17_merge_old_duplicates]
+              _m16_dedupe, _m17_merge_old_duplicates, _m18_via]
 
 
 def migrate(engine: Engine) -> int:
