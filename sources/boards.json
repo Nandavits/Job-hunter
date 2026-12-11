@@ -2645,6 +2645,35 @@
       "slug": "paiqo",
       "found": "2026-12-11",
       "why": "Data & AI consultancy; Data Engineer (remote in Germany, Paderborn/Frankfurt) on Recruitee"
+    },
+    {
+      "name": "Bauer Media Group (Hamburg)",
+      "ats": "successfactors",
+      "host": "jobs.bauermedia.com",
+      "found": "2026-12-11",
+      "why": "Hamburg publisher; Senior Data Analyst, People Data Analyst, Data Engineer, Procurement Analytics roles (SAP career site, rmkcdn.successfactors.com)"
+    },
+    {
+      "name": "Coty (Darmstadt)",
+      "ats": "successfactors",
+      "host": "careers.coty.com",
+      "found": "2026-12-11",
+      "why": "Beauty group with German HQ in Darmstadt; Working Student Data Analyst and other student/intern roles (SAP career site)"
+    },
+    {
+      "name": "Smartly.io (Berlin)",
+      "ats": "greenhouse",
+      "slug": "smartlyio",
+      "found": "2026-12-11",
+      "why": "Ad-tech company with a large Berlin office; Senior Data Platform Engineer, ML Engineer AI Platform in Berlin"
+    },
+    {
+      "name": "Xentral (Augsburg/Berlin/Munich)",
+      "ats": "lever",
+      "slug": "xentral",
+      "region": "eu",
+      "found": "2026-12-11",
+      "why": "ERP software start-up, remote in Germany with hubs in Augsburg/Berlin/Munich; (Senior) Data Scientist role open"
     }
   ]
 }

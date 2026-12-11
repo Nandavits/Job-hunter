@@ -657,3 +657,15 @@
 - Procter & Gamble (pgcareers.com, Schwalbach) – Analytics & Insights Internship, R&D Data Science/ML internship; Workday behind it (R-numbers), tenant not found – try `python -m jobhunter discover` on an apply link on the laptop.
 - Jack Wolfskin (Idstein) – Data & Analytics Architect, Web Analyst on its own job pages; custom site.
 - onlyfy reader – Bergfreunde (Tübingen, Analytics Engineer Marketing) joins the onlyfy list.
+
+## 2026-12-11 (fourth run)
+
+**Searched:** financial-data and index firms (ISS STOXX, MSCI, Moody's, Morningstar, Clarivate); ad-tech and sports tech (Remerge, Smaato, Virtual Minds, Kinexon, Smartly.io); publishers and media groups (Bauer Media, Holtzbrinck, Madsack); travel (DER Touristik, Urlaubsguru, Invia); pharma wholesale and FMCG (PHOENIX group, Nordzucker, DMK, Coty, Wella); private/foreign banks in Frankfurt; site searches on Personio/Ashby/EU-Greenhouse/EU-Lever/Workable for Leipzig/Dresden/Hannover, Düsseldorf/Köln and Hamburg data roles (results almost all StepStone/aggregator pages); jobrise.io Düsseldorf and "entry-level data & AI jobs in Germany 2026" articles; Reddit/Medium/German "Jobbörsen Werkstudent Data Science" posts (only known boards).
+
+**Added to boards.json (4):** SAP career sites – Bauer Media Group (jobs.bauermedia.com, Hamburg data analyst/engineer roles; SuccessFactors confirmed by rmkcdn assets), Coty (careers.coty.com, Darmstadt working-student data analyst); Greenhouse – Smartly.io ("smartlyio", Berlin data-platform and ML roles); Lever EU – Xentral ("xentral", Data Scientist remote in Germany). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** MSCI (iCIMS, not supported), ISS STOXX (German ads are index-review specialists; ATS not confirmed), Kinexon, PlanD, partscloud, Xylem Analytics (already via Arbeitnow/JOIN), DER Touristik (karriere.rewe-group.com – REWE Group already covered), Optimizely (careers.optimizely.com SAP site, but data roles are in London/Amsterdam; Berlin roles are sales/support), Wella (R&D roles only), Nordzucker (SAP site jobs.nordzucker.com, one beet-data role only), SCAYLE (data ad removed), altjobs.startup-insider.com (login required).
+
+**Suggested:**
+- eu.tech.jobs (aramente.github.io/eu-tech-jobs) – open-data aggregator, ~13,400 EU tech jobs from ~1,250 companies, daily refresh, Germany and "Data" filters; has an RSS feed (feed.xml), a public GitHub repo and a Hugging Face dataset – a cheap feed reader, and its company list could seed new boards; English; licence/terms not checked.
+- PHOENIX group (jobs.phoenixgroup.eu, Mannheim) – Data Analyst Trading Analytics, Data Analyst, Data Scientist (English ads); own career site, software not identified.
