@@ -18,8 +18,8 @@ from sqlalchemy.exc import IntegrityError
 from .schema import now, tasks
 
 log = logging.getLogger("jobhunter")
-STALE = 20 * 60          # a task running longer than this belonged to a worker that died
-STALE_COLLECT = 2 * 3600 # the big search may legitimately run for an hour
+STALE = 5 * 60           # running workers stamp their task every 30 s; 5 min without = the worker stopped
+STALE_COLLECT = STALE
 
 
 def enqueue(conn, kind: str, payload: dict | None = None, user_id: str | None = None, *, priority: int = 5,

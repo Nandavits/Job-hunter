@@ -24,7 +24,7 @@ log = logging.getLogger("jobhunter")
 
 # The longest a task may run. A task still going after this is stuck (a site or mailbox that never answers):
 # the worker gives it back to the queue and restarts itself (docker starts it again within seconds).
-LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(75 * 60))), "tailor": 15 * 60}
+LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(150 * 60))), "tailor": 15 * 60}  # a search takes ~90 min
 DEFAULT_LIMIT = 20 * 60
 
 
@@ -92,6 +92,20 @@ class Worker:
         task, started = cur
         return task if time.monotonic() - started > LIMITS.get(task["kind"], DEFAULT_LIMIT) else None
 
+    def heartbeat(self) -> None:
+        """'Still working on it': a task without a heartbeat for STALE seconds belonged to a stopped worker."""
+        cur = self.current
+        if not cur:
+            return
+        try:
+            from sqlalchemy import and_, update
+            from .schema import tasks
+            with self.engine.begin() as conn:
+                conn.execute(update(tasks).where(and_(tasks.c.id == cur[0]["id"], tasks.c.status == "running",
+                                                      tasks.c.locked_by == self.name)).values(locked_at=now()))
+        except Exception as exc:
+            log.warning("Heartbeat failed: %s", exc)
+
     def give_up_stuck(self, task: dict) -> None:
         """Put a stuck task back (or fail it after its last attempt) so the next worker starts clean."""
         mins = LIMITS.get(task["kind"], DEFAULT_LIMIT) // 60
@@ -100,6 +114,7 @@ class Worker:
     def watchdog(self, check_every: float = 30.0, exit=os._exit) -> None:
         while not self.stopping:
             time.sleep(check_every)
+            self.heartbeat()
             task = self.overdue()
             if task:
                 log.error("Task %s %s is stuck; restarting the worker", task["id"], task["kind"])

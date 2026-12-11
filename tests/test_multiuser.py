@@ -1003,3 +1003,17 @@ def test_admin_shows_the_last_job_searches(client):
         q.enqueue(conn, "collect", {"slot": 7}, None)
     page_ = c.get("/admin").text
     assert "Last job searches" in page_ and "job search" in page_
+
+
+def test_a_working_task_keeps_its_heartbeat(env):
+    import jobhunter.multiuser.worker as wk
+    engine, files, box, _ = env
+    with engine.begin() as conn:
+        queue.enqueue(conn, "collect", {}, None)
+    w = wk.Worker(engine=engine, files=files, box=box, name="w1")
+    task = queue.claim(engine, "w1")
+    w.current = (task, time.monotonic())
+    with engine.begin() as conn:
+        conn.execute(schema.tasks.update().values(locked_at=time.time() - 3600))
+    w.heartbeat()
+    assert queue.requeue_stale(engine) == 0          # still alive: a 90-minute search is not taken over
