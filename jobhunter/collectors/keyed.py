@@ -16,8 +16,8 @@ from ..models import Job, html_to_text
 from .base import get, log
 
 ADZUNA_COUNTRY = {"germany": "de", "india": "in"}
-EVERY_HOURS = 6      # per country: ~32 calls a day for both countries, ~1,000 a month per site
-MAX_WORDS = 4
+EVERY_HOURS = 6      # per country: ~48 calls a day for both countries, ~1,450 a month per site
+MAX_WORDS = 6        # the first words of every user, taken in turn (see multiuser.collect.merged_settings)
 JOOBLE_PLACE = {"germany": "Germany", "india": "India"}
 
 

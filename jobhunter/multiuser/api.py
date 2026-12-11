@@ -1423,7 +1423,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         have = set(hint.split(","))
         state = lambda k: "✅ saved" if k in have else "not set"          # noqa: E731
         return (f'<div class="card"><h3>Job search API keys</h3><p class="muted">Free keys that add jobs from many '
-                f'job sites at once, for everyone (stored encrypted; each is asked every 6 hours with 4 search words: about 1,000 calls a month per site). '
+                f'job sites at once, for everyone (stored encrypted; each is asked every 6 hours with 6 search words, taken from every user in turn: about 1,450 calls a month per site). '
                 f'<b>Adzuna</b>: register at developer.adzuna.com → "Application ID" and "Application Key" '
                 f'({state("adzuna")}). <b>Jooble</b>: fill in the form at jooble.org/api/about, the key comes by email '
                 f'({state("jooble")}). Leave a field empty to keep the saved key; type "remove" to delete it.</p>'

@@ -97,7 +97,7 @@ def active_users(conn) -> list[dict]:
 def merged_settings(all_settings: list[Settings], region: str) -> Settings:
     """One search that covers every user of a region: their companies and search words together."""
     base = _merge(default_config(), {"search": {"region": region}})
-    companies, seen, words = [], set(), []
+    companies, seen, words, per_user = [], set(), [], []
     flags: dict[str, dict] = {}
     for s in all_settings:
         src = s.sources
@@ -106,12 +106,16 @@ def merged_settings(all_settings: list[Settings], region: str) -> Settings:
             if key not in seen:
                 seen.add(key)
                 companies.append(c)
-        for w in ((src.get("arbeitsagentur") or {}).get("queries") or []):
-            if w.lower() not in {x.lower() for x in words}:
-                words.append(w)
+        per_user.append(list((src.get("arbeitsagentur") or {}).get("queries") or []))
         for name in ("englishjobs", "arbeitnow", "amazon", "databerlin"):
             if isinstance(src.get(name), dict) and src[name].get("enabled"):
                 flags[name] = {**flags.get(name, {}), **src[name]}
+    # Take each person's search words in turn (1st of each, then 2nd of each ...): sources that only use the
+    # first few words (Adzuna, Jooble, careers sites) then search for everybody's main roles, not one person's.
+    for i in range(max((len(x) for x in per_user), default=0)):
+        for user_words in per_user:
+            if i < len(user_words) and user_words[i].lower() not in {x.lower() for x in words}:
+                words.append(user_words[i])
     sources = dict(base.get("sources") or {})
     sources["companies"] = companies or sources.get("companies") or []
     if isinstance(sources.get("arbeitsagentur"), dict):

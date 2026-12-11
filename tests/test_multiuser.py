@@ -1290,3 +1290,12 @@ def test_admin_saves_job_api_keys_encrypted_and_search_uses_them(client, env):
     c.post("/admin/apikeys", data={"adzuna_id": "remove", "adzuna_key": "remove"})
     assert service_api_keys(engine, env[2]) == {}
     assert "does not look right" in c.post("/admin/apikeys", data={"jooble": "bad key!"}).text
+
+
+def test_search_words_are_taken_from_every_user_in_turn():
+    from jobhunter.config import Settings
+    from jobhunter.multiuser.collect import merged_settings
+    s1 = Settings(config={"sources": {"arbeitsagentur": {"enabled": True, "queries": ["A1", "A2", "A3"]}}}, profile={})
+    s2 = Settings(config={"sources": {"arbeitsagentur": {"enabled": True, "queries": ["B1", "a1", "B2"]}}}, profile={})
+    merged = merged_settings([s1, s2], "germany")
+    assert merged.sources["arbeitsagentur"]["queries"] == ["A1", "B1", "A2", "A3", "B2"]   # in turn, no repeats
