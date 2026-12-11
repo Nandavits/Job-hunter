@@ -29,6 +29,7 @@ STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "ski
 OPEN = ("new", "prepared")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
 
+REPORTED_EXPIRED = "job closed (you reported it expired)"
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
 
@@ -648,6 +649,9 @@ def create_app(engine=None, files=None, box=None, http=None):
                 found = time.strftime("%Y-%m-%d", time.localtime(r["collected_at"]))
                 chips.append(f'<span class="chip" title="The ad gives no date; this is when Job Hunter first '
                              f'found it">Found {found}</span>')
+            expired = (f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/expired">'
+                       f'<button class="btn g sm" title="The job page says it is closed or no longer found: '
+                       f'take it off the list">✕ Expired</button></form>') if r["status"] in OPEN else ""
             cards.append(f"""<div class="job"><div class="score {level}">{score}</div>
               <div><a class="title" href="{link}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
               <div class="meta">{esc(r['company'])} · {esc(r['location'])}</div>
@@ -656,7 +660,7 @@ def create_app(engine=None, files=None, box=None, http=None):
               {docs}{make}
               <form method="post" action="/jobs/{esc(r['posting_uid'])}/status">
               <select name="status" data-auto aria-label="Status">{choose}</select>
-              <button class="btn g sm" data-save>Save</button></form></div></div>""")
+              <button class="btn g sm" data-save>Save</button></form>{expired}</div></div>""")
         importer = ('<details class="card imp"><summary>⬆ Import applications (Excel or CSV)</summary>'
                     '<p class="muted">Applied somewhere else, or through Muse? Upload the list and Job Hunter marks '
                     'those jobs with their status, adding the ones it has not seen. Columns it understands: '
@@ -745,6 +749,23 @@ def create_app(engine=None, files=None, box=None, http=None):
             conn.execute(update(matches).where(and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting))
                          .values(**values))
         return RedirectResponse(request.headers.get("referer") or "/", status_code=303)
+
+    @app.post("/jobs/{posting}/expired")
+    def report_expired(request: Request, posting: str):
+        """You opened the job and it is gone: off your list now, off everybody's open list in a moment."""
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            changed = conn.execute(update(matches).where(and_(
+                matches.c.user_id == user["id"], matches.c.posting_uid == posting, matches.c.status.in_(OPEN)))
+                .values(status="skipped", excluded_reason=REPORTED_EXPIRED)).rowcount
+            if changed:
+                queue.enqueue(conn, "close", {"posting": posting}, user["id"], priority=3,
+                              dedupe_key=f"close:{posting}")
+        back = request.headers.get("referer") or "/"
+        return RedirectResponse(back if back.startswith(auth.public_url()) or back.startswith("/") else "/",
+                                status_code=303)
 
     @app.post("/jobs/{posting}/prepare")
     def prepare(request: Request, posting: str):

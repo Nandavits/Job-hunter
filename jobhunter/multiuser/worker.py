@@ -16,6 +16,7 @@ from . import health, queue
 from .collect import SLOT, run_collect, run_match
 from .fitcheck import run_fitcheck
 from .importer import run_import
+from .expiry import close_reported
 from .files import make_files
 from .schema import make_engine, database_url, migrate, now
 from .security import SecretBox
@@ -64,6 +65,7 @@ class Worker:
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: run_match(self.engine, t["user_id"]),
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
+            "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
             "import": lambda t: run_import(self.engine, t["user_id"], t["payload"]["rows"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),
             **(handlers or {}),

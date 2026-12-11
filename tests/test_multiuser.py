@@ -1158,3 +1158,32 @@ def test_every_job_card_has_a_date(client):
     page_ = c.get("/").text
     assert "Posted 2026-12-09" in page_
     assert "Found " + time.strftime("%Y-%m-%d") in page_
+
+
+def test_expired_button_and_short_limit_for_jobs_that_cannot_be_checked(client, env):
+    from jobhunter.multiuser.worker import Worker
+    from jobhunter.multiuser.expiry import close_expired
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    friend = add_user(engine, "friend@example.com")
+    with engine.begin() as conn:
+        me = conn.execute(select(schema.users.c.id).where(schema.users.c.email == "new@example.com")).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=me, profile_yaml=PROFILE, config_yaml=CONFIG))
+    gone, fresh, old_ej, old_other = job(1), job(2), job(3), job(4)
+    old_ej.source = "englishjobs"
+    old_ej.posted_at = old_other.posted_at = time.strftime("%Y-%m-%d", time.localtime(time.time() - 20 * 86400))
+    save_postings(engine, [gone, fresh, old_ej, old_other], "germany")
+    run_match(engine, me); run_match(engine, friend)
+    assert "✕ Expired" in c.get("/").text
+    c.post(f"/jobs/{gone.uid}/expired")
+    assert gone.title not in c.get("/").text or c.get("/").text.count(gone.uid) == 0
+    Worker(engine=engine, files=env[1], box=env[2], name="w").run_one()        # closes it for everybody
+    with engine.connect() as conn:
+        st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)
+                               .where(schema.matches.c.user_id == friend)).all())
+    assert st[gone.uid] == "skipped" and st[fresh.uid] == "new"
+    close_expired(engine, checks=0)                    # englishjobs: 14 days; others keep the normal limit
+    with engine.connect() as conn:
+        st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)
+                               .where(schema.matches.c.user_id == friend)).all())
+    assert st[old_ej.uid] == "skipped" and st[old_other.uid] == "new"

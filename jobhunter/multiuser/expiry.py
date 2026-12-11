@@ -28,6 +28,10 @@ OPEN = ("new", "prepared")
 DEFAULT_MAX_AGE = 45
 RECHECK = 12 * 3600
 CHECKS_PER_ROUND = 60
+# Jobs that cannot be checked automatically (the site forbids robots to open their links, and its search
+# cannot confirm a single job) leave the lists sooner: such listings close within days.
+UNCHECKABLE_SOURCES = ("englishjobs",)
+UNCHECKABLE_MAX_AGE = 14
 
 
 def _age_limit(config_yaml: str, title: str) -> int:
@@ -61,11 +65,18 @@ def _close(conn, uid: str, reason: str, user_id: str | None = None) -> int:
     return conn.execute(update(matches).where(and_(*where)).values(status="skipped", excluded_reason=reason)).rowcount
 
 
+def close_reported(engine: Engine, posting: str, reason: str = "job closed (reported expired by a user)") -> int:
+    """Somebody opened the job and it is gone: it leaves every open list."""
+    with engine.begin() as conn:
+        return _close(conn, posting, reason)
+
+
 def close_expired(engine: Engine, session=None, checks: int = CHECKS_PER_ROUND, pause: float = 1.5) -> dict:
     from .. import linkcheck
     with engine.connect() as conn:
         rows = conn.execute(
             select(matches.c.user_id, matches.c.score, profiles.c.config_yaml, postings.c.uid, postings.c.title,
+                   postings.c.source,
                    postings.c.url, postings.c.apply_url, postings.c.posted_at, postings.c.collected_at,
                    postings.c.checked_at, postings.c.gone_count)
             .join(postings, postings.c.uid == matches.c.posting_uid)
@@ -79,6 +90,8 @@ def close_expired(engine: Engine, session=None, checks: int = CHECKS_PER_ROUND, 
         for r in rows:
             age = _age_days(r["posted_at"] or "", r["collected_at"])
             limit = _age_limit(r["config_yaml"] or "", r["title"])
+            if r["source"] in UNCHECKABLE_SOURCES:
+                limit = min(limit, UNCHECKABLE_MAX_AGE)
             if age is not None and age > limit:
                 result["too_old"] += _close(conn, r["uid"], f"expired: posted {age} days ago (limit {limit})",
                                             user_id=r["user_id"])
