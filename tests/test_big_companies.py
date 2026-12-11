@@ -257,3 +257,28 @@ def test_dekra_career_portal_is_read():
     from jobhunter.bigcompanies import BIG
     dekra = [c for c in BIG if c["name"] == "DEKRA"]
     assert dekra and dekra[0]["ats"] == "successfactors" and dekra[0]["host"] == "careers.dekra.com"
+
+
+def test_careers_sites_are_read_several_at_once(monkeypatch):
+    import time as t
+    from jobhunter import collectors, discovery
+    from jobhunter.models import Job
+    monkeypatch.setattr(discovery, "due", lambda *a, **k: [])
+
+    def slow(session, c):
+        t.sleep(0.3)
+        return [Job(source="greenhouse", external_id=c["slug"], company=c["name"], title="Data Analyst",
+                    url="https://x/" + c["slug"], location="Berlin", description="x" * 200)]
+    monkeypatch.setattr(collectors.ats, "fetch_company", slow)
+
+    class S:
+        sources = {"big_companies": False, "discover_companies": False, "arbeitnow": {"enabled": False},
+                   "englishjobs": {"enabled": False},
+                   "companies": [{"name": f"Co{i}", "ats": "greenhouse", "slug": f"co{i}"} for i in range(12)]}
+
+        def env(self, *a):
+            return ""
+    start = t.monotonic()
+    jobs = collectors.collect_all(S(), session=object())
+    assert t.monotonic() - start < 1.5                       # 12 × 0.3 s one after another would be 3.6 s
+    assert [j.company for j in jobs] == [f"Co{i}" for i in range(12)]   # same order as before

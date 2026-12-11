@@ -71,6 +71,19 @@ def fill_missing_descriptions(session, jobs: list[Job], limit: int = 40) -> None
             job.description = text
 
 
+_local = __import__("threading").local()
+
+
+def _thread_session(main):
+    """The caller's session in the main thread (tests pass fakes); a fresh one per board thread."""
+    import threading
+    if threading.current_thread() is threading.main_thread() or not isinstance(main, __import__("requests").Session):
+        return main
+    if getattr(_local, "session", None) is None:
+        _local.session = make_session()
+    return _local.session
+
+
 def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=None) -> list[Job]:
     """Run every enabled source. `keep` is a cheap title/location pre-filter."""
     session = session or make_session()
@@ -110,26 +123,39 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     taken = {(c.get("ats"), str(c.get("slug") or "").lower()) for c in big}
     found_ones = [c for c in found_ones if (c.get("ats"), str(c.get("slug") or "").lower()) not in taken]
     discovered = {id(c) for c in found_ones}
-    for company in configured + big + found_ones:
-        board = regions.board_for_region(company, where,
-                                         bool((getattr(settings, "search", None) or {}).get("internships_only")))
+    internships = bool((getattr(settings, "search", None) or {}).get("internships_only"))
+
+    def read_board(company: dict):
+        """One company's careers site (runs in a thread: each thread has its own connection)."""
+        board = regions.board_for_region(company, where, internships)
         if company.get("ats") in SEARCHED_BOARDS and not company.get("queries"):
             board = {**board, "queries": words}
         if title_ok:                             # skip roles you would not apply to BEFORE opening their pages
             board = {**board, "_title_ok": title_ok}
-        try:
-            found = ats.fetch_company(session, board)
-        except Exception as exc:  # one broken board must not stop the run
-            log.warning("Failed %s: %s", company.get("name"), exc)
-            if id(company) in discovered:
-                discovery.mark(company, None)
-            continue
-        if id(company) in discovered:
-            discovery.mark(company, len(found))
-        log.info("%-20s %3d jobs", company.get("name", "?"), len(found))
+        own = _thread_session(session)
+        found = ats.fetch_company(own, board)
         if keep:
-            fill_missing_descriptions(session, [j for j in found if keep(j)])
-        jobs.extend(found)
+            fill_missing_descriptions(own, [j for j in found if keep(j)])
+        return found
+
+    # Careers sites are different servers: read several at once (each one still politely, one page at a time).
+    workers = max(1, int(sources.get("parallel_boards", 6)))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="board") as pool:
+        companies = configured + big + found_ones
+        futures = [(c, pool.submit(read_board, c)) for c in companies]
+        for company, fut in futures:            # results in the usual order; discovery file written here only
+            try:
+                found = fut.result()
+            except Exception as exc:  # one broken board must not stop the run
+                log.warning("Failed %s: %s", company.get("name"), exc)
+                if id(company) in discovered:
+                    discovery.mark(company, None)
+                continue
+            if id(company) in discovered:
+                discovery.mark(company, len(found))
+            log.info("%-20s %3d jobs", company.get("name", "?"), len(found))
+            jobs.extend(found)
 
     an = sources.get("arbeitnow") or {}
     if an.get("enabled"):
