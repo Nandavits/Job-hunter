@@ -847,7 +847,7 @@ def test_every_page_works_with_the_restricted_database_login(env, monkeypatch, t
         conn.execute(schema.users.update().values(role="admin", email_verified=True))
         uid = conn.execute(select(schema.users.c.id)).scalar()
     c.post("/login", data={"email": "me@example.com", "password": "a long password 1"})
-    for path in ("/", "/?show=all&country=india&lang=de", "/account", "/admin", "/app.js"):
+    for path in ("/", "/?show=all&country=india&lang=de&age=24h&source=adzuna", "/account", "/admin", "/app.js", "/stats"):
         assert c.get(path).status_code == 200, path
     assert c.post("/account/key", data={"key": "sk-ant-" + "k" * 40}, follow_redirects=False).status_code == 303
     assert c.post("/account/region", data={"region": "germany,india"}, follow_redirects=False).status_code == 303
@@ -1299,3 +1299,37 @@ def test_search_words_are_taken_from_every_user_in_turn():
     s2 = Settings(config={"sources": {"arbeitsagentur": {"enabled": True, "queries": ["B1", "a1", "B2"]}}}, profile={})
     merged = merged_settings([s1, s2], "germany")
     assert merged.sources["arbeitsagentur"]["queries"] == ["A1", "B1", "A2", "A3", "B2"]   # in turn, no repeats
+
+
+def test_stats_page_shows_collection_and_my_numbers(client):
+    from jobhunter.multiuser.stats import reason_group
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+        queue.enqueue(conn, "collect", {}, None)
+        conn.execute(schema.tasks.update().values(status="done", started_at=time.time() - 1600,
+                                                  finished_at=time.time() - 60, error="germany 11 min · 7 new jobs"))
+    a, b = job(1), job(2)
+    b.source = "adzuna"
+    save_postings(engine, [a, b], "germany")
+    run_match(engine, uid)
+    c.post(f"/jobs/{a.uid}/status", data={"status": "applied"})
+    page_ = c.get("/stats").text
+    assert "Jobs found per day" in page_ and "Adzuna" in page_ and "<svg" in page_
+    assert ">7<" in page_                                             # the round's new jobs as a bar
+    assert "Applications per day" in page_ and 'href="/stats"' in page_
+    assert reason_group("asks for 3+ years experience") == "Asks for more experience"
+    assert c.get("/stats", follow_redirects=False).status_code == 200
+
+
+def test_alert_emails_are_split_by_site_on_stats(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    a, b = job(1), job(2)
+    a.source = b.source = "email"
+    a.url, b.url = "https://www.linkedin.com/jobs/view/123/", "https://www.stepstone.de/stellenangebote--x-123-inline.html"
+    save_postings(engine, [a, b], "germany")
+    page_ = c.get("/stats").text
+    assert "LinkedIn (alert email)" in page_ and "StepStone (alert email)" in page_

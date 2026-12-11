@@ -212,7 +212,7 @@ def page(title: str, body: str, user: dict | None = None) -> str:
         if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
             admin += '<a href="/jako">Jako</a>'
         nav = (f'<header><a class="logo" href="/"><i>JH</i>Job Hunter</a><nav><a href="/">My jobs</a>'
-               f'<a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
+               f'<a href="/stats">Stats</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
                f'<form method="post" action="/logout"><button class="btn g sm">Sign out</button></form></header>')
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>{esc(title)} – Job Hunter</title>{STYLE}<script src='/app.js' defer></script></head>"
@@ -738,6 +738,11 @@ def create_app(engine=None, files=None, box=None, http=None):
                                         ' title="The ad gives no date: this is when Job Hunter first found it"')
                 chips.append(f'<span class="chip{" fresh" if fresh else ""}"{tip}>{esc(when)}</span>')
             srcs = [s for s in (r["sources"] or r["source"] or "").split(",") if s]
+            if srcs and srcs[0] == "email":
+                from .stats import source_label
+                first = source_label("email", r["url"], source_name)
+                chips.append(f'<span class="chip src">{esc(first)}{f" +{len(srcs) - 1}" if len(srcs) > 1 else ""}</span>')
+                srcs = []
             if srcs:
                 chips.append(f'<span class="chip src" title="Found on: {esc(", ".join(source_name(s) for s in srcs))}">'
                              f'{esc(source_name(srcs[0]))}{f" +{len(srcs) - 1}" if len(srcs) > 1 else ""}</span>')
@@ -1126,6 +1131,14 @@ def create_app(engine=None, files=None, box=None, http=None):
                 + (f'<p class="muted">Errors: {esc("; ".join(berrs[:8]))}</p>' if berrs else "")
                 + f'<h3 style="margin-top:18px">Job feeds</h3><table><tr><th>Feed</th><th>Last read</th><th>Jobs</th>'
                   f'<th>Status</th></tr>{frows or "<tr><td colspan=4>after the next search</td></tr>"}</table></div>')
+
+    @app.get("/stats", response_class=HTMLResponse)
+    def stats_page(request: Request):
+        from .stats import page_body
+        user = current(request)
+        if not user:
+            return go_login()
+        return page("Stats", page_body(engine, user["id"], as_user, source_name), user)
 
     @app.get("/account/photo")
     def show_photo(request: Request):
