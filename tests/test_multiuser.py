@@ -1317,7 +1317,7 @@ def test_stats_page_shows_collection_and_my_numbers(client):
     run_match(engine, uid)
     c.post(f"/jobs/{a.uid}/status", data={"status": "applied"})
     page_ = c.get("/stats").text
-    assert "Jobs found per day" in page_ and "Adzuna" in page_ and "<svg" in page_
+    assert "Your jobs per day" in page_ and "Adzuna" in page_ and "<svg" in page_
     assert ">7<" in page_                                             # the round's new jobs as a bar
     assert "Applications per day" in page_ and 'href="/stats"' in page_
     assert reason_group("asks for 3+ years experience") == "Asks for more experience"
@@ -1327,6 +1327,8 @@ def test_stats_page_shows_collection_and_my_numbers(client):
 def test_alert_emails_are_split_by_site_on_stats(client):
     c, engine, tmp = client
     sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))          # the whole-server part
     a, b = job(1), job(2)
     a.source = b.source = "email"
     a.url, b.url = "https://www.linkedin.com/jobs/view/123/", "https://www.stepstone.de/stellenangebote--x-123-inline.html"
@@ -1342,4 +1344,25 @@ def test_alert_jobs_are_named_by_the_site_that_emailed_them(client):
     a.source, a.url = "email", "https://click.mailer.example/abc"           # a tracking link: no site name in it
     a.extra["via"] = "absolventa"
     save_postings(engine, [a], "germany")
-    assert "Absolventa (alert email)" in c.get("/stats").text
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    run_match(engine, uid)
+    page_ = c.get("/stats").text
+    assert "Absolventa (alert email)" in page_ and "Whole server" not in page_     # own jobs; server part: admin only
+
+
+
+def test_each_person_sees_their_own_stats(client, env):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    other = add_user(engine, "friend@example.com")
+    with engine.begin() as conn:
+        me = conn.execute(select(schema.users.c.id).where(schema.users.c.email == "new@example.com")).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=me, profile_yaml=PROFILE, config_yaml=CONFIG))
+    j = job(1)
+    j.source = "berlinstartupjobs"
+    save_postings(engine, [j], "germany")
+    run_match(engine, other)                                   # only the friend's list has it
+    page_ = c.get("/stats").text
+    assert "Berlin Startup Jobs" not in page_ and "Jobs that reached your list" in page_

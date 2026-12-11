@@ -126,17 +126,33 @@ def reason_group(reason: str) -> str:
     return re.sub(r"\d+", "#", reason)[:40] or "Other"
 
 
-def page_body(engine, uid: str, as_user, source_name) -> str:
+def _by_source(rows, days, source_name) -> dict[str, list[int]]:
+    by_source: dict[str, list[int]] = {}
+    for ts, src, url, via in rows:
+        if not ts:
+            continue
+        d = _day(ts)
+        if d in days:
+            by_source.setdefault(source_label(src, url, source_name, via or ""), [0] * len(days))[days.index(d)] += 1
+    return by_source
+
+
+def _stack(by_source: dict[str, list[int]], n: int) -> dict[str, list[int]]:
+    ordered = sorted(by_source.items(), key=lambda kv: -sum(kv[1]))
+    series = dict(ordered[:8])
+    if len(ordered) > 8:
+        series["Other"] = [sum(v[i] for _, v in ordered[8:]) for i in range(n)]
+    return series
+
+
+def page_body(engine, uid: str, as_user, source_name, admin: bool = False) -> str:
     now = time.time()
     since = now - DAYS * 86400
     days = [(date.today() - timedelta(days=DAYS - 1 - i)).isoformat() for i in range(DAYS)]
     p, m, t = postings.c, matches.c, tasks.c
-    with engine.connect() as conn:
-        rows = conn.execute(select(p.collected_at, p.source, p.url, p.via).where(p.collected_at >= since)).all()
-        total = conn.execute(select(func.count()).select_from(postings)).scalar() or 0
-        open_jobs = conn.execute(select(func.count()).select_from(postings).where(p.closed.is_(False))).scalar() or 0
-        merged = conn.execute(select(func.count()).select_from(postings).where(p.sources.like("%,%"))).scalar() or 0
-    with as_user(engine, uid) as conn:
+    with as_user(engine, uid) as conn:                     # only the jobs that reached YOUR list
+        mine_rows = conn.execute(select(m.matched_at, p.source, p.url, p.via).join(postings, p.uid == m.posting_uid)
+                                 .where(and_(m.user_id == uid, m.matched_at >= since))).all()
         mine = conn.execute(select(m.matched_at, m.status, m.applied_at, m.excluded_reason)
                             .where(m.user_id == uid)).all()
     with engine.connect() as conn:
@@ -149,21 +165,27 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
             runs = conn.execute(select(func.coalesce(t.started_at, t.locked_at), t.finished_at, t.error)
                                 .where(and_(t.kind == "collect", t.status == "done", t.finished_at >= now - 2 * 86400))
                                 .order_by(t.finished_at)).all()
+        server = ""
+        if admin:                                          # the whole server: admin only
+            rows = conn.execute(select(p.collected_at, p.source, p.url, p.via).where(p.collected_at >= since)).all()
+            total = conn.execute(select(func.count()).select_from(postings)).scalar() or 0
+            open_jobs = conn.execute(select(func.count()).select_from(postings).where(p.closed.is_(False))).scalar() or 0
+            merged = conn.execute(select(func.count()).select_from(postings).where(p.sources.like("%,%"))).scalar() or 0
+            all_src = _by_source(rows, days, source_name)
+            s_tiles = "".join(f'<div class="tile"><b>{v}</b><span>{esc(k)}</span></div>' for k, v in (
+                ("collected today", sum(v[-1] for v in all_src.values())),
+                ("collected in 7 days", sum(sum(v[-7:]) for v in all_src.values())),
+                ("jobs stored", total), ("still open", open_jobs), ("found on several sites (kept once)", merged)))
+            server = (f'<div class="card"><h3>Whole server (admin only)</h3><p class="muted">Everything collected for all '
+                      f'users together, before each person’s filters.</p><div class="tiles">{s_tiles}</div>'
+                      f'{stacked_days(days, _stack(all_src, DAYS))}'
+                      f'<p class="muted">Per source, last 7 days</p>'
+                      f'{hbars(sorted(((k, sum(v[-7:])) for k, v in all_src.items()), key=lambda kv: -kv[1]))}</div>')
 
-    # 1. jobs collected per day, by source
-    by_source: dict[str, list[int]] = {}
-    for ts, src, url, via in rows:
-        d = _day(ts)
-        if d in days:
-            by_source.setdefault(source_label(src, url, source_name, via or ""), [0] * DAYS)[days.index(d)] += 1
-    ordered = sorted(by_source.items(), key=lambda kv: -sum(kv[1]))
-    series = dict(ordered[:8])
-    if len(ordered) > 8:
-        series["Other"] = [sum(v[i] for _, v in ordered[8:]) for i in range(DAYS)]
-    today_n = sum(v[-1] for v in by_source.values())
-    week_n = sum(sum(v[-7:]) for v in by_source.values())
+    by_source = _by_source(mine_rows, days, source_name)
+    series = _stack(by_source, DAYS)
+    per_source = sorted(((k, sum(v[-7:])) for k, v in by_source.items()), key=lambda kv: -kv[1])
 
-    # 2. search rounds (last 48 h): new jobs and minutes
     run_labels, run_new, run_min = [], [], []
     for start, end, note in runs[-24:]:
         new = re.search(r"(\d+) new jobs", note or "")
@@ -172,10 +194,6 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
         run_min.append(int(((end or 0) - (start or end or 0)) // 60))
     last_run = datetime.fromtimestamp(runs[-1][1]).strftime("%d %b %H:%M") if runs else "–"
 
-    # 3. per source, last 7 days
-    per_source = sorted(((k, sum(v[-7:])) for k, v in by_source.items()), key=lambda kv: -kv[1])
-
-    # 4. my list
     my_new = [0] * DAYS
     my_applied = [0] * DAYS
     status_n: dict[str, int] = {}
@@ -191,8 +209,9 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
             reasons[g] = reasons.get(g, 0) + 1
 
     tiles = "".join(f'<div class="tile"><b>{v}</b><span>{esc(k)}</span></div>' for k, v in (
-        ("jobs found today", today_n), ("found in 7 days", week_n), ("jobs stored", total), ("still open", open_jobs),
-        ("found on several sites (kept once)", merged), ("searches in 48 h", len(runs)), ("last search", last_run)))
+        ("jobs for you today", sum(v[-1] for v in by_source.values())),
+        ("for you in 7 days", sum(sum(v[-7:]) for v in by_source.values())),
+        ("searches in 48 h", len(runs)), ("last search", last_run)))
     my_tiles = "".join(f'<div class="tile"><b>{status_n.get(s, 0) if s != "open" else status_n.get("new", 0) + status_n.get("prepared", 0)}</b>'
                        f'<span>{label}</span></div>' for s, label in (("open", "open for you"), ("applied", "applied"),
                                                                        ("interview", "interviews"), ("offer", "offers"),
@@ -205,16 +224,18 @@ def page_body(engine, uid: str, as_user, source_name) -> str:
 .hbars{{display:grid;gap:6px}}.hb{{display:grid;grid-template-columns:230px 1fr 50px;gap:10px;align-items:center;font-size:13px}}
 .hl{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ddd}}.ht{{background:#1d1d20;border-radius:4px;height:12px;overflow:hidden}}
 .ht i{{display:block;height:100%}}.hb b{{text-align:right;color:#eee}}</style>
-<div class="card"><h3>What the server collects</h3><p class="muted">All job sites together, for every user (counts only).</p>
-<div class="tiles">{tiles}</div></div>
-<div class="card"><h3>Jobs found per day (last {DAYS} days)</h3><p class="muted">New jobs saved, by source. Hover a bar for the number.</p>
+<div class="card"><h3>Jobs that reached your list</h3><p class="muted">Every job matched to your profile (including the
+ones then skipped), by the source it came from.</p><div class="tiles">{tiles}</div></div>
+<div class="card"><h3>Your jobs per day (last {DAYS} days)</h3><p class="muted">By source. Hover a bar for the number.</p>
 {stacked_days(days, series)}</div>
-<div class="card"><h3>Each search round (last 48 hours)</h3><p class="muted">New jobs per round; a round runs about every 30 minutes.</p>
-{bar_chart(run_labels, run_new) if run_labels else '<p class="muted">No finished search yet.</p>'}
-<p class="muted">Minutes per round</p>{bar_chart(run_labels, run_min, height=120, color="#8fb3ff") if run_labels else ''}</div>
-<div class="card"><h3>Jobs per source (last 7 days)</h3><p class="muted">Every source, alert emails split by the
-site that sent them. Company careers sites are grouped by their job system (Greenhouse, Personio …).</p>{hbars(per_source)}</div>
+<div class="card"><h3>Your jobs per source (last 7 days)</h3><p class="muted">Alert emails are split by the site that
+sent them; company careers sites are grouped by their job system (Greenhouse, Personio …).</p>{hbars(per_source)}</div>
 <div class="card"><h3>Your list</h3><div class="tiles">{my_tiles}</div>
 <p class="muted">New jobs for you per day (not skipped)</p>{bar_chart([d[5:] for d in days], my_new)}
 <p class="muted">Applications per day</p>{bar_chart([d[5:] for d in days], my_applied, color="#7fd1a8")}
-<h3 style="margin-top:14px">Why jobs were skipped for you</h3>{hbars(sorted(reasons.items(), key=lambda kv: -kv[1])[:12], color="#e58f8f")}</div>"""
+<h3 style="margin-top:14px">Why jobs were skipped for you</h3>{hbars(sorted(reasons.items(), key=lambda kv: -kv[1])[:12], color="#e58f8f")}</div>
+<div class="card"><h3>Each search round (last 48 hours)</h3><p class="muted">New jobs saved per round for everyone
+(one search runs for all users about every 30 minutes).</p>
+{bar_chart(run_labels, run_new) if run_labels else '<p class="muted">No finished search yet.</p>'}
+<p class="muted">Minutes per round</p>{bar_chart(run_labels, run_min, height=120, color="#8fb3ff") if run_labels else ''}</div>
+{server}"""

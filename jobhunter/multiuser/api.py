@@ -1138,7 +1138,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
-        return page("Stats", page_body(engine, user["id"], as_user, source_name), user)
+        return page("Stats", page_body(engine, user["id"], as_user, source_name, admin=user["role"] == "admin"), user)
 
     @app.get("/account/photo")
     def show_photo(request: Request):
