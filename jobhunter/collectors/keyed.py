@@ -16,6 +16,8 @@ from ..models import Job, html_to_text
 from .base import get, log
 
 ADZUNA_COUNTRY = {"germany": "de", "india": "in"}
+EVERY_HOURS = 6      # per country: ~32 calls a day for both countries, ~1,000 a month per site
+MAX_WORDS = 4
 JOOBLE_PLACE = {"germany": "Germany", "india": "India"}
 
 
@@ -37,7 +39,7 @@ def fetch_adzuna(session, app_id: str, app_key: str, queries: list[str], region:
                  pause: float = 1.0) -> list[Job]:
     country = ADZUNA_COUNTRY.get(region, "de")
     found: dict[str, Job] = {}
-    for q in queries[:8]:
+    for q in queries[:MAX_WORDS]:
         resp = get(session, f"https://api.adzuna.com/v1/api/jobs/{country}/search/1",
                    params={"app_id": app_id, "app_key": app_key, "what": q, "results_per_page": 50,
                            "sort_by": "date", "max_days_old": 3, "content-type": "application/json"})
@@ -62,7 +64,7 @@ def parse_jooble(data: dict) -> list[Job]:
 
 def fetch_jooble(session, key: str, queries: list[str], region: str = "germany", pause: float = 1.0) -> list[Job]:
     found: dict[str, Job] = {}
-    for q in queries[:8]:
+    for q in queries[:MAX_WORDS]:
         try:
             resp = session.post(f"https://jooble.org/api/{key}", timeout=20,
                                 json={"keywords": q, "location": JOOBLE_PLACE.get(region, "Germany"), "page": 1})
@@ -90,7 +92,7 @@ def fetch_all(session, keys: dict, queries: list[str], region: str) -> list[Job]
         plans.append(("jooble", lambda: fetch_jooble(session, keys["jooble"], queries, region)))
     for name, fn in plans:
         slot = f"{name}:{region}"
-        if time.time() - float((state.get(slot) or {}).get("at") or 0) < 3 * 3600:
+        if time.time() - float((state.get(slot) or {}).get("at") or 0) < EVERY_HOURS * 3600:
             continue
         try:
             found = fn()
