@@ -265,11 +265,20 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
 
 
 # --------------------------------------------------------------------------- 2. match
+def posting_uid(job: Job) -> str:
+    """The job's ID as stored. Never recompute it: fields read back from the database can differ slightly
+    (an empty job number, for example), which gave list entries pointing to no job at all."""
+    return job.extra.get("posting_uid") or job.uid
+
+
 def job_from_posting(row: dict) -> Job:
-    return Job(source=row["source"] or "", external_id=row["external_id"] or "", company=row["company"] or "",
+    job = Job(source=row["source"] or "", external_id=row["external_id"] or "", company=row["company"] or "",
                title=row["title"] or "", url=row["url"] or "", location=row["location"] or "",
                description=row["description"] or "", apply_url=row["apply_url"] or "",
                posted_at=row["posted_at"] or "", remote=bool(row["remote"]))
+    if row.get("uid"):
+        job.extra["posting_uid"] = row["uid"]
+    return job
 
 
 def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
@@ -304,12 +313,12 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
     last_seq = rows[-1]["seq"]
     with engine.begin() as conn:
         have = {r[0] for r in conn.execute(select(matches.c.posting_uid).where(and_(
-            matches.c.user_id == user_id, matches.c.posting_uid.in_([j.uid for j in worth]))))} if worth else set()
+            matches.c.user_id == user_id, matches.c.posting_uid.in_([posting_uid(j) for j in worth]))))} if worth else set()
         for job in worth:
-            if job.uid in have:
+            if posting_uid(job) in have:
                 continue
             conn.execute(insert(matches).values(
-                user_id=user_id, posting_uid=job.uid, score=job.score, excluded_reason=job.excluded_reason,
+                user_id=user_id, posting_uid=posting_uid(job), score=job.score, excluded_reason=job.excluded_reason,
                 matched_skills=",".join(job.matched_skills), german_required=job.german_required,
                 status="skipped" if job.excluded_reason else "new", matched_at=now()))
         conn.execute(update(users).where(users.c.id == user_id).values(matched_upto=last_seq))
@@ -324,8 +333,8 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
         elif has_key and tailor_top:
             minimum = int(search.get("min_score", 55))
             for job in [j for j in kept if j.score >= minimum and len(j.description) > 100][:tailor_top]:
-                if enqueue(conn, "tailor", {"posting": job.uid, "auto": True}, user_id, priority=6,
-                           dedupe_key=f"tailor:{user_id}:{job.uid}"):
+                if enqueue(conn, "tailor", {"posting": posting_uid(job), "auto": True}, user_id, priority=6,
+                           dedupe_key=f"tailor:{user_id}:{posting_uid(job)}"):
                     queued += 1
     return {"scored": len(rows), "kept": len(kept), "tailor_queued": queued, "more": more}
 

@@ -572,7 +572,9 @@ def create_app(engine=None, files=None, box=None, http=None):
         lang = lang if lang in ("all", "en", "de") else "all"
         m, p = matches.c, postings.c
         with as_user(engine, uid) as conn:
-            per_status = dict(conn.execute(select(m.status, func.count()).where(m.user_id == uid).group_by(m.status)).all())
+            per_status = dict(conn.execute(select(m.status, func.count()).join(postings, p.uid == m.posting_uid)
+                                           .where(and_(m.user_id == uid, (p.closed.is_(False)) | m.status.notin_(OPEN)))
+                                           .group_by(m.status)).all())
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         m.ai_summary, m.german_required,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language)
@@ -1149,6 +1151,18 @@ def create_app(engine=None, files=None, box=None, http=None):
             if r["locked_at"] and r["finished_at"]:
                 return f"{max(1, int((r['finished_at'] - r['locked_at']) // 60))} min"
             return "–"
+        with engine.connect() as conn:
+            if conn.dialect.name == "postgresql":
+                orphans = conn.execute(text("SELECT status, n, first, last, reason FROM orphan_matches")).all()
+            else:
+                orphans = conn.execute(text(
+                    "SELECT m.status, count(*), min(m.matched_at), max(m.matched_at), min(m.excluded_reason) FROM matches m "
+                    "LEFT JOIN postings p ON p.uid = m.posting_uid WHERE p.uid IS NULL GROUP BY m.status")).all()
+        stamp = lambda ts: time.strftime("%d %b %H:%M", time.localtime(ts)) if ts else "–"   # noqa: E731
+        orows = "".join(f"<tr><td>{esc(s)}</td><td>{n}</td><td>{stamp(a)}</td><td>{stamp(b)}</td><td class='muted'>{esc((r or '')[:60])}</td></tr>"
+                        for s, n, a, b, r in orphans)
+        orphan_html = (f"<h3 style='margin-top:18px'>List entries without a job ad</h3><table><tr><th>Status</th><th>n</th>"
+                       f"<th>first</th><th>last</th><th>e.g. reason</th></tr>{orows}</table>") if orows else ""
         hrows = "".join(
             f"<tr><td>{'job search' if r['kind'] == 'collect' else esc(r['kind'])}</td><td>{esc(r['status'])}</td>"
             f"<td>{ago(r['locked_at'])}</td><td>{took(r)}</td><td class='muted'>{esc((r['error'] or '')[:120])}</td></tr>"
@@ -1179,7 +1193,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
-          '<tr><td colspan=5>none yet</td></tr>'}</table></div>
+          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>

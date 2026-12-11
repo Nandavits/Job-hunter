@@ -300,9 +300,48 @@ def _m13_task_started(conn: Connection) -> None:
         conn.exec_driver_sql(f"GRANT SELECT ON search_history TO {APP_ROLE}")
 
 
+def _m14_orphan_view(conn: Connection) -> None:
+    """Admin health check: list entries whose job ad is missing (counts and dates only, no user data)."""
+    if conn.dialect.name != "postgresql":
+        return
+    conn.exec_driver_sql(
+        "CREATE OR REPLACE VIEW orphan_matches AS SELECT m.status, count(*) AS n, min(m.matched_at) AS first, "
+        "max(m.matched_at) AS last, min(m.excluded_reason) AS reason FROM matches m "
+        "LEFT JOIN postings p ON p.uid = m.posting_uid WHERE p.uid IS NULL GROUP BY m.status")
+    conn.exec_driver_sql(f"GRANT SELECT ON orphan_matches TO {APP_ROLE}")
+
+
+def _m15_reconnect_orphans(conn: Connection) -> None:
+    """List entries saved under a recomputed job ID (see collect.posting_uid) point to the stored job again."""
+    from sqlalchemy import and_, delete, select, update
+    from .collect import job_from_posting
+    orphans = conn.execute(select(matches.c.user_id, matches.c.posting_uid).select_from(
+        matches.outerjoin(postings, postings.c.uid == matches.c.posting_uid)).where(postings.c.uid.is_(None))).all()
+    if not orphans:
+        return
+    wanted = {o.posting_uid for o in orphans}
+    real = {}
+    for r in conn.execute(select(postings)).mappings():
+        recomputed = job_from_posting({**dict(r), "uid": None}).uid
+        if recomputed in wanted and recomputed != r["uid"]:
+            real[recomputed] = r["uid"]
+    for o in orphans:
+        target = real.get(o.posting_uid)
+        if not target:
+            continue
+        clash = conn.execute(select(matches.c.posting_uid).where(and_(
+            matches.c.user_id == o.user_id, matches.c.posting_uid == target))).first()
+        where = and_(matches.c.user_id == o.user_id, matches.c.posting_uid == o.posting_uid)
+        if clash:                                        # already in the list under the right ID: drop the copy
+            conn.execute(delete(matches).where(where))
+        else:
+            conn.execute(update(matches).where(where).values(posting_uid=target))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
-              _m12_search_history, _m13_task_started]
+              _m12_search_history, _m13_task_started,
+              _m14_orphan_view, _m15_reconnect_orphans]
 
 
 def migrate(engine: Engine) -> int:

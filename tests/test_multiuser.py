@@ -1090,3 +1090,26 @@ def test_import_applications_from_excel_and_csv(client, env):
     assert status_of("Absage erhalten") == "rejected" and status_of("") == "applied"
     assert date_of("12/10/2026") in ("2026-10-12", "2026-12-10")
     assert read_rows("a.csv", b"Company,Link\nX,https://www.linkedin.com/jobs/view/data-1234567/\n")[0]["company"] == "X"
+
+
+def test_scoring_keeps_the_stored_job_id_and_old_entries_are_reconnected(env):
+    from jobhunter.multiuser.collect import job_from_posting
+    from jobhunter.multiuser.schema import _m15_reconnect_orphans
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    odd = job(1)
+    odd.external_id = None                                  # stored as NULL, read back as ""
+    save_postings(engine, [odd], "germany")
+    with engine.connect() as conn:
+        stored = conn.execute(select(schema.postings.c.uid)).scalar()
+        row = dict(conn.execute(select(schema.postings)).mappings().first())
+    assert job_from_posting({**row, "uid": None}).uid != stored        # the old bug: a different ID
+    run_match(engine, a)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.posting_uid)).scalar() == stored
+    # an entry saved by the old code is reconnected by the migration
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().values(posting_uid=job_from_posting({**row, "uid": None}).uid))
+        _m15_reconnect_orphans(conn)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.posting_uid)).scalar() == stored
