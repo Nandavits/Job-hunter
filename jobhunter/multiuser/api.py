@@ -39,7 +39,8 @@ SOURCE_NAMES = {"arbeitsagentur": "Arbeitsagentur", "arbeitnow": "Arbeitnow", "e
                 "smartrecruiters": "SmartRecruiters (company site)", "workday": "Workday (company site)",
                 "successfactors": "SuccessFactors (company site)", "recruitee": "Recruitee (company site)",
                 "teamtailor": "Teamtailor (company site)", "workable": "Workable (company site)",
-                "amazon": "Amazon jobs", "import": "Your import"}
+                "amazon": "Amazon jobs", "import": "Your import",
+                "adzuna": "Adzuna", "jooble": "Jooble"}
 
 
 def source_name(s: str) -> str:
@@ -1295,7 +1296,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         return RedirectResponse(f"{jako}/login?t={quote(sign({'u': user['id']}, 'jako-ticket', 120))}", status_code=303)
 
     @app.get("/admin", response_class=HTMLResponse)
-    def admin(request: Request):
+    def admin(request: Request, msg: str = "", err: str = ""):
         user = current(request)
         if not user or user["role"] != "admin":
             return PlainTextResponse("not found", status_code=404)
@@ -1352,7 +1353,8 @@ def create_app(engine=None, files=None, box=None, http=None):
             f"<td><form method='post' action='/admin/users/{esc(u['id'])}/{'enable' if u['disabled'] else 'disable'}'>"
             f"<button class='btn g'>{'Switch on' if u['disabled'] else 'Switch off'}</button></form></td></tr>"
             for u in people)
-        return page("Admin", f"""<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
+        flash = (f'<div class="ok">{esc(msg[:300])}</div>' if msg else "") + (f'<div class="err">{esc(err[:300])}</div>' if err else "")
+        return page("Admin", f"""{flash}<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
           <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
@@ -1365,6 +1367,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>
           <form method="post" action="/admin/update"><button>⬆ Update from GitHub</button></form></div>
+          {api_keys_card()}
           <div class="card"><h3>Mailbox for sending emails</h3><p class="muted">Invites, account confirmations and
           password resets are sent from this Gmail (with a Gmail <b>app password</b>, stored encrypted).</p>
           <p>Sending from: <b>{esc(service_mailbox()[0]) or 'not set up: emails are not sent'}</b></p>
@@ -1413,6 +1416,56 @@ def create_app(engine=None, files=None, box=None, http=None):
           <p><input readonly value="{esc(link)}" style="width:100%"></p>
           <p class="muted">Code: <code>{esc(code)}</code>. It is not shown again.</p>
           <p><a href="/admin">Back</a></p></div>""", user)
+
+    def api_keys_card() -> str:
+        with engine.connect() as conn:
+            hint = conn.execute(select(service_settings.c.hint).where(service_settings.c.name == "apikeys")).scalar() or ""
+        have = set(hint.split(","))
+        state = lambda k: "✅ saved" if k in have else "not set"          # noqa: E731
+        return (f'<div class="card"><h3>Job search API keys</h3><p class="muted">Free keys that add jobs from many '
+                f'job sites at once, for everyone (stored encrypted; each is asked every 3 hours, newest jobs first). '
+                f'<b>Adzuna</b>: register at developer.adzuna.com → "Application ID" and "Application Key" '
+                f'({state("adzuna")}). <b>Jooble</b>: fill in the form at jooble.org/api/about, the key comes by email '
+                f'({state("jooble")}). Leave a field empty to keep the saved key; type "remove" to delete it.</p>'
+                f'<form method="post" action="/admin/apikeys">'
+                f'<input name="adzuna_id" placeholder="Adzuna Application ID" autocomplete="off">'
+                f'<input name="adzuna_key" type="password" placeholder="Adzuna Application Key" autocomplete="off">'
+                f'<input name="jooble" type="password" placeholder="Jooble API key" autocomplete="off">'
+                f'<button>Save keys</button></form></div>')
+
+    @app.post("/admin/apikeys")
+    def admin_apikeys(request: Request, adzuna_id: str = Form(""), adzuna_key: str = Form(""), jooble: str = Form("")):
+        import json as _json
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        with engine.connect() as conn:
+            sealed = conn.execute(select(service_settings.c.value).where(service_settings.c.name == "apikeys")).scalar()
+        keys = {}
+        if sealed:
+            try:
+                keys = _json.loads(box.open(sealed))
+            except Exception:
+                keys = {}
+        for name, value in (("adzuna_id", adzuna_id), ("adzuna_key", adzuna_key), ("jooble", jooble)):
+            value = value.strip()
+            if value.lower() == "remove":
+                keys.pop(name, None)
+            elif value:
+                if not re.fullmatch(r"[A-Za-z0-9_-]{4,100}", value):
+                    return RedirectResponse("/admin?err=" + quote("That key does not look right (letters, digits, - and _ only)."),
+                                            status_code=303)
+                keys[name] = value
+        hint = ",".join(k for k, ok in (("adzuna", keys.get("adzuna_id") and keys.get("adzuna_key")),
+                                        ("jooble", keys.get("jooble"))) if ok)
+        with engine.begin() as conn:
+            conn.execute(delete(service_settings).where(service_settings.c.name == "apikeys"))
+            if keys:
+                conn.execute(insert(service_settings).values(name="apikeys", hint=hint, updated_at=now(),
+                                                             value=box.seal(_json.dumps(keys))))
+        log_event(user["id"], "job API keys saved", request, hint)
+        return RedirectResponse("/admin?msg=" + quote("Keys saved. They are used from the next search (within 30 minutes)."),
+                                status_code=303)
 
     @app.post("/admin/mailbox")
     def admin_mailbox(request: Request, address: str = Form(...), password: str = Form(...)):

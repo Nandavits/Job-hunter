@@ -8,7 +8,7 @@ from typing import Callable
 from bs4 import BeautifulSoup
 
 from ..models import Job
-from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs, feeds
+from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs, feeds, keyed
 from .base import get, log, make_session
 
 PAGE_SOURCES = {"personio", "greenhouse", "lever", "ashby", "workable"}   # Workday/SmartRecruiters read details themselves
@@ -218,6 +218,14 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
             jobs.extend(found)
         except Exception as exc:
             log.warning("Job feeds failed: %s", exc)
+
+    keys = sources.get("api_keys") or {}
+    if keys:                                     # Adzuna / Jooble with the keys from the Admin page
+        try:
+            found = keyed.fetch_all(session, keys, words, where or "germany")
+            jobs.extend([j for j in found if keep is None or keep(j)])
+        except Exception as exc:
+            log.warning("Keyed job APIs failed: %s", exc)
 
     mail = sources.get("email_alerts") or {}
     if mail.get("enabled"):

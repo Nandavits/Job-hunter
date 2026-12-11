@@ -79,3 +79,15 @@ def test_more_alert_senders_are_read():
             '<br>Example GmbH<br>Berlin</td></tr></table>')
     jobs = ea.parse_board_html(html, "company-alert")
     assert jobs and jobs[0].title.startswith("Data Analyst")
+
+
+def test_adzuna_and_jooble_readers():
+    from jobhunter.collectors import keyed
+    a = keyed.parse_adzuna({"results": [{"id": "5", "title": "<strong>Data</strong> Analyst", "redirect_url": "https://www.adzuna.de/land/ad/5",
+                                         "company": {"display_name": "Acme"}, "location": {"display_name": "Berlin"},
+                                         "created": "2026-12-11T08:00:00Z", "description": "SQL"}]})
+    assert a[0].title == "Data Analyst" and a[0].company == "Acme" and a[0].posted_at.startswith("2026-12-11")
+    j = keyed.parse_jooble({"jobs": [{"id": 7, "title": "BI Analyst", "link": "https://jooble.org/desc/7", "company": "B",
+                                      "location": "Berlin", "snippet": "Power BI", "updated": "2026-12-10T09:00:00.0000000",
+                                      "source": "stepstone.de"}]})
+    assert j[0].url.startswith("https://jooble.org") and j[0].posted_at == "2026-12-10T09:00:00"

@@ -152,6 +152,21 @@ def dedupe_key(company: str, title: str, location: str) -> str:
     return f"{company_key(company)}|{norm(GENDER.sub(' ', title or ''))}|{city}"[:200]
 
 
+def service_api_keys(engine: Engine, box) -> dict:
+    """The job-API keys the admin saved (Adzuna, Jooble), decrypted; {} if none."""
+    if box is None:
+        return {}
+    with engine.connect() as conn:
+        sealed = conn.execute(select(service_settings.c.value).where(service_settings.c.name == "apikeys")).scalar()
+    if not sealed:
+        return {}
+    try:
+        return {k: v for k, v in json.loads(box.open(sealed)).items() if v}
+    except Exception as exc:
+        log.warning("Job-API keys could not be read: %s", exc)
+        return {}
+
+
 MERGED = [0]        # duplicates merged since the process started (for the search note)
 
 
@@ -263,6 +278,7 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
             continue
         for region in regions_of(p["region"]):              # a user can search Germany and India
             by_region.setdefault(region, []).append((p, for_region(s, region)))
+    api_keys = service_api_keys(engine, box)
     result = {"users": len(people), "collected": 0, "new": 0, "took": {}}
     merged_before = MERGED[0]
     clock = time.monotonic()
@@ -277,6 +293,8 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         keep = lambda job: any(k(job) for k in keeps)      # noqa: E731  - wanted by at least one user
         searches = [s.search for _, s in group]
         merged = merged_settings([s for _, s in group], region)
+        if api_keys:
+            merged.config["sources"]["api_keys"] = api_keys
         # Like on the laptop: big careers sites open only the pages of roles somebody wants (titles first)
         merged.config["search"]["_title_ok"] = lambda job, _s=searches: any(not title_matches(job, x) for x in _s)
         jobs = [j for j in collect(merged, keep=keep, session=session) if keep(j)]

@@ -1272,3 +1272,21 @@ def test_listing_site_dates_are_not_called_posted():
     assert label.startswith("Listed on englishjobs.de today") and not fresh and not exact
     label, fresh, _ = posted_label(time.strftime("%Y-%m-%d"), time.time(), "greenhouse")
     assert label.startswith("Posted today") and fresh
+
+
+def test_admin_saves_job_api_keys_encrypted_and_search_uses_them(client, env):
+    from jobhunter.multiuser.collect import service_api_keys
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    assert "Job search API keys" in c.get("/admin").text
+    r = c.post("/admin/apikeys", data={"adzuna_id": "abc123", "adzuna_key": "k" * 32, "jooble": ""})
+    assert "Keys saved" in r.text and "✅ saved" in r.text
+    with engine.connect() as conn:
+        raw = conn.execute(select(schema.service_settings.c.value).where(schema.service_settings.c.name == "apikeys")).scalar()
+    assert "abc123" not in raw                                          # encrypted
+    assert service_api_keys(engine, env[2]) == {"adzuna_id": "abc123", "adzuna_key": "k" * 32}
+    c.post("/admin/apikeys", data={"adzuna_id": "remove", "adzuna_key": "remove"})
+    assert service_api_keys(engine, env[2]) == {}
+    assert "does not look right" in c.post("/admin/apikeys", data={"jooble": "bad key!"}).text
