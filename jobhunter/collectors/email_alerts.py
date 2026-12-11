@@ -113,7 +113,7 @@ KNOWN_SENDERS = ["jobalerts-noreply@linkedin.com", "jobs-listings@linkedin.com",
                  "mail.xing.com", "glassdoor.com", "jobvector", "yourfirm", "jobware", "goodjobs", "kimeta",
                  "empfehlungsbund", "interamt", "karriere-familienunternehmen", "entrepreneursclub", "joblift",
                  "arbeitnow", "germantechjobs", "berlinstartupjobs", "get-in-it", "welcometothejungle", "otta",
-                 "absolventa",
+                 "absolventa", "efinancialcareers", "jobruf", "jobs2web", "m.personio.de", "mediapioneer",
                  # India
                  "naukri", "internshala", "foundit", "monsterindia", "unstop", "wellfound", "angellist",
                  "instahyre", "cutshort", "hirist", "apna.co", "shine.com", "timesjobs", "glassdoor.co.in"]
@@ -132,6 +132,8 @@ BOARD_SENDERS = {
     "arbeitnow": "arbeitnow",
     "germantechjobs": "germantechjobs", "berlinstartupjobs": "berlinstartupjobs", "get-in-it": "get-in-it",
     "welcometothejungle": "welcometothejungle", "otta": "welcometothejungle", "absolventa": "absolventa",
+    "efinancialcareers": "efinancialcareers", "jobruf": "jobruf",
+    "jobs2web": "company-alert", "m.personio.de": "company-alert", "mediapioneer": "company-alert",
     # India
     "naukri": "naukri", "internshala": "internshala", "foundit": "foundit", "monsterindia": "foundit",
     "unstop": "unstop", "wellfound": "wellfound", "angellist": "wellfound", "instahyre": "instahyre",

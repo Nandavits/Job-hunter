@@ -231,6 +231,11 @@ sources:
       - welcometothejungle   # welcometothejungle.com (formerly Otta): start-ups and scale-ups
       - otta
       - absolventa           # absolventa.de: graduates and young professionals (Jobletter)
+      - efinancialcareers    # eFinancialCareers: finance and fintech jobs
+      - jobruf               # jobruf.de
+      - jobs2web             # company job alerts sent by SAP SuccessFactors careers sites
+      - m.personio.de        # company job alerts sent by Personio careers sites
+      - mediapioneer         # Media Pioneer (The Pioneer) job alerts
 
 tailoring:
   # How many top new jobs get a tailored CV + cover letter each run.

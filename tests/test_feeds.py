@@ -67,3 +67,15 @@ def test_feeds_are_polite_and_one_failure_does_not_stop_others(tmp_path, monkeyp
     feeds._save_state(state)
     feeds.fetch_all(object(), {"c": {"enabled": False}}, ["data"])
     assert calls == ["a", "c", "a"]                              # due again; switched-off feeds are skipped
+
+
+def test_more_alert_senders_are_read():
+    from jobhunter.collectors import email_alerts as ea
+    for sender, site in (("emails@efinancialcareers.com", "efinancialcareers"), ("bewerber@jobruf.de", "jobruf"),
+                         ("westpharma-jobnotification@noreply12.jobs2web.com", "company-alert"),
+                         ("kalorimeta-jobs@m.personio.de", "company-alert")):
+        assert ea.board_for_sender(sender) == site and any(k in sender for k in ea.KNOWN_SENDERS)
+    html = ('<table><tr><td><a href="https://careers.example.com/job/Berlin-Data-Analyst/123">Data Analyst (m/w/d)</a>'
+            '<br>Example GmbH<br>Berlin</td></tr></table>')
+    jobs = ea.parse_board_html(html, "company-alert")
+    assert jobs and jobs[0].title.startswith("Data Analyst")
