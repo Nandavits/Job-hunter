@@ -1143,3 +1143,18 @@ def test_health_warnings_are_emailed_once_then_all_clear(env, monkeypatch):
     assert sent[-1][1] == "Job Hunter: all good again" and len(sent) == 2
     health.check(engine, send)
     assert len(sent) == 2                                              # quiet while all is well
+
+
+def test_every_job_card_has_a_date(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    dated, undated = job(1), job(2)
+    dated.posted_at, undated.posted_at = "2026-12-09T10:00:00", ""
+    save_postings(engine, [dated, undated], "germany")
+    run_match(engine, uid)
+    page_ = c.get("/").text
+    assert "Posted 2026-12-09" in page_
+    assert "Found " + time.strftime("%Y-%m-%d") in page_

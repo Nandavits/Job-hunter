@@ -577,7 +577,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                                            .group_by(m.status)).all())
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         m.ai_summary, m.german_required,
-                        p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language)
+                        p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
+                        p.collected_at)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
             if country != "all":
@@ -640,8 +641,13 @@ def create_app(engine=None, files=None, box=None, http=None):
                      f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
             if r["german_required"]:
                 chips.append('<span class="chip de">German required</span>')
-            if r["posted_at"]:
-                chips.append(f'<span class="chip">Posted {esc(r["posted_at"][:10])}</span>')
+            posted = re.match(r"\d{4}-\d{2}-\d{2}", r["posted_at"] or "")
+            if posted:                                   # every card has a date: posted, else first found
+                chips.append(f'<span class="chip">Posted {posted.group(0)}</span>')
+            elif r["collected_at"]:
+                found = time.strftime("%Y-%m-%d", time.localtime(r["collected_at"]))
+                chips.append(f'<span class="chip" title="The ad gives no date; this is when Job Hunter first '
+                             f'found it">Found {found}</span>')
             cards.append(f"""<div class="job"><div class="score {level}">{score}</div>
               <div><a class="title" href="{link}" target="_blank" rel="noopener noreferrer">{esc(r['title'])}</a>
               <div class="meta">{esc(r['company'])} · {esc(r['location'])}</div>
