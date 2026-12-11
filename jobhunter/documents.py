@@ -439,6 +439,8 @@ def pdf_pages(pdf: Path) -> int:
 
 
 def make_documents(profile: dict, t: Tailoring, job: dict, out_root: Path, make_pdf: bool = True) -> dict:
+    from .config import normalize_profile
+    normalize_profile(profile)
     """Create CV + letter in output/<date>_<company>_<title>/. Shrinks the CV font until it fits one page."""
     from .region import for_job
     profile = for_job(profile, job)                    # e.g. your Indian phone number for jobs in India

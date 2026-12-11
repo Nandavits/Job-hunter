@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import logging
 
-from sqlalchemy import and_, func, insert, select, text, update
+from sqlalchemy import and_, delete, func, insert, select, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
@@ -100,6 +100,20 @@ def retry(engine: Engine, task_id: int) -> None:
     with engine.begin() as conn:
         conn.execute(update(tasks).where(and_(tasks.c.id == task_id, tasks.c.status == "failed"))
                      .values(status="queued", attempts=0, run_after=now(), error=""))
+
+
+def retry_failed_if_asked(engine: Engine) -> int:
+    """The admin pressed 'Retry failed tasks': queue every failed task again (worker side, owner login)."""
+    from .schema import service_settings
+    with engine.begin() as conn:
+        asked = conn.execute(delete(service_settings).where(service_settings.c.name == "retry-failed")).rowcount
+    if not asked:
+        return 0
+    with engine.connect() as conn:
+        ids = [r[0] for r in conn.execute(select(tasks.c.id).where(tasks.c.status == "failed"))]
+    for task_id in ids:
+        retry(engine, task_id)
+    return len(ids)
 
 
 def history(engine: Engine, n: int = 8) -> list[dict]:

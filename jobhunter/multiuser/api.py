@@ -1370,8 +1370,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         return page("Admin", f"""{flash}<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th></tr>{qrows}</table>
-          <p class="muted">Failed tasks are retried with  python -m jobhunter multi retry-failed  on the server.
-          Admins cannot read anyone's jobs, profile or key through this page.</p>
+          <form method="post" action="/admin/retry-failed" style="margin:8px 0"><button class="btn g sm">↻ Retry failed tasks</button></form>
+          <p class="muted">Admins cannot read anyone's jobs, profile or key through this page.</p>
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
@@ -1479,6 +1479,18 @@ def create_app(engine=None, files=None, box=None, http=None):
         log_event(user["id"], "job API keys saved", request, hint)
         return RedirectResponse("/admin?msg=" + quote("Keys saved. They are used from the next search (within 30 minutes)."),
                                 status_code=303)
+
+    @app.post("/admin/retry-failed")
+    def admin_retry_failed(request: Request):
+        """Ask the worker to run failed tasks again (the web app may not touch other people's tasks)."""
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        with engine.begin() as conn:
+            conn.execute(delete(service_settings).where(service_settings.c.name == "retry-failed"))
+            conn.execute(insert(service_settings).values(name="retry-failed", value="1", updated_at=now()))
+        log_event(user["id"], "retry failed tasks", request)
+        return RedirectResponse("/admin?msg=" + quote("Failed tasks will run again within a minute."), status_code=303)
 
     @app.post("/admin/mailbox")
     def admin_mailbox(request: Request, address: str = Form(...), password: str = Form(...)):

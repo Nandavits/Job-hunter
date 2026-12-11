@@ -132,10 +132,42 @@ def _example_skills() -> dict:
     return {str(k).lower(): v for k, v in ((example.get("search") or {}).get("skills") or {}).items()}
 
 
+def normalize_profile(profile: dict) -> dict:
+    """Make a hand-written profile safe to use: every experience/project entry gets a list of bullets, each
+    {"text": ...} (a missing list, one string, or plain strings are all accepted). Changes the dict in place."""
+    if not isinstance(profile, dict):
+        return profile
+    for key in ("experience", "projects"):
+        entries = profile.get(key)
+        if not isinstance(entries, list):
+            continue
+        for e in entries:
+            if not isinstance(e, dict):
+                continue
+            raw = e.get("bullets")
+            if raw is None:
+                raw = [e["description"]] if isinstance(e.get("description"), str) and e["description"].strip() else []
+            elif isinstance(raw, str):
+                raw = [raw]
+            elif not isinstance(raw, list):
+                raw = []
+            bullets = []
+            for b in raw:
+                if isinstance(b, dict) and str(b.get("text") or "").strip():
+                    bullets.append(b)
+                elif isinstance(b, (str, int, float)) and str(b).strip():
+                    bullets.append({"text": str(b).strip()})
+            e["bullets"] = bullets
+    return profile
+
+
 @dataclass
 class Settings:
     config: dict
     profile: dict
+
+    def __post_init__(self):
+        normalize_profile(self.profile)
 
     def _from_profile(self) -> dict | None:
         """The search worked out from profile.yaml, when config.yaml does not set its own (see searchplan)."""

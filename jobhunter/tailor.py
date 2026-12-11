@@ -179,15 +179,24 @@ def fallback(profile: dict, job: dict) -> Tailoring:
             letter_paragraphs=paragraphs, fit_notes=[f"Matched skills: {', '.join(matched)}"], gaps=gaps,
             skill_priority=skills_in_ad(profile, job_text))
 
-    exp0 = profile["experience"][0]
-    top = [exp0["bullets"][k]["text"] for k in order[0][:3]]
+    exps = profile.get("experience") or [{}]
+    exp0 = exps[0]
+    top = [exp0["bullets"][k]["text"] for k in order.get(0, [])[:3] if k < len(exp0.get("bullets") or [])]
+    if len(top) >= 2:
+        work = (f"In my current job at {exp0.get('company', '')} ({exp0.get('title', '')}), I "
+                f"{sentence(top[0]).rstrip('.')}. I also {sentence(top[1]).rstrip('.')}." + (
+                    f" In addition, I {sentence(top[2]).rstrip('.')}." if len(top) > 2 else ""))
+    elif exp0.get("company"):                   # a profile without bullet points: say what we know
+        work = (f"In my current role at {exp0.get('company', '')} ({exp0.get('title', '')})"
+                + (f", I {sentence(top[0]).rstrip('.')}." if top else
+                   ", I work with data every day and deliver results that people rely on."))
+    else:
+        work = "I work with data every day and deliver results that people rely on."
 
     paragraphs = [
         f"I am applying for the {title} position at {company}. My daily work is close to what "
         f"this role needs: {_join(matched)}.",
-        f"In my current job at {exp0['company']} ({exp0['title']}), I {sentence(top[0]).rstrip('.')}. "
-        f"I also {sentence(top[1]).rstrip('.')}." + (
-            f" In addition, I {sentence(top[2]).rstrip('.')}." if len(top) > 2 else ""),
+        work,
         "I check data against its sources before it reaches stakeholders, and I explain results "
         "in plain language to the people who use them." + (
             f" {_join(gaps[:3])} would be new to me, "
@@ -271,6 +280,8 @@ TAILORING_TOOL = {
 
 
 def _profile_for_prompt(profile: dict) -> dict:
+    from .config import normalize_profile
+    normalize_profile(profile)
     p = {k: v for k, v in profile.items() if k not in ("personal", "answers")}
     p["city"] = profile.get("personal", {}).get("city", "")
     p["relocation"] = profile.get("relocation", "")
@@ -503,6 +514,8 @@ def german_cv_texts(profile: dict, client=None, model: str = "claude-sonnet-5-5"
 
 def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-sonnet-5-5",
            client=None, language: str = "en") -> Tailoring:
+    from .config import normalize_profile
+    normalize_profile(profile)
     base = fallback_de(profile, job) if language == "de" else fallback(profile, job)
     if not (api_key or client):
         return base

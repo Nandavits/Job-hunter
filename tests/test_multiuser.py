@@ -1366,3 +1366,19 @@ def test_each_person_sees_their_own_stats(client, env):
     run_match(engine, other)                                   # only the friend's list has it
     page_ = c.get("/stats").text
     assert "Berlin Startup Jobs" not in page_ and "Jobs that reached your list" in page_
+
+
+def test_admin_can_retry_failed_tasks(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+        queue.enqueue(conn, "fitcheck", {}, None)
+        conn.execute(schema.tasks.update().values(status="failed", error="KeyError: 'bullets'"))
+    assert "Retry failed tasks" in c.get("/admin").text
+    assert queue.retry_failed_if_asked(engine) == 0                     # nobody asked
+    assert "run again" in c.post("/admin/retry-failed").text
+    assert queue.retry_failed_if_asked(engine) == 1
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.tasks.c.status)).scalar() == "queued"
+    assert queue.retry_failed_if_asked(engine) == 0                     # once per press

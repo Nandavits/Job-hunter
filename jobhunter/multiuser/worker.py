@@ -152,6 +152,10 @@ class Worker:
                     if os.environ.get("MULTI_NO_SCHEDULE") != "1":      # load tests: no real job search
                         schedule_due(self.engine)
                     queue.requeue_stale(self.engine)
+                    if checks_health:
+                        retried = queue.retry_failed_if_asked(self.engine)
+                        if retried:
+                            log.info("Admin asked: %d failed task(s) queued again", retried)
                     if checks_health and time.monotonic() - last_health > health.EVERY:
                         last_health = time.monotonic()
                         send = send or health.mail_sender(self.engine, self.box)
