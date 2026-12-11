@@ -47,6 +47,8 @@ postings = Table(                                        # every job seen, once 
     Column("collected_at", Float), Column("last_seen", Float), Column("closed", Boolean, default=False),
     Column("checked_at", Float), Column("gone_count", Integer, default=0),     # expiry checks (expiry.py)
     Column("language", String(2), default="en"),        # language the ad is written in: en | de
+    Column("dedupe_key", String(200), index=True),       # company|title|city: the same job from other sites
+    Column("sources", Text, default=""),                 # every site this job was found on, comma-separated
 )
 
 matches = Table(                                         # one row per (user, job) worth showing that user
@@ -338,10 +340,28 @@ def _m15_reconnect_orphans(conn: Connection) -> None:
             conn.execute(update(matches).where(where).values(posting_uid=target))
 
 
+def _m16_dedupe(conn: Connection) -> None:
+    """The same job from several sites is kept once: remember its company|title|city key and its sources."""
+    from sqlalchemy import inspect, select, update
+    from .collect import dedupe_key
+    cols = {c["name"] for c in inspect(conn).get_columns("postings")}
+    if "dedupe_key" not in cols:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN dedupe_key VARCHAR(200)")
+        conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_postings_dedupe_key ON postings (dedupe_key)")
+    if "sources" not in cols:
+        conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN sources TEXT DEFAULT ''")
+    rows = conn.execute(select(postings.c.uid, postings.c.company, postings.c.title, postings.c.location,
+                               postings.c.source).where(postings.c.dedupe_key.is_(None))).all()
+    for r in rows:
+        conn.execute(update(postings).where(postings.c.uid == r.uid).values(
+            dedupe_key=dedupe_key(r.company, r.title, r.location), sources=r.source or ""))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
-              _m14_orphan_view, _m15_reconnect_orphans]
+              _m14_orphan_view, _m15_reconnect_orphans,
+              _m16_dedupe]
 
 
 def migrate(engine: Engine) -> int:

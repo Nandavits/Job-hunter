@@ -431,7 +431,32 @@ def fetch_successfactors(session, company: dict) -> list[Job]:
     return list(found.values())
 
 
+def parse_workable(data: dict, company: str) -> list[Job]:
+    """Workable careers sites (apply.workable.com/<slug>): the public widget API Workable offers for embedding."""
+    jobs = []
+    for item in data.get("jobs") or []:
+        code = item.get("shortcode") or ""
+        if not code or not item.get("title"):
+            continue
+        places = item.get("locations") or [{"city": item.get("city"), "country": item.get("country")}]
+        location = "; ".join(", ".join(x for x in (p.get("city"), p.get("country")) if x) for p in places if p)
+        jobs.append(Job(source="workable", external_id=code, company=company or data.get("name") or "",
+                        title=item["title"], url=item.get("url") or f"https://apply.workable.com/j/{code}",
+                        apply_url=item.get("application_url") or "",
+                        location=location + (", remote" if item.get("telecommuting") else ""),
+                        description="", posted_at=(item.get("published_on") or item.get("created_at") or "")[:10]))
+    return jobs
+
+
+def fetch_workable(session, company: dict) -> list[Job]:
+    resp = session.get(f"https://apply.workable.com/api/v1/widget/accounts/{company['slug']}", timeout=20)
+    if resp.status_code != 200:
+        return []
+    return parse_workable(resp.json(), company.get("name", ""))
+
+
 FETCHERS = {
+    "workable": fetch_workable,
     "teamtailor": fetch_teamtailor,
     "recruitee": fetch_recruitee,
     "greenhouse": fetch_greenhouse,
@@ -467,9 +492,10 @@ ATS_PATTERNS = [
     (re.compile(r"api\.smartrecruiters\.com/v1/companies/([\w-]+)"), "smartrecruiters", ""),
     (re.compile(r"([\w-]+)\.recruitee\.com"), "recruitee", ""),
     (re.compile(r"([\w-]+)\.teamtailor\.com"), "teamtailor", ""),
+    (re.compile(r"apply\.workable\.com/(?:api/v\d/(?:widget/)?accounts/)?([\w-]+)"), "workable", ""),
 ]
 
-IGNORED_SLUGS = {"embed", "v1", "js", "api", "www", "jobs", "job", "careers", "app", "static", "assets", "cdn",
+IGNORED_SLUGS = {"j", "embed", "v1", "js", "api", "www", "jobs", "job", "careers", "app", "static", "assets", "cdn",
                  "oneclick-ui", "company", "companies", "search"}
 
 

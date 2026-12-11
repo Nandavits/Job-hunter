@@ -8,10 +8,10 @@ from typing import Callable
 from bs4 import BeautifulSoup
 
 from ..models import Job
-from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs
+from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs, feeds
 from .base import get, log, make_session
 
-PAGE_SOURCES = {"personio", "greenhouse", "lever", "ashby"}   # Workday/SmartRecruiters read details themselves
+PAGE_SOURCES = {"personio", "greenhouse", "lever", "ashby", "workable"}   # Workday/SmartRecruiters read details themselves
 SEARCHED_BOARDS = {"smartrecruiters", "workday", "successfactors"}   # searched by word, not read in full
 
 
@@ -58,10 +58,10 @@ def description_for(session, url: str, by_you: bool = False) -> str:
     return description_from_page(resp.text) if resp is not None else ""
 
 
-def fill_missing_descriptions(session, jobs: list[Job], limit: int = 40) -> None:
+def fill_missing_descriptions(session, jobs: list[Job], limit: int = 40, short: int = 100) -> None:
     """Some feeds (company boards, job-alert emails) have no ad text; read the job page instead."""
-    for job in [j for j in jobs if (j.source in PAGE_SOURCES or j.source == "email")
-                and len(j.description) < 100 and "glassdoor." not in j.url][:limit]:   # Glassdoor blocks reading
+    for job in [j for j in jobs if (j.source in PAGE_SOURCES or j.source in ("email", "berlinstartupjobs"))
+                and len(j.description) < short and "glassdoor." not in j.url][:limit]:   # Glassdoor blocks reading
         try:
             text = description_for(session, job.url)
         except Exception as exc:
@@ -72,6 +72,7 @@ def fill_missing_descriptions(session, jobs: list[Job], limit: int = 40) -> None
 
 
 _local = __import__("threading").local()
+LAST_STATS: dict = {}    # the last round's careers sites: {"boards": {"read", "failed", "jobs", "by_ats"}}
 
 
 def _thread_session(main):
@@ -144,10 +145,18 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="board") as pool:
         companies = configured + big + found_ones
         futures = [(c, pool.submit(read_board, c)) for c in companies]
+        stats = {"read": 0, "failed": 0, "jobs": 0, "by_ats": {}, "errors": []}
         for company, fut in futures:            # results in the usual order; discovery file written here only
             try:
                 found = fut.result()
+                stats["read"] += 1
+                stats["jobs"] += len(found)
+                kind = company.get("ats") or "?"
+                stats["by_ats"][kind] = stats["by_ats"].get(kind, 0) + 1
             except Exception as exc:  # one broken board must not stop the run
+                stats["failed"] += 1
+                if len(stats["errors"]) < 15:
+                    stats["errors"].append(f"{company.get('name')}: {type(exc).__name__}: {exc}"[:200])
                 log.warning("Failed %s: %s", company.get("name"), exc)
                 if id(company) in discovered:
                     discovery.mark(company, None)
@@ -156,6 +165,7 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
                 discovery.mark(company, len(found))
             log.info("%-20s %3d jobs", company.get("name", "?"), len(found))
             jobs.extend(found)
+        LAST_STATS.setdefault("boards", {})[where or "germany"] = stats
 
     an = sources.get("arbeitnow") or {}
     if an.get("enabled"):
@@ -197,6 +207,18 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
         except Exception as exc:
             log.warning("Arbeitsagentur failed: %s", exc)
 
+    fd = sources.get("feeds") or {}
+    if fd.get("enabled", True) and where != "india":      # one read per round (the feeds hold both countries)
+        try:
+            found = feeds.fetch_all(session, fd, words)
+            if keep:
+                found = [j for j in found if keep(j)]
+                fill_missing_descriptions(session, [j for j in found if j.source == "berlinstartupjobs"],
+                                          limit=25, short=200)
+            jobs.extend(found)
+        except Exception as exc:
+            log.warning("Job feeds failed: %s", exc)
+
     mail = sources.get("email_alerts") or {}
     if mail.get("enabled"):
         try:
@@ -229,6 +251,14 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
             discovery.probe(session, names, configured)
         except Exception as exc:
             log.warning("Looking up careers pages failed: %s", exc)
+        # companies watched directly (Berlin start-ups, data-tool companies, Indian start-ups): a few per round
+        if sources.get("target_companies", True):
+            from .. import targets
+            try:
+                discovery.probe(session, targets.names(), configured, limit=targets.PER_RUN,
+                                places=targets.INDIA_OR_GERMANY)
+            except Exception as exc:
+                log.warning("Looking up the watched companies failed: %s", exc)
         # every company hiring IT/data people in Germany (job agency, once a day): look up their pages too
         if sources.get("all_it_employers", True):
             from .. import employers

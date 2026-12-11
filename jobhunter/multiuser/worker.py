@@ -48,7 +48,8 @@ def search_note(result) -> str:
     if not isinstance(result, dict):
         return ""
     parts = [f"{k} {max(1, round(v / 60)) if v >= 30 else '<1'} min" for k, v in (result.get("took") or {}).items()]
-    return " · ".join(parts + [f"{result.get('new', 0)} new jobs"])
+    merged = f" · {result['merged']} duplicates merged" if result.get("merged") else ""
+    return " · ".join(parts + [f"{result.get('new', 0)} new jobs"]) + merged
 
 
 class Worker:

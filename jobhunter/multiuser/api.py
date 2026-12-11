@@ -10,10 +10,10 @@ import logging
 import os
 import re
 import time
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import quote, urlparse
 
-from sqlalchemy import and_, delete, func, insert, select, text, update
+from sqlalchemy import and_, case, delete, func, insert, or_, select, text, update
 
 from . import auth, queue
 from .files import make_files
@@ -30,6 +30,60 @@ OPEN = ("new", "prepared")
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-z]{2,}$", re.I)
 
 REPORTED_EXPIRED = "job closed (you reported it expired)"
+AGES = {"24h": 1, "3d": 3, "7d": 7}
+SOURCE_NAMES = {"arbeitsagentur": "Arbeitsagentur", "arbeitnow": "Arbeitnow", "englishjobs": "englishjobs.de",
+                "email": "Job alert email", "berlinstartupjobs": "Berlin Startup Jobs", "jobicy": "Jobicy",
+                "himalayas": "Himalayas", "remoteok": "Remote OK", "workingnomads": "Working Nomads",
+                "hn": "Hacker News", "databerlin": "Data Berlin", "greenhouse": "Greenhouse (company site)",
+                "lever": "Lever (company site)", "ashby": "Ashby (company site)", "personio": "Personio (company site)",
+                "smartrecruiters": "SmartRecruiters (company site)", "workday": "Workday (company site)",
+                "successfactors": "SuccessFactors (company site)", "recruitee": "Recruitee (company site)",
+                "teamtailor": "Teamtailor (company site)", "workable": "Workable (company site)",
+                "amazon": "Amazon jobs", "import": "Your import"}
+
+
+def source_name(s: str) -> str:
+    return SOURCE_NAMES.get(s, s)
+
+
+def _parse_when(text: str):
+    """(timestamp, has_time) of a posted date: '2026-12-11T03:23:07+00:00' or '2026-12-11'."""
+    from datetime import datetime, timezone
+    text = (text or "").strip()
+    if not text:
+        return None, False
+    try:
+        if len(text) > 10:
+            d = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if d.tzinfo is None:
+                d = d.replace(tzinfo=timezone.utc)
+            return d.timestamp(), True
+        return datetime.strptime(text[:10], "%Y-%m-%d").timestamp(), False
+    except ValueError:
+        return None, False
+
+
+def posted_ts(posted_at: str, collected_at: float | None) -> float:
+    ts, _ = _parse_when(posted_at)
+    return ts if ts is not None else (collected_at or 0)
+
+
+def posted_label(posted_at: str, collected_at: float | None) -> tuple[str, bool, bool]:
+    """('Posted 5h ago', fresh (<24h), the ad's own date?) for a card."""
+    ts, has_time = _parse_when(posted_at)
+    word = "Posted"
+    if ts is None:
+        if not collected_at:
+            return "", False, False
+        ts, has_time, word = collected_at, True, "Found"
+    if has_time:
+        hours = max(0, int((time.time() - ts) // 3600))
+        if hours < 48:
+            return f"{word} {hours}h ago" if hours else f"{word} just now", hours < 24, word == "Posted"
+        return f"{word} {hours // 24} days ago · {time.strftime('%Y-%m-%d', time.localtime(ts))}", False, word == "Posted"
+    days = (date.today() - date.fromtimestamp(ts)).days
+    label = {0: "today", 1: "yesterday"}.get(days, f"{days} days ago")
+    return f"Posted {label} · {posted_at[:10]}", days <= 0, True
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
 
@@ -128,6 +182,7 @@ background:#1d1a10;color:var(--gold2);border:1px solid #4a3f17}
 header .logo{margin-right:6px;white-space:nowrap;font-size:15px}header .logo i{width:26px;height:26px}
 .job{grid-template-columns:52px 1fr}.actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}main{padding:0 12px}}
 .imp summary{cursor:pointer;color:var(--gold2);font-weight:600}.imp form{margin-top:10px}
+.chip.fresh{background:rgba(212,175,55,.22);border-color:var(--gold);color:var(--gold2);font-weight:700}.chip.src{opacity:.85}
 </style>"""
 
 
@@ -564,13 +619,17 @@ def create_app(engine=None, files=None, box=None, http=None):
         return Response(js, media_type="application/javascript", headers={"Cache-Control": "max-age=300"})
 
     @app.get("/", response_class=HTMLResponse)
-    def home(request: Request, show: str = "open", country: str = "all", lang: str = "all", msg: str = "", err: str = ""):
+    def home(request: Request, show: str = "open", country: str = "all", lang: str = "all", source: str = "all",
+             age: str = "all", sort: str = "new", msg: str = "", err: str = ""):
         user = current(request)
         if not user:
             return go_login()
         uid = user["id"]
         country = country if country in ("all", "germany", "india") else "all"
         lang = lang if lang in ("all", "en", "de") else "all"
+        age = age if age in AGES else "all"
+        sort = sort if sort in ("new", "score") else "new"
+        source = source if re.fullmatch(r"[a-z0-9_]{1,30}", source or "") else "all"
         m, p = matches.c, postings.c
         with as_user(engine, uid) as conn:
             per_status = dict(conn.execute(select(m.status, func.count()).join(postings, p.uid == m.posting_uid)
@@ -579,21 +638,34 @@ def create_app(engine=None, files=None, box=None, http=None):
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         m.ai_summary, m.german_required,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
-                        p.collected_at)
+                        p.collected_at, p.source, p.sources)
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
             if country != "all":
                 q = q.where(p.region == country)
             if lang != "all":
                 q = q.where(func.coalesce(p.language, "en") == lang)
-            rows = conn.execute(q.order_by(m.score.desc(), p.seq.desc()).limit(300)).mappings().all()
+            if source != "all":
+                q = q.where((p.source == source) | p.sources.like(f"%{source}%"))
+            if age != "all":
+                day = (date.today() - timedelta(days=AGES[age])).isoformat()
+                q = q.where(or_(p.posted_at >= day, and_(func.coalesce(p.posted_at, "") == "",
+                                                          p.collected_at >= now() - AGES[age] * 86400 - 86400)))
+            order = [p.collected_at.desc(), m.score.desc()] if sort == "new" else [m.score.desc(), p.seq.desc()]
+            rows = conn.execute(q.order_by(*order).limit(300)).mappings().all()
+            if sort == "new":                            # newest posting first (found time when no date given)
+                rows = sorted(rows, key=lambda r: -posted_ts(r["posted_at"], r["collected_at"]))
+            my_sources = sorted({s for r in conn.execute(select(p.sources, p.source).join(
+                matches, m.posting_uid == p.uid).where(and_(m.user_id == uid, m.status.in_(OPEN)))).all()
+                for s in (r.sources or r.source or "").split(",") if s})
             waiting = conn.execute(select(tasks.c.kind, func.count()).where(and_(
                 tasks.c.user_id == uid, tasks.c.status.in_(["queued", "running"]))).group_by(tasks.c.kind)).all()
             making = {json.loads(r[0] or "{}").get("posting") for r in conn.execute(select(tasks.c.payload).where(and_(
                 tasks.c.user_id == uid, tasks.c.kind == "tailor", tasks.c.status.in_(["queued", "running"]))))}
             has_profile = conn.execute(select(func.length(func.coalesce(profiles.c.profile_yaml, "")))
                                        .where(profiles.c.user_id == uid)).scalar() or 0
-        keep = "".join(f"&{k}={v}" for k, v in (("country", country), ("lang", lang)) if v != "all")
+        keep = "".join(f"&{k}={v}" for k, v in (("country", country), ("lang", lang), ("source", source),
+                                                     ("age", age)) if v != "all") + ("&sort=score" if sort == "score" else "")
         tabs = "".join(
             f'<a class="{"on" if s == show else ""}" href="/?show={s}{keep}">{label} <span class="pill">{n}</span></a>'
             for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN))] +
@@ -606,6 +678,12 @@ def create_app(engine=None, files=None, box=None, http=None):
                    f'{options(country, [("all", "All countries"), ("germany", "Germany"), ("india", "India")])}</select></div>'
                    f'<div><label>Ad language</label><select name="lang" data-auto>'
                    f'{options(lang, [("all", "All languages"), ("en", "English"), ("de", "German")])}</select></div>'
+                   f'<div><label>Posted</label><select name="age" data-auto>'
+                   f'{options(age, [("all", "Any time"), ("24h", "Last 24 hours"), ("3d", "Last 3 days"), ("7d", "Last 7 days")])}</select></div>'
+                   f'<div><label>Source</label><select name="source" data-auto>'
+                   f'{options(source, [("all", "All sources")] + [(s, source_name(s)) for s in my_sources])}</select></div>'
+                   f'<div><label>Sort</label><select name="sort" data-auto>'
+                   f'{options(sort, [("new", "Newest first"), ("score", "Best match first")])}</select></div>'
                    f'<button class="btn g" data-save>Filter</button>'
                    f'{"<a class=\"btn g\" href=\"/?show=" + esc(show) + "\">Clear</a>" if keep else ""}</form>')
         notes = []
@@ -642,13 +720,14 @@ def create_app(engine=None, files=None, box=None, http=None):
                      f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
             if r["german_required"]:
                 chips.append('<span class="chip de">German required</span>')
-            posted = re.match(r"\d{4}-\d{2}-\d{2}", r["posted_at"] or "")
-            if posted:                                   # every card has a date: posted, else first found
-                chips.append(f'<span class="chip">Posted {posted.group(0)}</span>')
-            elif r["collected_at"]:
-                found = time.strftime("%Y-%m-%d", time.localtime(r["collected_at"]))
-                chips.append(f'<span class="chip" title="The ad gives no date; this is when Job Hunter first '
-                             f'found it">Found {found}</span>')
+            when, fresh, exact = posted_label(r["posted_at"], r["collected_at"])
+            if when:                                     # every card has a date: posted, else first found
+                tip = "" if exact else ' title="The ad gives no date: this is when Job Hunter first found it"'
+                chips.append(f'<span class="chip{" fresh" if fresh else ""}"{tip}>{esc(when)}</span>')
+            srcs = [s for s in (r["sources"] or r["source"] or "").split(",") if s]
+            if srcs:
+                chips.append(f'<span class="chip src" title="Found on: {esc(", ".join(source_name(s) for s in srcs))}">'
+                             f'{esc(source_name(srcs[0]))}{f" +{len(srcs) - 1}" if len(srcs) > 1 else ""}</span>')
             expired = (f'<form method="post" action="/jobs/{esc(r["posting_uid"])}/expired">'
                        f'<button class="btn g sm" title="The job page says it is closed or no longer found: '
                        f'take it off the list">✕ Expired</button></form>') if r["status"] in OPEN else ""
@@ -987,6 +1066,54 @@ def create_app(engine=None, files=None, box=None, http=None):
             return "Gmail could not be reached right now. Please try again in a minute."
         return ""
 
+    def coverage_report() -> str:
+        """Jobs per source (found in the last 24 h / 7 days, posted in the last 24 h), careers sites read,
+        feeds and their errors, duplicates merged. Counts only, no user data."""
+        import json as _json
+        p = postings.c
+        day, week = now() - 86400, now() - 7 * 86400
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        with engine.connect() as conn:
+            rows = conn.execute(select(
+                p.source, func.count(),
+                func.sum(case((p.collected_at >= day, 1), else_=0)),
+                func.sum(case((p.collected_at >= week, 1), else_=0)),
+                func.sum(case((p.posted_at >= yesterday, 1), else_=0)),
+                func.sum(case((p.closed.is_(False), 1), else_=0)),
+                func.sum(case((p.sources.like("%,%"), 1), else_=0)))
+                .group_by(p.source).order_by(func.count().desc())).all()
+            raw = conn.execute(select(service_settings.c.value, service_settings.c.updated_at)
+                               .where(service_settings.c.name == "coverage")).first()
+        cov = {}
+        if raw:
+            try:
+                cov = _json.loads(raw[0])
+            except ValueError:
+                cov = {}
+        trs = "".join(f"<tr><td>{esc(source_name(s or '?'))}</td><td>{d or 0}</td><td>{w or 0}</td><td>{f or 0}</td>"
+                      f"<td>{o or 0}</td><td>{n}</td><td>{m or 0}</td></tr>" for s, n, d, w, f, o, m in rows)
+        boards = cov.get("boards") or {}
+        brows = "".join(
+            f"<tr><td>{esc(k)}</td><td>{b.get('read', 0)}</td><td>{b.get('failed', 0)}</td><td>{b.get('jobs', 0)}</td>"
+            f"<td class='muted'>{esc(', '.join(f'{a}: {n}' for a, n in sorted((b.get('by_ats') or {}).items())))}</td></tr>"
+            for k, b in boards.items())
+        berrs = [e for b in boards.values() for e in b.get("errors") or []]
+        frows = "".join(
+            f"<tr><td>{esc(source_name(k))}</td><td>{time.strftime('%d %b %H:%M', time.localtime(v.get('at') or 0))}</td>"
+            f"<td>{v.get('jobs', 0)}</td><td class='muted'>{esc(v.get('error') or 'ok')}</td></tr>"
+            for k, v in sorted((cov.get("feeds") or {}).items()))
+        return (f'<div class="card"><h3>Sources</h3><p class="muted">Jobs per source: found in the last 24 hours / 7 days, '
+                f'posted since yesterday, still open, all time, and found on more than one site (kept once).'
+                f'{" Last search merged " + str(cov.get("merged", 0)) + " duplicates." if cov else ""}</p>'
+                f'<table><tr><th>Source</th><th>24 h</th><th>7 days</th><th>Posted &lt;24 h</th><th>Open</th>'
+                f'<th>All</th><th>On several sites</th></tr>{trs}</table>'
+                f'<h3 style="margin-top:18px">Company careers sites read in the last search</h3>'
+                f'<table><tr><th>Country</th><th>Read</th><th>Failed</th><th>Jobs</th><th>By system</th></tr>'
+                f'{brows or "<tr><td colspan=5>after the next search</td></tr>"}</table>'
+                + (f'<p class="muted">Errors: {esc("; ".join(berrs[:8]))}</p>' if berrs else "")
+                + f'<h3 style="margin-top:18px">Job feeds</h3><table><tr><th>Feed</th><th>Last read</th><th>Jobs</th>'
+                  f'<th>Status</th></tr>{frows or "<tr><td colspan=4>after the next search</td></tr>"}</table></div>')
+
     @app.get("/account/photo")
     def show_photo(request: Request):
         user = current(request)
@@ -1190,6 +1317,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                         for s, n, a, b, r in orphans)
         orphan_html = (f"<h3 style='margin-top:18px'>List entries without a job ad</h3><table><tr><th>Status</th><th>n</th>"
                        f"<th>first</th><th>last</th><th>e.g. reason</th></tr>{orows}</table>") if orows else ""
+        coverage_html = coverage_report()
         hrows = "".join(
             f"<tr><td>{'job search' if r['kind'] == 'collect' else esc(r['kind'])}</td><td>{esc(r['status'])}</td>"
             f"<td>{ago(r['locked_at'])}</td><td>{took(r)}</td><td class='muted'>{esc((r['error'] or '')[:120])}</td></tr>"
@@ -1220,7 +1348,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
-          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>
+          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>

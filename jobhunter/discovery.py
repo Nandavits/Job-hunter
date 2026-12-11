@@ -149,7 +149,7 @@ def _quiet_get(session, url: str, **kw):
     return resp if resp.status_code == 200 else None
 
 
-def probe_one(session, name: str, slug: str, strict: bool = False) -> dict | None:
+def probe_one(session, name: str, slug: str, strict: bool = False, places=None) -> dict | None:
     """Is there a careers page for `name` at `slug`? Returns the company entry, or None.
     strict (a shortened name like 'amazon' for 'Amazon Business EU SARL'): only boards that name the company."""
     resp = _quiet_get(session, f"https://boards-api.greenhouse.io/v1/boards/{slug}")
@@ -173,6 +173,14 @@ def probe_one(session, name: str, slug: str, strict: bool = False) -> dict | Non
             offers = []
         if offers and any(_same_company(name, o.get("company_name") or "") for o in offers):
             return {"ats": "recruitee", "slug": slug}
+    resp = _quiet_get(session, f"https://apply.workable.com/api/v1/widget/accounts/{slug}")
+    if resp is not None:
+        try:
+            board = resp.json()
+        except ValueError:
+            board = {}
+        if board.get("jobs") and _same_company(name, board.get("name") or ""):
+            return {"ats": "workable", "slug": slug}
     resp = _quiet_get(session, f"https://{slug}.teamtailor.com/jobs.rss")
     if resp is not None and "<item>" in resp.text:
         title = re.search(r"<title>(.*?)</title>", resp.text, re.S)
@@ -180,6 +188,7 @@ def probe_one(session, name: str, slug: str, strict: bool = False) -> dict | Non
             return {"ats": "teamtailor", "slug": slug}
     if strict:
         return None
+    places = places or GERMANY
     # These boards don't name the company: only keep them when they have jobs in Germany.
     resp = _quiet_get(session, f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
     if resp is not None:
@@ -187,7 +196,7 @@ def probe_one(session, name: str, slug: str, strict: bool = False) -> dict | Non
             jobs = resp.json().get("jobs") or []
         except ValueError:
             jobs = []
-        if any(GERMANY.search(str(j.get("location", "")) + str(j.get("address", ""))) for j in jobs):
+        if any(places.search(str(j.get("location", "")) + str(j.get("address", ""))) for j in jobs):
             return {"ats": "ashby", "slug": slug}
     for host, region in (("https://api.lever.co", ""), ("https://api.eu.lever.co", "eu")):
         resp = _quiet_get(session, f"{host}/v0/postings/{slug}", params={"mode": "json"})
@@ -196,7 +205,7 @@ def probe_one(session, name: str, slug: str, strict: bool = False) -> dict | Non
                 jobs = resp.json()
             except ValueError:
                 jobs = []
-            if isinstance(jobs, list) and any(GERMANY.search(str(j.get("categories", ""))) for j in jobs):
+            if isinstance(jobs, list) and any(places.search(str(j.get("categories", ""))) for j in jobs):
                 return {"ats": "lever", "slug": slug, **({"region": region} if region else {})}
     resp = _quiet_get(session, f"https://api.smartrecruiters.com/v1/companies/{slug}/postings",
                       params={"country": "de", "limit": 1})
@@ -234,16 +243,16 @@ def _pick(names, data, configured, limit):
     return picked
 
 
-def _probe_name(session, name):
+def _probe_name(session, name, places=None):
     for i, slug in enumerate(slugs_for(name)):
-        entry = probe_one(session, name, slug, strict=i >= 2)      # 3rd/4th guesses are shortened names
+        entry = probe_one(session, name, slug, strict=i >= 2, places=places)   # 3rd/4th: shortened names
         if entry:
             return entry
     return None
 
 
 def probe(session, names, configured: list[dict] | None = None, path=None,
-          limit: int = PROBE_PER_RUN, workers: int = 8) -> int:
+          limit: int = PROBE_PER_RUN, workers: int = 8, places=None) -> int:
     """Look up careers pages for these companies (several at once). Returns how many were found."""
     data = load(path)
     picked = _pick(names, data, configured, limit)
@@ -251,7 +260,7 @@ def probe(session, names, configured: list[dict] | None = None, path=None,
         return 0
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        results = list(pool.map(lambda n: _probe_name(session, n), picked))
+        results = list(pool.map(lambda n: _probe_name(session, n, places), picked))
     data = load(path)                                   # fresh: the run may have marked pages meanwhile
     tried = data.setdefault("_tried", {})
     known_keys = set(data) | {_key(c) for c in configured or [] if c.get("ats") and c.get("slug")}

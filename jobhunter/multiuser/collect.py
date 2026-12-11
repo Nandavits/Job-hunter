@@ -11,18 +11,20 @@ every job site sees 100 visitors. Here:
 """
 from __future__ import annotations
 
+import re
+import json
 import time
 import logging
 from datetime import date
 
 import yaml
-from sqlalchemy import and_, func, insert, select, update
+from sqlalchemy import and_, delete, func, insert, select, update
 from sqlalchemy.engine import Engine
 
 from ..config import Settings
 from ..models import Job
 from .queue import enqueue
-from .schema import matches, now, postings, profiles, secrets_table, usage, users
+from .schema import matches, now, postings, profiles, secrets_table, service_settings, usage, users
 
 log = logging.getLogger("jobhunter")
 SLOT = 30 * 60                    # one collect round every 30 minutes
@@ -136,6 +138,23 @@ def country_of(location: str, searched: str) -> str:
     return "india" if INDIA_PLACES.search(location or "") else searched
 
 
+GENDER = re.compile(r"\((?:[mwfdx]\s*/\s*){1,3}[mwfdx]\)|\(all genders?\)|\(gn\)|\(m/w/d\)|\*\w*|\bm/w/d\b|\bm/f/d\b",
+                    re.I)
+OFFICIAL = {"greenhouse", "lever", "ashby", "personio", "smartrecruiters", "workday", "successfactors", "recruitee",
+            "teamtailor", "workable", "amazon"}       # the company's own careers site: its link is the one to keep
+
+
+def dedupe_key(company: str, title: str, location: str) -> str:
+    """'Acme GmbH' + 'Data Analyst (m/f/d)' + 'Berlin, Germany' -> 'acme|data analyst|berlin'."""
+    from .importer import company_key, norm
+    city = norm((location or "").split(",")[0].split("/")[0].split(";")[0])
+    city = re.sub(r"\b(remote|hybrid|germany|deutschland)\b", "", city).strip() or "-"
+    return f"{company_key(company)}|{norm(GENDER.sub(' ', title or ''))}|{city}"[:200]
+
+
+MERGED = [0]        # duplicates merged since the process started (for the search note)
+
+
 def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
     """Insert jobs not seen before; refresh last_seen (and a longer ad text) of known ones. Returns new ones."""
     if not jobs:
@@ -159,7 +178,25 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                         values["language"] = ad_language(job.title, job.description)
                     conn.execute(update(postings).where(postings.c.uid == uid).values(**values))
                     continue
+                key = dedupe_key(job.company, job.title, job.location)
+                twin = conn.execute(select(postings.c.uid, postings.c.source, postings.c.sources, postings.c.description,
+                                           postings.c.posted_at).where(and_(
+                    postings.c.dedupe_key == key, postings.c.closed.is_(False)))).first() if job.company else None
+                if twin:                                 # the same job from another site: one entry, all sources
+                    merged = ",".join(dict.fromkeys([s for s in (twin.sources or twin.source or "").split(",") if s]
+                                                    + [job.source]))
+                    values = {"sources": merged, "last_seen": now()}
+                    if job.source in OFFICIAL and twin.source not in OFFICIAL:
+                        values.update(source=job.source, url=job.url, apply_url=job.apply_url or job.url)
+                    if len(job.description or "") > len(twin.description or ""):
+                        values.update(description=job.description, language=ad_language(job.title, job.description))
+                    if job.posted_at and (not twin.posted_at or job.posted_at < twin.posted_at):
+                        values["posted_at"] = job.posted_at     # the earliest date any site gives
+                    conn.execute(update(postings).where(postings.c.uid == twin.uid).values(**values))
+                    MERGED[0] += 1
+                    continue
                 conn.execute(insert(postings).values(
+                    dedupe_key=key, sources=job.source,
                     uid=uid, source=job.source, external_id=job.external_id, company=job.company, title=job.title,
                     location=job.location, url=job.url, apply_url=job.apply_url, description=job.description,
                     posted_at=job.posted_at, remote=job.remote, region=country_of(job.location, region),
@@ -227,6 +264,7 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         for region in regions_of(p["region"]):              # a user can search Germany and India
             by_region.setdefault(region, []).append((p, for_region(s, region)))
     result = {"users": len(people), "collected": 0, "new": 0, "took": {}}
+    merged_before = MERGED[0]
     clock = time.monotonic()
 
     def lap(name: str) -> None:
@@ -257,6 +295,15 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         except Exception as exc:                            # never let the check stop the search
             log.warning("Expiry check failed: %s", exc)
         lap("expiry check")
+    result["merged"] = MERGED[0] - merged_before
+    try:                                                    # what each source brought: for the admin page
+        from ..collectors import LAST_STATS, feeds
+        with engine.begin() as conn:
+            conn.execute(delete(service_settings).where(service_settings.c.name == "coverage"))
+            conn.execute(insert(service_settings).values(name="coverage", updated_at=now(), value=json.dumps(
+                {"boards": LAST_STATS.get("boards", {}), "feeds": feeds.status(), "merged": result["merged"]})))
+    except Exception as exc:
+        log.warning("Coverage not saved: %s", exc)
     slot = int(now() // SLOT)
     with engine.begin() as conn:
         for p in people:

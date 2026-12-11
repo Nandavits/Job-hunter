@@ -155,7 +155,7 @@ SMARTRECRUITERS = [("Primark", "Primark"), ("Visa", "Visa"), ("IKEA", "IKEA"), (
 # entry by entry, then tested like every candidate above before they are used.
 SCOUT_URL = "https://raw.githubusercontent.com/Nandavits/Job-hunter/main/sources/boards.json"
 SCOUT_ATS = {"greenhouse", "lever", "ashby", "personio", "smartrecruiters", "workday", "successfactors",
-             "teamtailor", "recruitee"}
+             "teamtailor", "recruitee", "workable"}
 _SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$")
 
 

@@ -146,3 +146,13 @@ def _no_problem_emails(tmp_path, monkeypatch):
     from jobhunter import alerts
     monkeypatch.setattr(alerts, "FILE", tmp_path / "alerts-sent.json")
     monkeypatch.setattr("jobhunter.notify.send_email", lambda *a, **k: False)
+
+
+@pytest.fixture(autouse=True)
+def _no_real_feeds_or_watched_companies(tmp_path, monkeypatch):
+    """Tests never read the real job feeds or look up the watched companies (tests of them switch back on)."""
+    from jobhunter.collectors import feeds
+    from jobhunter import targets
+    monkeypatch.setattr(feeds, "STATE_FILE", tmp_path / "feeds-state.json")
+    monkeypatch.setattr(feeds, "FEEDS", {})
+    monkeypatch.setattr(targets, "PER_RUN", 0)

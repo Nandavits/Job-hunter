@@ -1156,8 +1156,8 @@ def test_every_job_card_has_a_date(client):
     save_postings(engine, [dated, undated], "germany")
     run_match(engine, uid)
     page_ = c.get("/").text
-    assert "Posted 2026-12-09" in page_
-    assert "Found " + time.strftime("%Y-%m-%d") in page_
+    assert "Posted " in page_ and "2026-12-09" in page_
+    assert "Found just now" in page_ and "chip fresh" in page_          # under 24 hours: highlighted
 
 
 def test_expired_button_and_short_limit_for_jobs_that_cannot_be_checked(client, env):
@@ -1187,3 +1187,58 @@ def test_expired_button_and_short_limit_for_jobs_that_cannot_be_checked(client, 
         st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)
                                .where(schema.matches.c.user_id == friend)).all())
     assert st[old_ej.uid] == "skipped" and st[old_other.uid] == "new"
+
+
+def test_same_job_from_several_sites_is_kept_once_with_the_official_link(env):
+    from jobhunter.multiuser.collect import MERGED
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    board = job(1, title="Data Engineer (m/f/d)")
+    board.company, board.location, board.source, board.url = "Acme GmbH", "Berlin, Germany", "englishjobs", "https://englishjobs.de/clickout/1"
+    official = job(2, title="Data Engineer (all genders)")
+    official.company, official.location, official.source = "ACME", "Berlin", "greenhouse"
+    official.url, official.posted_at = "https://boards.greenhouse.io/acme/jobs/9", "2026-12-08"
+    before = MERGED[0]
+    save_postings(engine, [board], "germany")
+    save_postings(engine, [official], "germany")
+    with engine.connect() as conn:
+        rows = conn.execute(select(schema.postings)).mappings().all()
+    assert len(rows) == 1 and MERGED[0] == before + 1
+    assert rows[0]["url"].startswith("https://boards.greenhouse.io") and rows[0]["sources"] == "englishjobs,greenhouse"
+    assert rows[0]["posted_at"] == "2026-12-08"
+    run_match(engine, a)
+    with engine.connect() as conn:
+        assert conn.execute(select(func.count()).select_from(schema.matches)).scalar() == 1
+
+
+def test_job_list_filters_by_age_and_source_newest_first(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    old, new = job(1), job(2)
+    old.posted_at = time.strftime("%Y-%m-%d", time.localtime(time.time() - 6 * 86400))
+    new.posted_at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 3 * 3600))
+    new.source = "berlinstartupjobs"
+    save_postings(engine, [old, new], "germany")
+    run_match(engine, uid)
+    page_ = c.get("/").text
+    assert page_.index(new.uid) < page_.index(old.uid)                  # newest first
+    assert "Posted 3h ago" in page_ and "Berlin Startup Jobs" in page_
+    assert old.uid not in c.get("/?age=24h").text and new.uid in c.get("/?age=24h").text
+    assert old.uid in c.get("/?age=7d").text
+    only = c.get("/?source=berlinstartupjobs").text
+    assert new.uid in only and old.uid not in only
+
+
+def test_admin_shows_jobs_per_source(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    j = job(1)
+    j.source = "berlinstartupjobs"
+    save_postings(engine, [j], "germany")
+    page_ = c.get("/admin").text
+    assert "Sources" in page_ and "Berlin Startup Jobs" in page_ and "Job feeds" in page_
