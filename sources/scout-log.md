@@ -681,3 +681,15 @@
 **Suggested:**
 - Cloudflight (career.cloudflight.io) – Data Analyst / Data Scientist, Data Engineer, Data Warehouse Architect in Cologne/Frankfurt/Hamburg/Kiel/Munich; Teamtailor on its own domain, slug not visible – try `python -m jobhunter discover https://career.cloudflight.io` on the laptop.
 - VR-Karriereportal (vr.de/karriere/jobs) – shared job board of the German cooperative banks (Volksbanken/Raiffeisenbanken), incl. data-analysis working students; German only; needs a custom reader; robots.txt not checked (page fetch failed from the sandbox).
+
+## 2026-12-12 (second run)
+
+**Searched:** builtin.com Germany/Berlin data-analyst and data-engineer result pages for employer names (Advantest, Nebius, Mozilla, BIT Capital, Billigence, Skalar, Seqana, Kadmos, Cortex Reply, Essity…); "Remote Germany" data roles on Greenhouse/Lever/Ashby (mostly jobgether re-posts); Workday/SmartRecruiters/Personio/Recruitee/EU-Greenhouse site searches for data working students; Reply group boards; public-sector IT and think tanks (publicplan, ITZBund, interface, Hertie School, ZEW, IfW Kiel); fintechs not listed yet (Ebury, Banxware, Holvi/Kontist/Penta, Exporo); legal tech (Noxtua, Legal Hero, JUPUS, Legora); semiconductors/telecoms (AMD, X-FAB, Deutsche Glasfaser); Munich/Hamburg start-up job boards (munich-startup.de, topstartups.io, eurotoptech.com); Reddit/blog "where to find data jobs in Germany" (only known boards).
+
+**Added to boards.json (2):** Greenhouse – Mozilla ("mozilla", posts "Remote Germany" roles with euro pay; job page opened and open), Orcrist Technologies (EU Greenhouse "orcristtechnologies", Geospatial Data Engineer/Scientist, Berlin/Dresden; board page opened). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** BIT Capital (Personio "bitcap"), Cortex Reply (Recruitee "cortexreply"), Banxware (Personio), Skalar, Seqana (join.com) – already via Arbeitnow; Ebury (EU Greenhouse, German roles are sales only); Nebius (Greenhouse redirects to careers.nebius.com; data roles in Amsterdam); GitLab (data roles North America); SAS Institute Heidelberg (iCIMS, not supported); msg group (already a candidate in bigcompanies; SAP e-Recruiting); Advantest Böblingen (data-analyst ads only on aggregators, ATS not identified); X-FAB (jobs.xfab.com SAP-style site, engineering roles only); Experteer (email applications); interface / IfW Kiel / ZEW (own pages, few and old data posts); munich-startup.de (38 jobs, none data), topstartups.io and eurotoptech.com (paywalled/US-centric).
+
+**Suggested:**
+- Deutsche Glasfaser (Düsseldorf/Borken) – (Junior) Data & Analytics Engineer, Data Engineer BI, Product Analyst; ATS not identified, ads already reach the job agency feed.
+- Mercury Media Technology (Hamburg/remote Germany, getmercury.softgarden.io) – Data Engineer; joins the softgarden list (Nect, Hypoport, Wikimedia Deutschland).

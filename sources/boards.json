@@ -2690,6 +2690,21 @@
       "site": "Aareon",
       "found": "2026-12-12",
       "why": "Mainz property-management software firm; Data Platform Engineer and data/operations working-student roles; Workday apply link seen on a Mainz working-student ad"
+    },
+    {
+      "name": "Mozilla (remote Germany)",
+      "ats": "greenhouse",
+      "slug": "mozilla",
+      "found": "2026-12-12",
+      "why": "Firefox maker; posts roles as 'Remote Germany' with euro pay ranges (e.g. Staff SRE open, Contract Senior Data Analyst Firefox seen)"
+    },
+    {
+      "name": "Orcrist Technologies (Berlin/Dresden)",
+      "ats": "greenhouse",
+      "slug": "orcristtechnologies",
+      "region": "eu",
+      "found": "2026-12-12",
+      "why": "German AI and data company; EU board page opened with 19 openings incl. Geospatial Data Engineer and Geospatial Data Scientist (remote), Berlin/Dresden roles"
     }
   ]
 }
