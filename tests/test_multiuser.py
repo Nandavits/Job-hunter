@@ -1483,3 +1483,16 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     assert c.post("/mcp/" + "x" * 40, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
     c.post("/account/mcp/delete")
     assert c.post(path, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404   # revoked
+
+
+def test_mcp_is_reachable_from_claudes_servers_without_an_origin_header(client):
+    import re as _re
+    from fastapi.testclient import TestClient
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    path = "/mcp/" + _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp").text).group(1)
+    bare = TestClient(c.app)                       # like Claude's servers: no cookie, no Origin, no Referer
+    r = bare.post(path, json={"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                              "params": {"protocolVersion": "2025-06-18", "capabilities": {}}})
+    assert r.status_code == 200 and r.json()["result"]["serverInfo"]["name"] == "job-hunter"
+    assert bare.post("/account/mcp").status_code == 403           # everything else still needs Job Hunter's page

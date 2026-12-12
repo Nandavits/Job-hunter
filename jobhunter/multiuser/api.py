@@ -234,7 +234,11 @@ def create_app(engine=None, files=None, box=None, http=None):
     # ------------------------------------------------------------------ plumbing
     @app.middleware("http")
     async def headers(request: Request, call_next):
-        if request.method == "POST" and not request.url.path.startswith("/auth/google") and not same_origin(request):
+        # The MCP connector is called by Claude's servers (no Origin header) and is protected by its own secret
+        # token, not by the login cookie, so the same-page check that stops cross-site forms does not apply to it.
+        is_mcp = request.url.path.startswith("/mcp/")
+        if request.method == "POST" and not is_mcp and not request.url.path.startswith("/auth/google") \
+                and not same_origin(request):
             return PlainTextResponse("This form must be sent from Job Hunter's own page.", status_code=403)
         resp = await call_next(request)
         resp.headers.update({
