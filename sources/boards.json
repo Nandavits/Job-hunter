@@ -2705,6 +2705,21 @@
       "region": "eu",
       "found": "2026-12-12",
       "why": "German AI and data company; EU board page opened with 19 openings incl. Geospatial Data Engineer and Geospatial Data Scientist (remote), Berlin/Dresden roles"
+    },
+    {
+      "name": "Razor Group (Berlin)",
+      "ats": "greenhouse",
+      "slug": "razorgroupgmbh",
+      "region": "eu",
+      "found": "2026-12-12",
+      "why": "Berlin e-commerce brand aggregator with a Tech & Analytics team (Senior Data Scientist Decision Engine seen); EU board page opened with open Berlin roles; not on Arbeitnow"
+    },
+    {
+      "name": "Vestas (Hamburg)",
+      "ats": "successfactors",
+      "host": "careers.vestas.com",
+      "found": "2026-12-12",
+      "why": "Wind-turbine maker with a large Hamburg office; Manager Performance & Data Analytics, Lead Cost Analyst, Junior Financial Analyst ads in Hamburg; SuccessFactors confirmed by rmkcdn assets"
     }
   ]
 }

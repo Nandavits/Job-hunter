@@ -693,3 +693,15 @@
 **Suggested:**
 - Deutsche Glasfaser (Düsseldorf/Borken) – (Junior) Data & Analytics Engineer, Data Engineer BI, Product Analyst; ATS not identified, ads already reach the job agency feed.
 - Mercury Media Technology (Hamburg/remote Germany, getmercury.softgarden.io) – Data Engineer; joins the softgarden list (Nect, Hypoport, Wikimedia Deutschland).
+
+## 2026-12-12 (third run)
+
+**Searched:** names no list had yet (Razor Group, ELEMENT Insurance, Medwing, Hamburger Hochbahn, naturstrom, DB Systel, TJX Europe, Vestas, GALERIA, NORMA, ZS Associates, Alvarez & Marsal, Dematic/SSI Schäfer/Swisslog, Sana Kliniken, Porsche Digital); Workable boards (Job Hunter reads them, no scout entry yet) for German data roles; EU-Greenhouse/Ashby/Lever site searches for Berlin/Munich/Hamburg data analysts and working students (results mostly aggregators or covered companies); trainee/graduate 2027 data programmes (Deloitte, MAN, DKB, Nexi – known); Frankfurt working-student data roles (Deutsche Börse, Lufthansa – covered); German "Data Analyst Jobbörse Tipps" and Reddit/blog "best job sites" posts (only known boards).
+
+**Added to boards.json (2):** Greenhouse EU – Razor Group ("razorgroupgmbh", Berlin, Tech & Analytics/Decision Engine team); SAP career site – Vestas (careers.vestas.com, Hamburg performance/data-analytics and analyst roles). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** carbmee (Personio, already via Arbeitnow), getolo (Workable, Head of Data only – too senior), ELEMENT Insurance (jobs only on aggregators/WTTJ), Talon.One, Ninox, Makersite, emnify (already seen/covered), TJX Europe (German roles are retail/logistics; data roles in Watford), ZS Associates (iCIMS, not supported), Alvarez & Marsal (ads on JobTeaser/aggregators, ATS not identified), KUKA/Swisslog (kuka.com already in SF_DOMAINS), Porsche Digital (own career pages, ATS hidden), Nexi (again, removed), aijobs.net (redirects to foorilla.com).
+
+**Suggested:**
+- BVG (bvg.de/karriere) – Berlin transit operator, Werkstudierende Web- und App-Analyse and other data roles; own career site, software not identified; German-language.
+- ZS Associates (Frankfurt) – Decision Analytics / Data Science Associate Consultant and intern roles; iCIMS, would need a new reader.
