@@ -2674,6 +2674,22 @@
       "region": "eu",
       "found": "2026-12-11",
       "why": "ERP software start-up, remote in Germany with hubs in Augsburg/Berlin/Munich; (Senior) Data Scientist role open"
+    },
+    {
+      "name": "ARX Robotics (Munich)",
+      "ats": "greenhouse",
+      "slug": "arxroboticsgmbh",
+      "found": "2026-12-12",
+      "why": "Munich defence-robotics scale-up; board answers with ~50 openings, incl. Senior Data Engineer Simulation & Cloud and Staff Robotics Data Engineer (Munich/Berlin)"
+    },
+    {
+      "name": "Aareon (Mainz)",
+      "ats": "workday",
+      "host": "aareon.wd103.myworkdayjobs.com",
+      "tenant": "aareon",
+      "site": "Aareon",
+      "found": "2026-12-12",
+      "why": "Mainz property-management software firm; Data Platform Engineer and data/operations working-student roles; Workday apply link seen on a Mainz working-student ad"
     }
   ]
 }

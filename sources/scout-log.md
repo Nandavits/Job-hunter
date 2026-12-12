@@ -669,3 +669,15 @@
 **Suggested:**
 - eu.tech.jobs (aramente.github.io/eu-tech-jobs) – open-data aggregator, ~13,400 EU tech jobs from ~1,250 companies, daily refresh, Germany and "Data" filters; has an RSS feed (feed.xml), a public GitHub repo and a Hugging Face dataset – a cheap feed reader, and its company list could seed new boards; English; licence/terms not checked.
 - PHOENIX group (jobs.phoenixgroup.eu, Mannheim) – Data Analyst Trading Analytics, Data Analyst, Data Scientist (English ads); own career site, software not identified.
+
+## 2026-12-12
+
+**Searched:** credit bureaus and data/marketing-data firms (SCHUFA, Creditreform, CRIF, Dun & Bradstreet, Acxiom, emetriq, PAYBACK again); Ashby/Lever/Greenhouse/Teamtailor/Recruitee/Workday site searches for data roles and working students in Berlin, Munich, Hamburg, Cologne/Düsseldorf, Karlsruhe/Stuttgart, Leipzig/Dresden (results mostly aggregators or covered companies); property software and finance (Aareon, MLP, NRW.BANK/L-Bank, Volksbanken); public sector (DRV Bund, Bundesbank, Destatis – already seen); Berlin funded-startup lists 2026 (Peec AI, Plato, Almetra, Freshflow, Kombo, Tower…); defence tech (ARX Robotics, Quantum Systems); data consultancies (Cloudflight, iteratec); expat "best job sites Germany 2026" posts (only known boards).
+
+**Added to boards.json (2):** Greenhouse – ARX Robotics ("arxroboticsgmbh", Munich data-engineer roles; board page opened, ~50 openings); Workday – Aareon (aareon.wd103 / Aareon, Mainz). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Peec AI, Plato, Almetra, vivenu, Dun & Bradstreet (Lever "dnb"), Quantum Systems, 1KOMMA5°, emetriq (already via Arbeitnow); Acxiom Deutschland (no open jobs); SCHUFA and Creditreform (ATS not identified; ads on StepStone); MLP, NRW.BANK (no supported system found); Freshflow (Notion page, apply by email); TK Elevator again (jobs.tkelevator.com Working Student Data Analytics Düsseldorf open, ATS still not identified); ABOUT YOU (covered).
+
+**Suggested:**
+- Cloudflight (career.cloudflight.io) – Data Analyst / Data Scientist, Data Engineer, Data Warehouse Architect in Cologne/Frankfurt/Hamburg/Kiel/Munich; Teamtailor on its own domain, slug not visible – try `python -m jobhunter discover https://career.cloudflight.io` on the laptop.
+- VR-Karriereportal (vr.de/karriere/jobs) – shared job board of the German cooperative banks (Volksbanken/Raiffeisenbanken), incl. data-analysis working students; German only; needs a custom reader; robots.txt not checked (page fetch failed from the sandbox).
