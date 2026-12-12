@@ -705,3 +705,15 @@
 **Suggested:**
 - BVG (bvg.de/karriere) – Berlin transit operator, Werkstudierende Web- und App-Analyse and other data roles; own career site, software not identified; German-language.
 - ZS Associates (Frankfurt) – Decision Analytics / Data Science Associate Consultant and intern roles; iCIMS, would need a new reader.
+
+## 2026-12-12 (fourth run)
+
+**Searched:** Munich/Hamburg/Cologne funded start-up lists (fundup.ai, vcbacked: Procuros, shipzero, OceanScore, Blockbrain, SPARETECH…); fintechs no list had (finAPI, iwoca, Pleo, Tink); D2C/e-commerce brands (Bergzeit, Snocks, More Nutrition/ESN, Avocadostore, Rohlik/Knuspr, Carhartt WIP, Levi's Dorsten, Groupe SEB/WMF); EU bodies in Germany (EASA Cologne, ESA Darmstadt/Cologne, EIOPA); transport and airports (DFS, Munich Airport, Fraport, MVV/KVB/Rheinbahn); data consultancies (Forte Digital, Campana & Schott, Quistor); Workable/Ashby/EU-Greenhouse/Personio/Teamtailor site searches for data working students; enhancv/wearedevelopers/climatebase listings to identify employers; Reddit/teamblind "which job board worked" posts (only known boards).
+
+**Added to boards.json (1):** Workable – Quistor ("quistor", Ettlingen; DACH Junior Consultant Data Analytics, Werkstudent KI). Board API not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Flightright Group, shipzero, OceanScore, iwoca, Rohlik, Carhartt WIP, metycle, The Quality Group (already via Arbeitnow); Blockbrain (EU Greenhouse "blockbraingmbh" has no openings now); finAPI (Personio "finapi-gmbh" only has sales/legal; the data working-student role is apply-by-email); OceanScore (Factorial HR, not supported); Groupe SEB/WMF (Taleo/selectminds, not supported); Pinterest Berlin (marketing roles only); Levi's (Workday tenant not found; Dorsten roles are logistics); EASA (careers.easa.europa.eu) and ESA (jobs.esa.int) – SAP career sites with Cologne/Darmstadt data/AI traineeships, but posts are limited to EU/ESA-member nationals, so skipped; Nexi graduate programme (expired); IntegrityNext/Vytal (stale climatebase ads).
+
+**Suggested:**
+- Forte Digital (fortedigital.com/de/jobs, Berlin-Kreuzberg) – Working Student Data Analytics, Data Analyst & Researcher, Analytics Engineer, Data Engineer; own career pages, apply system not visible – try `python -m jobhunter discover https://fortedigital.com/de/jobs` on the laptop.
+- eu-careers.europa.eu (EPSO) – official EU job portal incl. agencies in Germany (EASA, EIOPA, ECB traineeships); most posts need EU citizenship, so only worth it if that applies.
