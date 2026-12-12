@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import secrets
 import time
 from datetime import date, timedelta
@@ -221,7 +220,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, 
                         f"job card in Job Hunter."), False
     if name == "add_application":
         from .importer import record_applications
-        updated, kept, left = record_applications(engine, as_user, uid, [row])
+        updated, kept, _left = record_applications(engine, as_user, uid, [row])
         if updated:
             return f"Recorded: {row['title']} – {row['company']} is '{row['status']}' in your list.", False
         if kept:
