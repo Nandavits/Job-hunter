@@ -393,6 +393,10 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
 can read and change your job list and download your CVs, so keep it like a password. Making a new one for
 {esc(name)} switches this one off; your other assistants' addresses keep working.</p>
 <p><code style="word-break:break-all;font-size:15px">{esc(url)}</code></p>
+<p><b>Only the secret</b> (the part after <code>/mcp/</code>, for assistants like Muse that ask for it separately).
+Click in the box, press <b>Ctrl+A</b>, then <b>Ctrl+C</b>: that copies all of it, including any "-" or "_".</p>
+<input readonly value="{esc(token)}" style="font-family:monospace;font-size:15px;width:100%" aria-label="Secret">
+<p class="muted">Address for Muse (it refuses the sslip.io one): <code>https://nanjobhunter.duckdns.org/mcp/</code> + the secret.</p>
 <h3>Add it to Claude</h3><ol><li>claude.ai → Settings → Connectors → <b>Add custom connector</b></li>
 <li>Name: <b>Job Hunter</b>, URL: the address above → Add.</li>
 <li>In a chat, turn the connector on and ask e.g. “What are my newest open jobs?”</li></ol>
