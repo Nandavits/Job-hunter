@@ -396,11 +396,25 @@ def _m18_via(conn: Connection) -> None:
         conn.exec_driver_sql("ALTER TABLE postings ADD COLUMN via VARCHAR(40) DEFAULT ''")
 
 
+def _m19_unhide_short_ads(conn: Connection) -> None:
+    """Jobs hidden only because their ad text was short come back: they are scored again with today's rules
+    (a short ad no longer hides a job). Statuses you set and jobs with a CV are never touched."""
+    from sqlalchemy import and_, delete, func, select, update
+    gone = conn.execute(delete(matches).where(and_(
+        matches.c.status == "skipped", matches.c.excluded_reason == "no ad text to check skills and experience",
+        matches.c.cv_key == ""))).rowcount
+    if gone:
+        last = conn.execute(select(func.max(postings.c.seq))).scalar() or 0
+        back = max(0, last - 6000)
+        conn.execute(update(users).where(users.c.matched_upto > back).values(matched_upto=back))
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
-              _m16_dedupe, _m17_merge_old_duplicates, _m18_via]
+              _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
+              _m19_unhide_short_ads]
 
 
 def migrate(engine: Engine) -> int:

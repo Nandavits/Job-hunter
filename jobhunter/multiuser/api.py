@@ -194,6 +194,7 @@ header .logo{margin-right:6px;white-space:nowrap;font-size:15px}header .logo i{w
 .job{grid-template-columns:52px 1fr}.actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}main{padding:0 12px}}
 .imp summary{cursor:pointer;color:var(--gold2);font-weight:600}.imp form{margin-top:10px}
 .chip.fresh{background:rgba(212,175,55,.22);border-color:var(--gold);color:var(--gold2);font-weight:700}.chip.src{opacity:.85}
+.chip.warn{border-color:#e5a54b;color:#f3c37a}
 </style>"""
 
 
@@ -649,7 +650,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
                         m.ai_summary, m.german_required,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
-                        p.collected_at, p.source, p.sources, p.via)
+                        p.collected_at, p.source, p.sources, p.via, func.length(p.description).label("adlen"))
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
             if country != "all":
@@ -731,6 +732,10 @@ def create_app(engine=None, files=None, box=None, http=None):
                      f'{"German ad" if r["language"] == "de" else "English ad"}</span>']
             if r["german_required"]:
                 chips.append('<span class="chip de">German required</span>')
+            if (r["adlen"] or 0) <= 200 and r["status"] in OPEN:
+                chips.append('<span class="chip warn" title="Only a short snippet of this ad could be read, so '
+                             'skills, experience and German were not checked: open the job to judge it">'
+                             'Not checked – open the ad</span>')
             when, fresh, exact = posted_label(r["posted_at"], r["collected_at"], r["source"])
             if when:                                     # every card has a date: posted, else first found
                 tip = "" if exact else (' title="The day this site listed it; the company may have posted it '

@@ -1382,3 +1382,24 @@ def test_admin_can_retry_failed_tasks(client):
     with engine.connect() as conn:
         assert conn.execute(select(schema.tasks.c.status)).scalar() == "queued"
     assert queue.retry_failed_if_asked(engine) == 0                     # once per press
+
+
+def test_jobs_hidden_for_a_short_ad_come_back_marked_not_checked(client):
+    from jobhunter.multiuser.schema import _m19_unhide_short_ads
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        uid = conn.execute(select(schema.users.c.id)).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=uid, profile_yaml=PROFILE, config_yaml=CONFIG))
+    short = job(1)
+    short.description = "Data Engineer, Berlin."                        # an alert-email snippet
+    save_postings(engine, [short], "germany")
+    run_match(engine, uid)
+    with engine.begin() as conn:                                         # hidden by the old rule
+        conn.execute(schema.matches.update().values(status="skipped",
+                                                    excluded_reason="no ad text to check skills and experience"))
+        _m19_unhide_short_ads(conn)
+    run_match(engine, uid)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "new"
+    assert "Not checked – open the ad" in c.get("/").text

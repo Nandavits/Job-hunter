@@ -122,7 +122,8 @@ def test_max_two_years_and_jobs_without_ad_text():
     two = "You have 2+ years of experience with SQL and Python. We are an English speaking team. " * 4
     assert evaluate(job("Data Analyst", three), cfg).excluded_reason == "asks for 3+ years experience"
     assert not evaluate(job("Data Analyst", two), cfg).excluded_reason
-    assert evaluate(job("Data Analyst"), cfg).excluded_reason.startswith("no ad text")
+    short = evaluate(job("Data Analyst"), cfg)                 # a short ad never hides a job: marked unchecked
+    assert not short.excluded_reason and short.extra.get("unchecked")
 
 
 def test_settings_checker_catches_bad_values():

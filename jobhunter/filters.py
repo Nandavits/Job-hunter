@@ -537,10 +537,11 @@ def evaluate(job: Job, cfg: dict) -> Job:
 
     job.score = score_job(job, cfg)
     has_description = len(job.description) > 200
-    if not has_description and cfg.get("skip_jobs_without_ad_text") \
-            and not (job.extra.get("short_ad") or job.source in SHORT_AD_SOURCES):
-        job.excluded_reason = "no ad text to check skills and experience"
-    elif has_description and job.score < cfg.get("min_score", 0):
+    if not has_description:
+        # Never hide a job only because its ad text is short (an alert email or a job search API gives just a
+        # snippet): it stays in the list, marked "not checked", for you to open and judge.
+        job.extra["unchecked"] = True
+    elif job.score < cfg.get("min_score", 0):
         job.excluded_reason = f"low match score ({job.score})"
     return job
 
