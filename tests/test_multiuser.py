@@ -144,7 +144,7 @@ def test_collect_once_for_everybody_then_match_each_user(env):
     assert len(calls) == 1                             # ONE search for both users
     title_ok = calls[0].search["_title_ok"]            # careers sites skip unwanted roles before opening pages
     assert title_ok(job(3, title="Nurse")) and title_ok(job(1)) and not title_ok(job(4, title="Chef"))
-    assert set(result["took"]) == {"germany"}
+    assert set(result["took"]) == {"germany", "ad texts"}
     assert result["new"] == 3                          # the chef job nobody wants is not stored
     assert run_collect(engine, collect=fake_collect)["new"] == 0          # stored once
     ra, rb = run_match(engine, a), run_match(engine, b)
