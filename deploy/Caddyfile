@@ -12,9 +12,16 @@
 	reverse_proxy jako:8765
 }
 
-# A second name for Job Hunter (e.g. a free DuckDNS name), for assistants that refuse sslip.io addresses (Muse).
+# A second name (a free DuckDNS name) for assistants that refuse sslip.io addresses (Muse). It serves ONLY the
+# connector (/mcp/...): the website, sign-in and admin pages are not reachable under this name.
 {$EXTRA_ADDRESS:extra.localhost} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
-	reverse_proxy lb:80
+	@connector path /mcp/*
+	handle @connector {
+		reverse_proxy lb:80
+	}
+	handle {
+		respond "Not found" 404
+	}
 }
