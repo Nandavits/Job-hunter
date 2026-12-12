@@ -156,6 +156,41 @@ def dedupe_key(company: str, title: str, location: str) -> str:
     return f"{company_key(company)}|{norm(GENDER.sub(' ', title or ''))}|{city}"[:200]
 
 
+FILL_PER_ROUND = 60
+FILLABLE = {"workday", "greenhouse", "lever", "ashby", "personio", "workable", "smartrecruiters", "successfactors",
+            "recruitee", "teamtailor", "email", "berlinstartupjobs", "arbeitnow", "databerlin", "hn"}
+
+
+def fill_open_ad_texts(engine: Engine, session, limit: int = FILL_PER_ROUND) -> int:
+    """Open jobs that only have a snippet of their ad (alert emails, careers sites read without each page):
+    read the full ad, newest first, so skills, experience and German can be checked. Sites whose rules forbid
+    automatic reading (englishjobs, Jooble, Adzuna) are never opened; those jobs stay marked 'not checked'."""
+    from ..collectors import description_for, workday_description
+    p, m = postings.c, matches.c
+    with engine.connect() as conn:
+        rows = conn.execute(select(p.uid, p.source, p.url, p.title, p.collected_at).distinct()
+                            .join(matches, m.posting_uid == p.uid)
+                            .where(and_(m.status.in_(["new", "prepared"]), p.closed.is_(False),
+                                        func.length(func.coalesce(p.description, "")) <= 200,
+                                        p.source.in_(sorted(FILLABLE))))
+                            .order_by(p.collected_at.desc()).limit(limit)).all()
+    filled = 0
+    for r in rows:
+        try:
+            text = workday_description(session, r.url) if r.source == "workday" else description_for(session, r.url)
+        except Exception as exc:
+            log.debug("No ad text for %s: %s", r.url, exc)
+            continue
+        if len(text or "") > 200:
+            with engine.begin() as conn:
+                conn.execute(update(postings).where(postings.c.uid == r.uid).values(
+                    description=text[:20000], language=ad_language(r.title, text)))
+            filled += 1
+    if filled:
+        log.info("Read the full ad of %d open jobs", filled)
+    return filled
+
+
 def service_api_keys(engine: Engine, box) -> dict:
     """The job-API keys the admin saved (Adzuna, Jooble), decrypted; {} if none."""
     if box is None:
@@ -308,6 +343,11 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         result["new"] += save_postings(engine, jobs, region)
         log.info("Collected %s: %d jobs for %d users", region, len(jobs), len(group))
         lap(region)
+    try:
+        result["texts_read"] = fill_open_ad_texts(engine, session)
+    except Exception as exc:                                # never let this stop the search
+        log.warning("Reading full ad texts failed: %s", exc)
+    lap("ad texts")
     if box is not None:
         mail = read_mailboxes(engine, box, people, fetch=fetch_mail, session=session)
         result["mail"] = sum(n for n in mail.values() if n > 0)

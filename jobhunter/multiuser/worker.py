@@ -49,6 +49,7 @@ def search_note(result) -> str:
         return ""
     parts = [f"{k} {max(1, round(v / 60)) if v >= 30 else '<1'} min" for k, v in (result.get("took") or {}).items()]
     merged = f" · {result['merged']} duplicates merged" if result.get("merged") else ""
+    merged += f" · {result['texts_read']} full ads read" if result.get("texts_read") else ""
     return " · ".join(parts + [f"{result.get('new', 0)} new jobs"]) + merged
 
 

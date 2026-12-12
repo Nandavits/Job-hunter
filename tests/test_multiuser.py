@@ -1403,3 +1403,23 @@ def test_jobs_hidden_for_a_short_ad_come_back_marked_not_checked(client):
     with engine.connect() as conn:
         assert conn.execute(select(schema.matches.c.status)).scalar() == "new"
     assert "Not checked – open the ad" in c.get("/").text
+
+
+def test_open_jobs_with_only_a_snippet_get_their_full_ad_read(env, monkeypatch):
+    import jobhunter.collectors as col
+    from jobhunter.multiuser.collect import fill_open_ad_texts
+    engine = env[0]
+    a = add_user(engine, "a@example.com")
+    wd, jb = job(1), job(2)
+    wd.source, wd.url, wd.description = "workday", "https://airbus.wd3.myworkdayjobs.com/Airbus/job/Hamburg/DA_JR1", ""
+    jb.source, jb.url, jb.description = "jooble", "https://jooble.org/desc/5", ""
+    save_postings(engine, [wd, jb], "germany")
+    run_match(engine, a)
+    asked = []
+    monkeypatch.setattr(col, "workday_description", lambda s, url: asked.append(url) or "SQL dbt Python " * 30)
+    monkeypatch.setattr(col, "description_for", lambda s, url: asked.append(url) or "x" * 300)
+    assert fill_open_ad_texts(engine, object()) == 1
+    assert asked == [wd.url]                                          # Jooble's pages are never opened
+    with engine.connect() as conn:
+        texts = dict(conn.execute(select(schema.postings.c.uid, schema.postings.c.description)).all())
+    assert texts[wd.uid].startswith("SQL dbt") and not texts[jb.uid]

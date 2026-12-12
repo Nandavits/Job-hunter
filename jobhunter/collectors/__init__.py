@@ -7,7 +7,7 @@ from typing import Callable
 
 from bs4 import BeautifulSoup
 
-from ..models import Job
+from ..models import Job, html_to_text
 from . import amazon, arbeitnow, arbeitsagentur, ats, databerlin, email_alerts, englishjobs, feeds, keyed
 from .base import get, log, make_session
 
@@ -33,7 +33,24 @@ LINKEDIN_JOB = re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?#]*-)?(\d{6
 
 
 # Links sites ask robots not to follow (englishjobs.de/clickout): only opened when YOU ask in the dashboard.
-NO_AUTO_READ = re.compile(r"englishjobs\.de/(clickout|subredirect|clickredirect)", re.I)
+NO_AUTO_READ = re.compile(r"englishjobs\.de/(clickout|subredirect|clickredirect)|jooble\.org/(desc|away)|"
+                         r"adzuna\.\w+/(land|details)", re.I)   # robots.txt forbids (Adzuna: not confirmed, so no)
+WORKDAY_JOB = re.compile(r"https://(([\w-]+)\.wd\d+\.myworkdayjobs\.com)/(?:[a-z]{2}-[A-Z]{2}/)?([\w-]+)(/job/.+)")
+
+
+def workday_description(session, url: str) -> str:
+    """A Workday job's full ad from the careers site's own job API (what its job page loads)."""
+    m = WORKDAY_JOB.match(url or "")
+    if not m:
+        return ""
+    host, tenant, site, path = m.groups()
+    resp = get(session, f"https://{host}/wday/cxs/{tenant}/{site}{path}")
+    if resp is None:
+        return ""
+    try:
+        return html_to_text((resp.json().get("jobPostingInfo") or {}).get("jobDescription") or "")
+    except ValueError:
+        return ""
 
 
 def description_for(session, url: str, by_you: bool = False) -> str:
