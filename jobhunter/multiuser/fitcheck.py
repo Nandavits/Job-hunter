@@ -39,7 +39,7 @@ def _job(row) -> dict:
             "description": row["description"] or ""}
 
 
-def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, tailor_top: int = 5) -> dict:
+def run_fitcheck(engine: Engine, box, user_id: str, *, client=None) -> dict:
     from .. import aicheck
     with engine.connect() as conn:
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
@@ -111,9 +111,7 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, tailor_top: 
     with engine.begin() as conn:
         if len(todo) > PER_TASK and result["budget_left"]:          # more to read: continue in a new task
             enqueue(conn, "fitcheck", {}, user_id, priority=5, dedupe_key=f"fitcheck:{user_id}:{int(now() // 60)}")
-        minimum = int(search.get("min_score", 55))
-        passed = [r for r in rows if r.get("passed") and r["status"] == "new" and r["score"] >= minimum]
-        for r in sorted(passed, key=lambda r: -r["score"])[:tailor_top]:
-            enqueue(conn, "tailor", {"posting": r["uid"], "auto": True}, user_id, priority=6, dedupe_key=f"tailor:{user_id}:{r['uid']}")
+    from .tailoring import queue_auto_cvs
+    result["cvs_queued"] = queue_auto_cvs(engine, user_id)
     log.info("Fit check for %s: %s", user_id, result)
     return result

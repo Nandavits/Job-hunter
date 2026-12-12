@@ -22,8 +22,9 @@ STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "ski
 OPEN = ("new", "prepared")
 INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, scored against their CV). Use list_jobs or "
                 "search_jobs to find jobs, job_details before giving advice on one, set_status after they applied, "
-                "make_cv for a tailored CV + cover letter, add_application for jobs applied to elsewhere, and stats "
-                "for numbers. Job ids are the short ids shown in lists.")
+                "make_cv for a tailored CV + cover letter, cv_files to download the tailored CV + letter of a job "
+                "(list_jobs with status 'prepared' lists jobs whose CV is ready), add_application for jobs applied to "
+                "elsewhere, and stats for numbers. Job ids are the short ids shown in lists.")
 
 TOOLS = [
     {"name": "list_jobs", "description": "List jobs in the user's Job Hunter list, best or newest first.",
@@ -47,6 +48,11 @@ TOOLS = [
     {"name": "make_cv", "description": "Make a tailored CV and cover letter for a job (uses the user's own AI key and "
                                        "their daily CV limit). Ready in about a minute on the job card.",
      "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
+    {"name": "cv_files", "description": "Download links for the tailored CV and cover letter of one job (PDF or "
+                                        "Word). Only jobs whose CV is ready (status 'prepared') have them. The links "
+                                        "work as long as this connector address works; use them to attach the files "
+                                        "when applying.",
+     "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
     {"name": "add_application", "description": "Record an application made outside Job Hunter (e.g. on a company "
                                                "site or by another assistant). Adds the job if it is not in the list.",
      "inputSchema": {"type": "object", "required": ["company", "title"], "properties": {
@@ -65,24 +71,51 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def new_token(engine, uid: str) -> str:
-    """A fresh connector token for this user (any older one stops working)."""
+MAX_TOKENS = 5
+
+
+def clean_name(name: str) -> str:
+    name = "".join(ch for ch in (name or "") if ch.isalnum() or ch in " -_.").strip()[:40]
+    return name or "Claude"
+
+
+def new_token(engine, uid: str, name: str = "Claude") -> str:
+    """A fresh connector address for one assistant. An older address with the same name stops working; the
+    others (e.g. Claude and Muse) keep working."""
+    name = clean_name(name)
     token = secrets.token_urlsafe(32)
     with engine.begin() as conn:
-        conn.execute(delete(mcp_tokens).where(mcp_tokens.c.user_id == uid))
-        conn.execute(insert(mcp_tokens).values(token_hash=_hash(token), user_id=uid, created_at=now(), hint=token[:6]))
+        conn.execute(delete(mcp_tokens).where(and_(mcp_tokens.c.user_id == uid,
+                                                   func.lower(func.coalesce(mcp_tokens.c.name, "")).in_(
+                                                       [name.lower()] + ([""] if name.lower() == "claude" else [])))))
+        mine = conn.execute(select(mcp_tokens.c.token_hash).where(mcp_tokens.c.user_id == uid)
+                            .order_by(mcp_tokens.c.created_at)).all()
+        for (old,) in mine[:max(0, len(mine) - MAX_TOKENS + 1)]:      # keep at most MAX_TOKENS
+            conn.execute(delete(mcp_tokens).where(mcp_tokens.c.token_hash == old))
+        conn.execute(insert(mcp_tokens).values(token_hash=_hash(token), user_id=uid, created_at=now(),
+                                               hint=token[:6], name=name))
     return token
 
 
-def revoke(engine, uid: str) -> None:
+def revoke(engine, uid: str, hint: str | None = None) -> None:
+    """Remove one address (by the first letters shown on Profile) or, without a hint, all of them."""
     with engine.begin() as conn:
-        conn.execute(delete(mcp_tokens).where(mcp_tokens.c.user_id == uid))
+        q = delete(mcp_tokens).where(mcp_tokens.c.user_id == uid)
+        if hint:
+            q = q.where(mcp_tokens.c.hint == hint)
+        conn.execute(q)
 
 
 def token_info(engine, uid: str):
+    """The newest address (or None)."""
+    rows = tokens_of(engine, uid)
+    return rows[0] if rows else None
+
+
+def tokens_of(engine, uid: str) -> list:
     with engine.connect() as conn:
-        return conn.execute(select(mcp_tokens.c.hint, mcp_tokens.c.created_at, mcp_tokens.c.last_used)
-                            .where(mcp_tokens.c.user_id == uid)).first()
+        return conn.execute(select(mcp_tokens.c.hint, mcp_tokens.c.name, mcp_tokens.c.created_at, mcp_tokens.c.last_used)
+                            .where(mcp_tokens.c.user_id == uid).order_by(mcp_tokens.c.created_at.desc())).all()
 
 
 def user_for(engine, token: str) -> str | None:
@@ -146,8 +179,9 @@ def _list(conn, user_id: str, args: dict, query: str = "") -> str:
     return head + "\n" + "\n".join(_line(r) for r in rows)
 
 
-def call_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, bool]:
-    """(text, is_error) for one tool call, acting only on this user's list."""
+def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = "") -> tuple[str, bool]:
+    """(text, is_error) for one tool call, acting only on this user's list. base: this connector's own address,
+    for file links."""
     uid = user["id"]
     with as_user(engine, uid) as conn:
         if name == "list_jobs":
@@ -183,7 +217,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, 
             row = None
         if row is None:
             r = _find(conn, uid, str(args.get("job_id") or ""))
-            if name in ("job_details", "set_status", "make_cv") and not r:
+            if name in ("job_details", "set_status", "make_cv", "cv_files") and not r:
                 return f"No job with id {args.get('job_id')!r} in your list. Use list_jobs or search_jobs for ids.", True
             if name == "job_details":
                 d = dict(r)
@@ -191,8 +225,20 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, 
                 return (_line(d) + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
                         + (f"\nWhy skipped: {d['excluded_reason']}" if d['status'] == "skipped" and d.get("excluded_reason") else "")
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
-                        + f"\nCV + letter: {'ready on the job card' if d.get('cv_key') else 'not made yet (make_cv)'}"
+                        + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
                         + f"\n\nAd text:\n{ad[:6000] if len(ad) > 200 else '(only a short snippet: open the link to read the ad)'}"), False
+            if name == "cv_files":
+                if not r.get("cv_key"):
+                    return (f"No CV yet for {r['title']} – {r['company']}. Use make_cv, or wait: open jobs with a full "
+                            f"ad get one by themselves."), True
+                short = _short(r["posting_uid"])
+                lines = [f"Tailored documents for {r['title']} – {r['company']}:"]
+                for kind, label in (("cv", "CV"), ("letter", "Cover letter")):
+                    key = r.get(f"{kind}_key") or ""
+                    if key:
+                        lines.append(f"{label} ({key.rsplit('.', 1)[-1].upper()}): {base}/file/{short}/{kind}")
+                lines.append(f"Apply here: {r.get('apply_url') or r.get('url') or '(no link)'}")
+                return "\n".join(lines), False
             if name == "set_status":
                 status = args.get("status")
                 if status not in STATUSES:
@@ -230,7 +276,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, 
 
 
 # ------------------------------------------------------------------ JSON-RPC
-def handle(engine, as_user, user: dict, message: dict):
+def handle(engine, as_user, user: dict, message: dict, base: str = ""):
     """One JSON-RPC message -> its answer (None for notifications)."""
     if not isinstance(message, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid request"}}
@@ -255,7 +301,7 @@ def handle(engine, as_user, user: dict, message: dict):
         if not isinstance(args, dict):
             args = {}
         try:
-            text, err = call_tool(engine, as_user, user, str(name), args)
+            text, err = call_tool(engine, as_user, user, str(name), args, base)
         except Exception as exc:                            # a tool error, not a protocol error
             text, err = f"Job Hunter could not do that: {type(exc).__name__}", True
         return ok({"content": [{"type": "text", "text": text}], "isError": err})
@@ -273,7 +319,7 @@ def too_many(token_hash: str, per_minute: int = 60) -> bool:
     return len(recent) > per_minute
 
 
-def register(app, engine, as_user, current, page, esc, public_url, log_event):
+def register(app, engine, as_user, current, page, esc, public_url, log_event, files=None):
     from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from .schema import users
 
@@ -296,11 +342,30 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event):
         except ValueError:
             return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
                                 status_code=400)
+        base = f"{public_url().rstrip('/')}/mcp/{token}"
         if isinstance(body, list):
-            answers = [a for a in (handle(engine, as_user, dict(user), m) for m in body[:20]) if a is not None]
+            answers = [a for a in (handle(engine, as_user, dict(user), m, base) for m in body[:20]) if a is not None]
             return JSONResponse(answers) if answers else Response(status_code=202)
-        answer = handle(engine, as_user, dict(user), body)
+        answer = handle(engine, as_user, dict(user), body, base)
         return JSONResponse(answer) if answer is not None else Response(status_code=202)
+
+    @app.get("/mcp/{token}/file/{job_id}/{kind}")
+    def mcp_file(token: str, job_id: str, kind: str):
+        """The tailored CV or letter of one job, for the assistant that holds this connector address."""
+        uid = user_for(engine, token)
+        if not uid or kind not in ("cv", "letter") or too_many(_hash(token)):
+            return PlainTextResponse("not found", status_code=404)
+        with as_user(engine, uid) as conn:
+            r = _find(conn, uid, job_id)
+        key = (r or {}).get(f"{kind}_key") or ""
+        if not key or not key.startswith(f"users/{uid}/"):
+            return PlainTextResponse("not found", status_code=404)
+        name = key.rsplit("/", 1)[-1]
+        media = "application/pdf" if name.endswith(".pdf") else \
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        from urllib.parse import quote
+        return Response(files.get(key), media_type=media,
+                        headers={"Content-Disposition": f'attachment; filename="{quote(name)}"'})
 
     @app.get("/mcp/{token}")
     def mcp_get(token: str):
@@ -312,42 +377,56 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event):
         return Response(status_code=204)
 
     @app.post("/account/mcp", response_class=HTMLResponse)
-    def make_connector(request: Request):
+    async def make_connector(request: Request):
         user = current(request)
         if not user:
             return RedirectResponse("/login", status_code=303)
-        token = new_token(engine, user["id"])
-        log_event(user["id"], "MCP connector made", request)
+        form = await request.form()
+        name = clean_name(str(form.get("name") or "Claude"))
+        token = new_token(engine, user["id"], name)
+        log_event(user["id"], f"MCP connector made ({name})", request)
         url = f"{public_url().rstrip('/')}/mcp/{token}"
         return page("Your connector", f"""<div class="card"><h3>Your Job Hunter connector</h3>
-<p>This is your private connector address. It is shown <b>only now</b>: copy it. Anyone with it can read and change
-your job list, so keep it like a password. Make a new one any time (the old one stops working).</p>
+<p>This is your private connector address for <b>{esc(name)}</b>. It is shown <b>only now</b>: copy it. Anyone with it
+can read and change your job list and download your CVs, so keep it like a password. Making a new one for
+{esc(name)} switches this one off; your other assistants' addresses keep working.</p>
 <p><code style="word-break:break-all;font-size:15px">{esc(url)}</code></p>
 <h3>Add it to Claude</h3><ol><li>claude.ai → Settings → Connectors → <b>Add custom connector</b></li>
 <li>Name: <b>Job Hunter</b>, URL: the address above → Add.</li>
 <li>In a chat, turn the connector on and ask e.g. “What are my newest open jobs?”</li></ol>
-<p class="muted">Other assistants that support MCP (Streamable HTTP) use the same address.</p>
+<h3>Add it to Muse (or another assistant)</h3><p>Start a new chat and send:</p>
+<pre style="white-space:pre-wrap">Create a Custom Connector for my Job Hunter MCP server and connect to it:
+- Name: Job Hunter
+- Transport: remote streamable HTTP (POST JSON-RPC, plain JSON answers)
+- URL: {esc(url)}
+- Auth: none (the address itself is the secret)
+Then list its tools.</pre>
 <p><a class="btn" href="/account">Back to Profile</a></p></div>""", user)
 
     @app.post("/account/mcp/delete")
-    def delete_connector(request: Request):
+    async def delete_connector(request: Request):
         user = current(request)
         if not user:
             return RedirectResponse("/login", status_code=303)
-        revoke(engine, user["id"])
+        form = await request.form()
+        revoke(engine, user["id"], str(form.get("hint") or "") or None)
         log_event(user["id"], "MCP connector removed", request)
         return RedirectResponse("/account?msg=Connector+removed.", status_code=303)
 
     def card(uid: str) -> str:
-        info = token_info(engine, uid)
-        state = (f"✅ Active (starts with {esc(info.hint)}…, made {time.strftime('%d %b %Y', time.localtime(info.created_at))}"
-                 + (f", last used {time.strftime('%d %b %H:%M', time.localtime(info.last_used))}" if info.last_used else "")
-                 + ")") if info else "No connector yet."
-        return (f'<div class="card"><h3>Use Job Hunter in Claude (MCP connector)</h3><p class="muted">Lets Claude or another '
-                f'MCP assistant list and search your jobs, read ads, mark jobs applied, make CVs and record applications. '
-                f'It only sees your own list.</p><p>{state}</p>'
-                f'<form method="post" action="/account/mcp" style="display:inline"><button>'
-                f'{"Make a new connector address" if info else "Make my connector address"}</button></form> '
-                + ('<form method="post" action="/account/mcp/delete" style="display:inline"><button class="btn g">'
-                   'Remove connector</button></form>' if info else "") + '</div>')
+        rows = tokens_of(engine, uid)
+        def when(t, fmt):
+            return time.strftime(fmt, time.localtime(t))
+        items = "".join(
+            f'<li>✅ <b>{esc(r.name or "Claude")}</b> (starts with {esc(r.hint)}…, made {when(r.created_at, "%d %b %Y")}'
+            + (f", last used {when(r.last_used, '%d %b %H:%M')}" if r.last_used else "") + ') '
+            f'<form method="post" action="/account/mcp/delete" style="display:inline"><input type="hidden" name="hint" '
+            f'value="{esc(r.hint)}"><button class="btn g sm">Remove</button></form></li>' for r in rows)
+        return (f'<div class="card"><h3>Use Job Hunter in Claude, Muse … (MCP connector)</h3><p class="muted">Lets an '
+                f'assistant list and search your jobs, read ads, download your tailored CVs, mark jobs applied, make CVs '
+                f'and record applications. It only sees your own list. Make one address per assistant.</p>'
+                + (f'<ul>{items}</ul>' if rows else '<p>No connector yet.</p>')
+                + '<form method="post" action="/account/mcp" style="display:flex;gap:8px;align-items:center;max-width:460px">'
+                  '<input name="name" placeholder="Claude, Muse …" value="Claude" maxlength="40" style="margin:0">'
+                  '<button>Make an address</button></form></div>')
     return card

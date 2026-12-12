@@ -392,8 +392,9 @@ def job_from_posting(row: dict) -> Job:
     return job
 
 
-def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
-    """Score the postings this user has not seen yet. Queues CVs for the best ones if the user has a key."""
+def run_match(engine: Engine, user_id: str) -> dict:
+    """Score the postings this user has not seen yet. With an AI key the fit check reads the ads next and
+    then queues the CVs (tailoring.queue_auto_cvs)."""
     from ..filters import filter_jobs
     with engine.connect() as conn:
         me = conn.execute(select(users.c.matched_upto, users.c.region, users.c.disabled,
@@ -441,12 +442,6 @@ def run_match(engine: Engine, user_id: str, tailor_top: int = 5) -> dict:
         queued = 0
         if has_key and worth:                               # the AI reads the ads first; it queues the CVs
             enqueue(conn, "fitcheck", {}, user_id, priority=4, dedupe_key=f"fitcheck:{user_id}:{int(now() // 60)}")
-        elif has_key and tailor_top:
-            minimum = int(search.get("min_score", 55))
-            for job in [j for j in kept if j.score >= minimum and len(j.description) > 100][:tailor_top]:
-                if enqueue(conn, "tailor", {"posting": posting_uid(job), "auto": True}, user_id, priority=6,
-                           dedupe_key=f"tailor:{user_id}:{posting_uid(job)}"):
-                    queued += 1
     return {"scored": len(rows), "kept": len(kept), "tailor_queued": queued, "more": more}
 
 

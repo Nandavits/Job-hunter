@@ -32,6 +32,7 @@ users = Table(
     Column("region", String(16), default="germany"),     # germany | india: which job boards to search
     Column("matched_upto", Integer, default=0),          # last posting seq scored for this user
     Column("daily_tailor_limit", Integer, default=10),   # CVs + letters per day (their own AI key pays)
+    Column("auto_cvs", Integer, default=3),              # CVs made by themselves for open jobs, per day
     Column("disabled", Boolean, default=False),
     Column("created_at", Float),
     Column("last_login", Float),
@@ -157,6 +158,7 @@ mcp_tokens = Table(                                      # MCP connector address
     Column("token_hash", String(64), primary_key=True),
     Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
     Column("hint", String(8), default=""),
+    Column("name", String(40), default=""),          # e.g. Claude, Muse
     Column("created_at", Float),
     Column("last_used", Float),
 )
@@ -425,12 +427,22 @@ def _m20_mcp_tokens(conn: Connection) -> None:
         conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON mcp_tokens TO {APP_ROLE}")
 
 
+
+def _m21_auto_cvs_and_named_connectors(conn: Connection) -> None:
+    """Each person sets how many CVs are made by themselves per day; connector addresses get names (Claude, Muse)."""
+    from sqlalchemy import inspect
+    if "auto_cvs" not in {c["name"] for c in inspect(conn).get_columns("users")}:
+        conn.exec_driver_sql("ALTER TABLE users ADD COLUMN auto_cvs INTEGER DEFAULT 3")
+    if "name" not in {c["name"] for c in inspect(conn).get_columns("mcp_tokens")}:
+        conn.exec_driver_sql("ALTER TABLE mcp_tokens ADD COLUMN name VARCHAR(40) DEFAULT ''")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
               _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
-              _m19_unhide_short_ads, _m20_mcp_tokens]
+              _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors]
 
 
 def migrate(engine: Engine) -> int:

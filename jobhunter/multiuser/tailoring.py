@@ -11,10 +11,11 @@ import tempfile
 from pathlib import Path
 
 import yaml
-from sqlalchemy import and_, select, update
+from sqlalchemy import and_, func, select, update
 
 from .collect import use_budget, user_settings
-from .schema import matches, postings, profiles, secrets_table
+from .queue import enqueue
+from .schema import ai_checks, matches, now, postings, profiles, secrets_table, tasks, usage, users
 
 log = logging.getLogger("jobhunter")
 MODEL = os.environ.get("MULTI_MODEL", "claude-sonnet-5-5")
@@ -24,7 +25,8 @@ class OverBudget(Exception):
     """Today's limit is reached; the task is retried tomorrow-ish (not counted as a failure)."""
 
 
-AUTO_PER_DAY = int(os.environ.get("MULTI_AUTO_CVS", "3"))   # CVs made without asking, per day (own allowance)
+AUTO_DEFAULT = int(os.environ.get("MULTI_AUTO_CVS", "3"))   # CVs made without asking, per day, unless set on Profile
+FULL_AD = 200                                              # longer than this: a real ad to tailor to
 
 
 def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=None, documents_fn=None,
@@ -37,7 +39,7 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
     documents_fn = documents_fn or make_documents
     with engine.connect() as conn:
         job = conn.execute(select(postings).where(postings.c.uid == posting_uid)).mappings().first()
-        mine = conn.execute(select(matches.c.status).where(and_(
+        mine = conn.execute(select(matches.c.status, matches.c.cv_key).where(and_(
             matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))).first()
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
         sealed = conn.execute(select(secrets_table.c.value).where(and_(
@@ -48,8 +50,10 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
         return {"skipped": f"status {mine[0]}"}
     if not sealed:
         return {"skipped": "no AI key"}
-    if auto:                                           # made by itself: a small allowance of its own, so
-        if not use_budget(engine, user_id, kind="tailor-auto", limit=AUTO_PER_DAY):   # your clicks always work
+    if auto and mine[1]:
+        return {"skipped": "already has a CV"}
+    if auto:                                           # made by itself: an allowance of its own, so
+        if not use_budget(engine, user_id, kind="tailor-auto", limit=auto_allowance(engine, user_id)):  # clicks always work
             return {"skipped": "today's automatic CVs are done"}
     elif not use_budget(engine, user_id):
         raise OverBudget("daily CV limit reached")
@@ -87,6 +91,52 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
                      .values(status="prepared", cv_key=keys.get("cv", ""), letter_key=keys.get("letter", "")))
     log.info("Prepared %s – %s for %s (%s)", job["company"], job["title"], user_id, getattr(t, "engine", "?"))
     return {"prepared": posting_uid, "files": list(keys.values())}
+
+
+
+def auto_allowance(engine, user_id: str) -> int:
+    with engine.connect() as conn:
+        n = conn.execute(select(users.c.auto_cvs).where(users.c.id == user_id)).scalar()
+    return AUTO_DEFAULT if n is None else int(n)
+
+
+def queue_auto_cvs(engine, user_id: str) -> int:
+    """Every open job with a full ad, read by the fit check, gets its own CV + letter by itself: newest first,
+    one task after the other, up to the person's daily number. Short-snippet jobs wait until their ad is read.
+    Returns how many were queued."""
+    today = __import__("datetime").date.today().isoformat()
+    with engine.begin() as conn:
+        if not conn.execute(select(secrets_table.c.name).where(and_(
+                secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first():
+            return 0
+        allowance = conn.execute(select(users.c.auto_cvs).where(users.c.id == user_id)).scalar()
+        allowance = AUTO_DEFAULT if allowance is None else int(allowance)
+        used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == user_id, usage.c.day == today,
+                                                             usage.c.kind == "tailor-auto"))).scalar() or 0
+        waiting = {__import__("json").loads(r[0]).get("posting") for r in conn.execute(
+            select(tasks.c.payload).where(and_(tasks.c.user_id == user_id, tasks.c.kind == "tailor",
+                                               tasks.c.status.in_(("queued", "running")))))}
+        room = allowance - used - len(waiting)
+        if room <= 0:
+            return 0
+        m, p = matches.c, postings.c
+        rows = conn.execute(
+            select(m.posting_uid)
+            .join(postings, p.uid == m.posting_uid)
+            .join(ai_checks, and_(ai_checks.c.user_id == m.user_id, ai_checks.c.posting_uid == m.posting_uid))
+            .where(and_(m.user_id == user_id, m.status == "new", func.coalesce(m.cv_key, "") == "",
+                        p.closed.is_(False), func.length(func.coalesce(p.description, "")) > FULL_AD))
+            .order_by(p.collected_at.desc(), m.score.desc()).limit(room + len(waiting))).all()
+        queued = 0
+        for (uid,) in rows:                             # ids go up in this order, so the queue keeps it
+            if uid in waiting or queued >= room:
+                continue
+            if enqueue(conn, "tailor", {"posting": uid, "auto": True}, user_id, priority=6,
+                       dedupe_key=f"tailor:{user_id}:{uid}:auto:{today}"):
+                queued += 1
+    if queued:
+        log.info("Queued %s automatic CVs for %s", queued, user_id)
+    return queued
 
 
 def profile_ok(text: str) -> str:

@@ -780,7 +780,6 @@ def test_automatic_cvs_never_use_up_the_clicks(env, monkeypatch):
     from jobhunter.multiuser import tailoring
     engine = env[0]
     a = add_user(engine, "a@example.com")
-    monkeypatch.setattr(tailoring, "AUTO_PER_DAY", 1)
     from jobhunter.multiuser.collect import use_budget
     assert use_budget(engine, a, kind="tailor-auto", limit=1) and not use_budget(engine, a, kind="tailor-auto", limit=1)
     assert use_budget(engine, a)                                    # the automatic one did not count here
@@ -1448,11 +1447,11 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     save_postings(engine, [theirs], "germany")
     run_match(engine, friend)
 
-    assert "Make my connector address" in c.get("/account").text
+    assert "No connector yet" in c.get("/account").text
     page_ = c.post("/account/mcp").text
     url = _re.search(r"<code[^>]*>([^<]*/mcp/[\w-]+)</code>", page_).group(1)
     path = "/mcp/" + url.rsplit("/mcp/", 1)[1]
-    assert "Active" in c.get("/account").text
+    assert "✅ <b>Claude</b>" in c.get("/account").text
 
     def rpc(method, params=None, i=1):
         return c.post(path, json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}}).json()
@@ -1461,7 +1460,8 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     assert init["result"]["serverInfo"]["name"] == "job-hunter" and "tools" in init["result"]["capabilities"]
     assert c.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     names = {t["name"] for t in rpc("tools/list")["result"]["tools"]}
-    assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "add_application", "stats"}
+    assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "cv_files",
+                     "add_application", "stats"}
 
     def tool(name, **args):
         r = rpc("tools/call", {"name": name, "arguments": args})["result"]
@@ -1477,6 +1477,7 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     with engine.connect() as conn:
         assert conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == me)).scalar() == "applied"
     assert "No AI key" in tool("make_cv", job_id=mine.uid[:10])[0]
+    assert "No CV yet" in tool("cv_files", job_id=mine.uid[:10])[0]
     assert "being added" in tool("add_application", company="Zeta AG", title="BI Analyst", link="https://zeta.example/9")[0]
     assert "applied: 1" in tool("stats")[0]
     assert rpc("nope")["error"]["code"] == -32601
@@ -1496,3 +1497,86 @@ def test_mcp_is_reachable_from_claudes_servers_without_an_origin_header(client):
                               "params": {"protocolVersion": "2025-06-18", "capabilities": {}}})
     assert r.status_code == 200 and r.json()["result"]["serverInfo"]["name"] == "job-hunter"
     assert bare.post("/account/mcp").status_code == 403           # everything else still needs Job Hunter's page
+
+
+def test_muse_gets_its_own_address_and_downloads_the_tailored_cv(client):
+    import re as _re
+    from fastapi.testclient import TestClient
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.connect() as conn:
+        me = conn.execute(select(schema.users.c.id)).scalar()
+    claude = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Claude"}).text).group(1)
+    muse = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Muse"}).text).group(1)
+    account = c.get("/account").text
+    assert "<b>Claude</b>" in account and "<b>Muse</b>" in account
+    bare = TestClient(c.app)                                   # Muse's computer: no cookie, no Origin
+    ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    assert bare.post(f"/mcp/{claude}", json=ping).status_code == 200      # both work side by side
+    assert bare.post(f"/mcp/{muse}", json=ping).status_code == 200
+    with engine.begin() as conn:
+        conn.execute(schema.postings.insert().values(uid="pjob123456", title="Data Analyst", company="X",
+                                                     location="Berlin", region="germany", url="https://x.example/apply",
+                                                     closed=False, description="ad " * 100))
+        conn.execute(schema.matches.insert().values(user_id=me, posting_uid="pjob123456", score=80, status="prepared",
+                                                    cv_key=f"users/{me}/docs/pjob123456/CV_X.pdf",
+                                                    letter_key=f"users/{me}/docs/pjob123456/Letter_X.pdf"))
+    store = _api_files(c)
+    store.put(f"users/{me}/docs/pjob123456/CV_X.pdf", b"%PDF cv")
+    store.put(f"users/{me}/docs/pjob123456/Letter_X.pdf", b"%PDF letter")
+    r = bare.post(f"/mcp/{muse}", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                        "params": {"name": "cv_files", "arguments": {"job_id": "pjob123456"}}}).json()
+    text = r["result"]["content"][0]["text"]
+    link = _re.search(r"CV \(PDF\): \S+(/mcp/[\w-]+/file/pjob123456/cv)", text).group(1)
+    assert "https://x.example/apply" in text
+    got = bare.get(link)
+    assert got.status_code == 200 and got.content == b"%PDF cv" and got.headers["content-type"] == "application/pdf"
+    assert bare.get(f"/mcp/{'x' * 40}/file/pjob123456/cv").status_code == 404     # a wrong address gets nothing
+    hint = muse[:6]
+    c.post("/account/mcp/delete", data={"hint": hint})                         # remove only Muse's
+    assert bare.post(f"/mcp/{muse}", json=ping).status_code == 404
+    assert bare.post(f"/mcp/{claude}", json=ping).status_code == 200
+    assert bare.get(link).status_code == 404
+
+
+def _api_files(c):
+    """The file store the test app was made with."""
+    for route in c.app.routes:
+        if getattr(route, "path", "") == "/mcp/{token}/file/{job_id}/{kind}":
+            return route.endpoint.__closure__ and next(
+                cell.cell_contents for cell in route.endpoint.__closure__
+                if hasattr(cell.cell_contents, "put") and hasattr(cell.cell_contents, "get"))
+    raise AssertionError("no file route")
+
+
+def test_every_open_job_with_a_full_ad_gets_a_cv_newest_first_up_to_my_number(env):
+    from jobhunter.multiuser.tailoring import queue_auto_cvs
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(auto_cvs=3))
+        for i, (desc, status, cv, age) in enumerate([
+                ("full ad " * 50, "new", "", 5),          # old
+                ("full ad " * 50, "new", "", 1),          # newest
+                ("short", "new", "", 0),                  # only a snippet: waits
+                ("full ad " * 50, "new", "x.pdf", 0),     # already has a CV
+                ("full ad " * 50, "skipped", "", 0),      # hidden
+                ("full ad " * 50, "new", "", 3),          # middle
+                ("full ad " * 50, "new", "", 4)]):        # fourth: over today's number
+            uid = f"p{i}"
+            conn.execute(schema.postings.insert().values(uid=uid, title="Data Analyst", company=f"C{i}", location="Berlin",
+                                                         region="germany", url="https://e.com", closed=False,
+                                                         description=desc, collected_at=time.time() - age * 86400))
+            conn.execute(schema.matches.insert().values(user_id=a, posting_uid=uid, score=70, status=status, cv_key=cv))
+            conn.execute(schema.ai_checks.insert().values(user_id=a, posting_uid=uid, at=time.time(), key="k", result="{}"))
+    assert queue_auto_cvs(engine, a) == 3
+    with engine.connect() as conn:
+        order = [json.loads(t.payload)["posting"] for t in conn.execute(
+            select(schema.tasks).where(schema.tasks.c.kind == "tailor").order_by(schema.tasks.c.id))]
+    assert order == ["p1", "p5", "p6"]                         # newest first, one after the other
+    assert queue_auto_cvs(engine, a) == 0                        # already waiting: nothing twice
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(auto_cvs=0))
+        conn.execute(schema.tasks.delete())
+    assert queue_auto_cvs(engine, a) == 0                        # 0 = off

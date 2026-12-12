@@ -926,11 +926,17 @@ def create_app(engine=None, files=None, box=None, http=None):
         return page("Profile & key", f"""{''.join(top)}
           <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
           letters (you pay your provider directly). It is stored encrypted and never shown again.
-          Today: {used} of {user['daily_tailor_limit']} CVs made on request (plus up to 3 automatic ones).</p>
+          Today: {used} of {user['daily_tailor_limit']} CVs made on request.</p>
           <form method="post" action="/account/cv-limit" style="display:flex;gap:8px;align-items:center;max-width:420px">
           <label class="muted" style="white-space:nowrap">CVs per day when you click</label>
           <input name="limit" type="number" min="1" max="50" value="{user['daily_tailor_limit']}" style="margin:0;width:90px">
           <button class="btn g sm">Save</button></form>
+          <form method="post" action="/account/auto-cvs" style="display:flex;gap:8px;align-items:center;max-width:420px">
+          <label class="muted" style="white-space:nowrap">Automatic CVs per day</label>
+          <input name="limit" type="number" min="0" max="50" value="{auto_cvs_of(user)}" style="margin:0;width:90px">
+          <button class="btn g sm">Save</button></form>
+          <p class="muted">Every open job with a full ad gets its own CV + letter by itself, newest first, one after
+          the other, up to this number a day (0 = off). Jobs with only a short snippet wait until their ad is read.</p>
           <p>Saved key: <b>{esc(hint) if hint else 'none yet'}</b></p>
           <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
           placeholder="sk-ant-… or AIza…" required><button>Save key</button></form>
@@ -1211,6 +1217,26 @@ def create_app(engine=None, files=None, box=None, http=None):
             conn.execute(update(tasks).where(and_(tasks.c.user_id == user["id"], tasks.c.kind == "tailor",
                                                   tasks.c.status == "queued")).values(run_after=now()))
         return RedirectResponse("/account?msg=" + quote(f"Saved: up to {limit} CVs per day."), status_code=303)
+
+    def auto_cvs_of(user) -> int:
+        from .tailoring import AUTO_DEFAULT
+        n = user.get("auto_cvs") if hasattr(user, "get") else None
+        return AUTO_DEFAULT if n is None else int(n)
+
+    @app.post("/account/auto-cvs")
+    def save_auto_cvs(request: Request, limit: int = Form(...)):
+        """How many CVs + letters are made by themselves per day for open jobs (on your own AI key)."""
+        user = current(request)
+        if not user:
+            return go_login()
+        limit = max(0, min(50, int(limit)))
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == user["id"]).values(auto_cvs=limit))
+        if limit:
+            from .tailoring import queue_auto_cvs
+            queue_auto_cvs(engine, user["id"])
+        return RedirectResponse("/account?msg=" + quote(
+            f"Saved: up to {limit} automatic CVs per day." if limit else "Automatic CVs are off."), status_code=303)
 
     @app.post("/account/region")
     def save_region(request: Request, region: str = Form(...)):
@@ -1550,7 +1576,7 @@ def create_app(engine=None, files=None, box=None, http=None):
 
     app.state.engine = engine
     from .mcp import register as register_mcp
-    mcp_card = register_mcp(app, engine, as_user, current, page, esc, auth.public_url, log_event)
+    mcp_card = register_mcp(app, engine, as_user, current, page, esc, auth.public_url, log_event, files)
     return app
 
 
