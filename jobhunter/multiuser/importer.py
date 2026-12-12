@@ -229,3 +229,45 @@ def run_import(engine, user_id: str, rows: list[dict]) -> dict:
                                                 excluded_reason="Added from your import", **values))
             added += 1
     return {"added": added}
+
+
+def record_applications(engine, as_user, uid: str, rows: list[dict]) -> tuple[int, int, list[dict]]:
+    """Mark these applications in the user's list (web import and the MCP connector share this).
+    Returns (updated, kept a later status, rows for jobs Job Hunter never saw: queued to be added)."""
+    from sqlalchemy import and_, func, insert, select, update
+    from . import queue
+    from .schema import matches, now, postings
+    p, m = postings.c, matches.c
+    updated = kept = 0
+    left = []
+    with as_user(engine, uid) as conn:
+        mine = {r.posting_uid: r.status for r in conn.execute(select(m.posting_uid, m.status).where(m.user_id == uid))}
+        own = conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url)
+                           .join(matches, m.posting_uid == p.uid).where(m.user_id == uid)).all()
+        names = sorted({r["company"].lower() for r in rows if r["company"]})
+        urls = sorted({r["url"] for r in rows if r["url"]})
+        others = []
+        for start in range(0, max(len(names), len(urls)), 400):
+            others += conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url).where(
+                (func.lower(p.company).in_(names[start:start + 400])) | p.url.in_(urls[start:start + 400])
+                | p.apply_url.in_(urls[start:start + 400]))).all()
+        for row in rows:
+            found = find_posting(row, own) or find_posting(row, others)
+            if not found:
+                left.append(row)
+                continue
+            values = {"status": row["status"], "applied_at": row["date"]}
+            if found in mine:
+                if not better(mine[found], row["status"]):
+                    kept += 1
+                    continue
+                conn.execute(update(matches).where(and_(m.user_id == uid, m.posting_uid == found)).values(**values))
+            else:
+                conn.execute(insert(matches).values(user_id=uid, posting_uid=found, score=0, matched_at=now(),
+                                                    excluded_reason="Added from your import", notes="Imported.",
+                                                    **values))
+            mine[found] = row["status"]
+            updated += 1
+        if left:
+            queue.enqueue(conn, "import", {"rows": left}, uid, priority=2)
+    return updated, kept, left

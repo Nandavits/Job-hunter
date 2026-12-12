@@ -787,7 +787,7 @@ def create_app(engine=None, files=None, box=None, http=None):
 
     @app.post("/import")
     async def import_applications(request: Request, file: UploadFile = File(...)):
-        from .importer import ImportError_, better, find_posting, read_rows, url_key
+        from .importer import ImportError_, read_rows, record_applications
         user = current(request)
         if not user:
             return go_login()
@@ -797,38 +797,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         except ImportError_ as exc:
             return RedirectResponse("/?show=applied&err=" + quote(str(exc)), status_code=303)
         p, m = postings.c, matches.c
-        updated = kept = 0
-        left = []
-        with as_user(engine, uid) as conn:
-            mine = {r.posting_uid: r.status for r in conn.execute(select(m.posting_uid, m.status).where(m.user_id == uid))}
-            own = conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url)
-                               .join(matches, m.posting_uid == p.uid).where(m.user_id == uid)).all()
-            names = sorted({r["company"].lower() for r in rows if r["company"]})
-            urls = sorted({r["url"] for r in rows if r["url"]})
-            others = []
-            for start in range(0, max(len(names), len(urls)), 400):
-                others += conn.execute(select(p.uid, p.company, p.title, p.url, p.apply_url).where(
-                    (func.lower(p.company).in_(names[start:start + 400])) | p.url.in_(urls[start:start + 400])
-                    | p.apply_url.in_(urls[start:start + 400]))).all()
-            for row in rows:
-                found = find_posting(row, own) or find_posting(row, others)
-                if not found:
-                    left.append(row)
-                    continue
-                values = {"status": row["status"], "applied_at": row["date"]}
-                if found in mine:
-                    if not better(mine[found], row["status"]):
-                        kept += 1
-                        continue
-                    conn.execute(update(matches).where(and_(m.user_id == uid, m.posting_uid == found)).values(**values))
-                else:
-                    conn.execute(insert(matches).values(user_id=uid, posting_uid=found, score=0, matched_at=now(),
-                                                        excluded_reason="Added from your import", notes="Imported.",
-                                                        **values))
-                mine[found] = row["status"]
-                updated += 1
-            if left:
-                queue.enqueue(conn, "import", {"rows": left}, uid, priority=2)
+        updated, kept, left = record_applications(engine, as_user, uid, rows)
         log_event(uid, "applications imported", request, f"{len(rows)} rows")
         parts = [f"{len(rows)} applications read", f"{updated} jobs in your list updated"]
         if left:
@@ -975,6 +944,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
+          {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
           (usual in Germany). A clear head-and-shoulders photo, JPG or PNG, at least 300 pixels wide.</p>
           {'<p><img src="/account/photo" alt="Your CV photo" style="width:84px;height:108px;object-fit:cover;border-radius:6px;border:1px solid #333"></p>' if has_photo else '<p>No photo yet: CVs are made without one.</p>'}
@@ -1575,6 +1545,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                                  'Please try again in a moment.</div>'), status_code=500)
 
     app.state.engine = engine
+    from .mcp import register as register_mcp
+    mcp_card = register_mcp(app, engine, as_user, current, page, esc, auth.public_url, log_event)
     return app
 
 

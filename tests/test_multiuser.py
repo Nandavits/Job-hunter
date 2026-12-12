@@ -865,6 +865,14 @@ def test_every_page_works_with_the_restricted_database_login(env, monkeypatch, t
         assert all(t.run_after <= time.time() for t in conn.execute(select(schema.tasks)
                                                                     .where(schema.tasks.c.kind == "tailor")))
     assert c.post(f"/jobs/{job(1).uid}/status", data={"status": "applied"}, follow_redirects=False).status_code == 303
+    import re as _re                                                   # the MCP connector, restricted login too
+    mcp_path = "/mcp/" + _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp").text).group(1)
+    for name, args in (("list_jobs", {"status": "all"}), ("stats", {}), ("job_details", {"job_id": job(1).uid[:10]}),
+                       ("set_status", {"job_id": job(1).uid[:10], "status": "interview"}),
+                       ("add_application", {"company": "Zeta", "title": "BI Analyst"})):
+        r = c.post(mcp_path, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                   "params": {"name": name, "arguments": args}}).json()["result"]
+        assert not r["isError"], (name, r)
 
     class Smtp:
         def __init__(self, *a, **k): pass
@@ -1423,3 +1431,55 @@ def test_open_jobs_with_only_a_snippet_get_their_full_ad_read(env, monkeypatch):
     with engine.connect() as conn:
         texts = dict(conn.execute(select(schema.postings.c.uid, schema.postings.c.description)).all())
     assert texts[wd.uid].startswith("SQL dbt") and not texts[jb.uid]
+
+
+def test_mcp_connector_works_on_my_list_only(client, env):
+    import re as _re
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    friend = add_user(engine, "friend@example.com")
+    with engine.begin() as conn:
+        me = conn.execute(select(schema.users.c.id).where(schema.users.c.email == "new@example.com")).scalar()
+        conn.execute(schema.profiles.insert().values(user_id=me, profile_yaml=PROFILE, config_yaml=CONFIG))
+    mine, theirs = job(1), job(2, title="Data Engineer Secret")
+    mine.description = "We use SQL, Python and dbt every day. " * 10
+    save_postings(engine, [mine], "germany")
+    run_match(engine, me)
+    save_postings(engine, [theirs], "germany")
+    run_match(engine, friend)
+
+    assert "Make my connector address" in c.get("/account").text
+    page_ = c.post("/account/mcp").text
+    url = _re.search(r"<code[^>]*>([^<]*/mcp/[\w-]+)</code>", page_).group(1)
+    path = "/mcp/" + url.rsplit("/mcp/", 1)[1]
+    assert "Active" in c.get("/account").text
+
+    def rpc(method, params=None, i=1):
+        return c.post(path, json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}}).json()
+
+    init = rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t"}})
+    assert init["result"]["serverInfo"]["name"] == "job-hunter" and "tools" in init["result"]["capabilities"]
+    assert c.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
+    names = {t["name"] for t in rpc("tools/list")["result"]["tools"]}
+    assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "add_application", "stats"}
+
+    def tool(name, **args):
+        r = rpc("tools/call", {"name": name, "arguments": args})["result"]
+        return r["content"][0]["text"], r["isError"]
+
+    text, err = tool("list_jobs")
+    assert not err and mine.uid[:10] in text and "Secret" not in text          # never the friend's jobs
+    assert "Secret" not in tool("search_jobs", query="secret", status="all")[0]
+    details, _ = tool("job_details", job_id=mine.uid[:10])
+    assert "SQL, Python and dbt" in details and "make_cv" in details
+    assert tool("job_details", job_id=theirs.uid[:10])[1]                       # not yours: an error
+    assert "now 'applied'" in tool("set_status", job_id=mine.uid[:10], status="applied")[0]
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == me)).scalar() == "applied"
+    assert "No AI key" in tool("make_cv", job_id=mine.uid[:10])[0]
+    assert "being added" in tool("add_application", company="Zeta AG", title="BI Analyst", link="https://zeta.example/9")[0]
+    assert "applied: 1" in tool("stats")[0]
+    assert rpc("nope")["error"]["code"] == -32601
+    assert c.post("/mcp/" + "x" * 40, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404
+    c.post("/account/mcp/delete")
+    assert c.post(path, json={"jsonrpc": "2.0", "id": 1, "method": "ping"}).status_code == 404   # revoked

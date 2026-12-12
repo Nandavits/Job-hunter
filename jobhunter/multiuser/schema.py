@@ -152,6 +152,15 @@ service_settings = Table(                                # service-wide settings
     Column("updated_at", Float),
 )
 
+mcp_tokens = Table(                                      # MCP connector addresses: only a hash of each token
+    "mcp_tokens", metadata,
+    Column("token_hash", String(64), primary_key=True),
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("hint", String(8), default=""),
+    Column("created_at", Float),
+    Column("last_used", Float),
+)
+
 audit = Table(
     "audit_log", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
@@ -409,12 +418,19 @@ def _m19_unhide_short_ads(conn: Connection) -> None:
         conn.execute(update(users).where(users.c.matched_upto > back).values(matched_upto=back))
 
 
+def _m20_mcp_tokens(conn: Connection) -> None:
+    """The MCP connector: a table of token hashes the web app may read and change."""
+    mcp_tokens.create(conn, checkfirst=True)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON mcp_tokens TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
               _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
-              _m19_unhide_short_ads]
+              _m19_unhide_short_ads, _m20_mcp_tokens]
 
 
 def migrate(engine: Engine) -> int:
