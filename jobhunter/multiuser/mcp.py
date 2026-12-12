@@ -342,7 +342,9 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
         except ValueError:
             return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}},
                                 status_code=400)
-        base = f"{public_url().rstrip('/')}/mcp/{token}"
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+        root = f"https://{host}" if host and "." in host and not host.startswith(("127.", "localhost")) else public_url()
+        base = f"{root.rstrip('/')}/mcp/{token}"          # links on the same address the assistant uses
         if isinstance(body, list):
             answers = [a for a in (handle(engine, as_user, dict(user), m, base) for m in body[:20]) if a is not None]
             return JSONResponse(answers) if answers else Response(status_code=202)

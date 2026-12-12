@@ -22,6 +22,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS}
       JAKO_ADDRESS: ${JAKO_ADDRESS:-jako.localhost}
+      EXTRA_ADDRESS: ${EXTRA_ADDRESS:-nanjobhunter.duckdns.org}   # second name: Muse refuses sslip.io
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

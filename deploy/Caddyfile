@@ -11,3 +11,10 @@
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy jako:8765
 }
+
+# A second name for Job Hunter (e.g. a free DuckDNS name), for assistants that refuse sslip.io addresses (Muse).
+{$EXTRA_ADDRESS:extra.localhost} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy lb:80
+}
