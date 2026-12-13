@@ -34,7 +34,7 @@ TOOLS = [
     {"name": "list_jobs", "description": "List jobs in the user's Job Hunter list, best or newest first.",
      "inputSchema": {"type": "object", "properties": {
          "status": {"type": "string", "enum": ["open", "all"] + STATUSES, "default": "open",
-                    "description": "open = new + CV prepared (not applied yet)"},
+                    "description": "open = new + CV prepared (not applied yet); prepared = open jobs whose tailored CV is ready"},
          "sort": {"type": "string", "enum": ["newest", "best"], "default": "newest"},
          "posted_within_days": {"type": "integer", "minimum": 1, "maximum": 60},
          "country": {"type": "string", "enum": ["germany", "india"]},
@@ -176,6 +176,8 @@ def _list(conn, user_id: str, args: dict, query: str = "") -> str:
     status = args.get("status") or ("all" if query else "open")
     if status == "open":
         q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False)))
+    elif status == "prepared":                        # ready to apply: a tailored CV exists and the job is open
+        q = q.where(and_(m.status.in_(OPEN), func.coalesce(m.cv_key, "") != "", p.closed.is_(False)))
     elif status in STATUSES:
         q = q.where(m.status == status)
     if args.get("country") in ("germany", "india"):
@@ -254,6 +256,8 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                     if key:
                         lines.append(f"{label} ({key.rsplit('.', 1)[-1].upper()}): {base}/file/{short}/{kind}")
                 lines.append(f"Apply here: {r.get('apply_url') or r.get('url') or '(no link)'}")
+                if "/mcp/file/" in "\n".join(lines):
+                    lines.append("Download the files with the same Authorization header as this connector.")
                 return "\n".join(lines), False
             if name == "set_status":
                 status = args.get("status")
@@ -377,6 +381,7 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
 
     @app.post("/mcp/{token}")
     async def mcp_endpoint(token: str, request: Request):
+        path_token = token
         token = secret_from(token, request)
         uid = user_for(engine, token)
         if not uid:
@@ -401,17 +406,29 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
                                 status_code=400)
         host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
         root = f"https://{host}" if host and "." in host and not host.startswith(("127.", "localhost")) else public_url()
-        base = f"{root.rstrip('/')}/mcp/{token}"          # links on the same address the assistant uses
+        in_path = bool(path_token) and path_token not in ("-", "_")
+        base = f"{root.rstrip('/')}/mcp" + (f"/{token}" if in_path else "")   # header users: no secret in links
         if isinstance(body, list):
             answers = [a for a in (handle(engine, as_user, dict(user), m, base) for m in body[:20]) if a is not None]
             return JSONResponse(answers) if answers else Response(status_code=202)
         answer = handle(engine, as_user, dict(user), body, base)
         return JSONResponse(answer) if answer is not None else Response(status_code=202)
 
+    @app.get("/mcp/file/{job_id}/{kind}")
+    def mcp_file_header(job_id: str, kind: str, request: Request):
+        """The same, with the secret in an "Authorization: Bearer …" or "X-Api-Key" header."""
+        return mcp_file(secret_from("-", request), job_id, kind, request)
+
     @app.get("/mcp/{token}/file/{job_id}/{kind}")
-    def mcp_file(token: str, job_id: str, kind: str):
+    def mcp_file(token: str, job_id: str, kind: str, request: Request):
         """The tailored CV or letter of one job, for the assistant that holds this connector address."""
+        token = secret_from(token, request)
         uid = user_for(engine, token)
+        if not uid:
+            try:
+                note_miss(token, request)
+            except Exception:
+                log.exception("could not note a connector miss")
         if not uid or kind not in ("cv", "letter") or too_many(_hash(token)):
             return PlainTextResponse("not found", status_code=404)
         with as_user(engine, uid) as conn:

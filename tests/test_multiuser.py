@@ -1532,6 +1532,18 @@ def test_muse_gets_its_own_address_and_downloads_the_tailored_cv(client):
     got = bare.get(link)
     assert got.status_code == 200 and got.content == b"%PDF cv" and got.headers["content-type"] == "application/pdf"
     assert bare.get(f"/mcp/{'x' * 40}/file/pjob123456/cv").status_code == 404     # a wrong address gets nothing
+    head = {"Authorization": f"Bearer {muse}"}                    # Muse's way: the secret in a header
+    r = bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                              "params": {"name": "cv_files", "arguments": {"job_id": "pjob123456"}}}).json()
+    text = r["result"]["content"][0]["text"]
+    assert muse not in text                                       # no secret inside the links
+    hlink = _re.search(r"CV \(PDF\): \S+(/mcp/file/pjob123456/cv)", text).group(1)
+    assert bare.get(hlink).status_code == 404                     # without the header: nothing
+    got = bare.get(hlink, headers=head)
+    assert got.status_code == 200 and got.content == b"%PDF cv"
+    lst = bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                                "params": {"name": "list_jobs", "arguments": {"status": "prepared"}}}).json()
+    assert "pjob123456" in lst["result"]["content"][0]["text"]
     hint = muse[:6]
     c.post("/account/mcp/delete", data={"hint": hint})                         # remove only Muse's
     assert bare.post(f"/mcp/{muse}", json=ping).status_code == 404
