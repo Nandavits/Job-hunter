@@ -1461,7 +1461,7 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     assert c.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     names = {t["name"] for t in rpc("tools/list")["result"]["tools"]}
     assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "cv_files",
-                     "add_application", "stats"}
+                     "list_documents", "add_application", "stats"}
 
     def tool(name, **args):
         r = rpc("tools/call", {"name": name, "arguments": args})["result"]
@@ -1630,3 +1630,38 @@ def test_locations_keep_only_the_place(env):
         got = dict(conn.execute(select(schema.postings.c.uid, schema.postings.c.location)).all())
     assert got == {"dinjob": "Berlin", "okjob": "Weil am Rhein, Lörrach (Kreis)"}
     assert Job(source="x", external_id="1", company="c", title="t", url="u", location="Hamburg (<p>x").location == "Hamburg"
+
+
+def test_my_documents_for_muse(client):
+    import re as _re
+    from fastapi.testclient import TestClient
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    r = c.post("/account/documents", data={"kind": "degree", "label": "B.Tech degree certificate"},
+               files={"doc": ("B.tech_OD.pdf", b"%PDF-1.4 degree", "application/pdf")}, follow_redirects=False)
+    assert r.status_code == 303 and "Saved" in r.headers["location"]
+    bad = c.post("/account/documents", data={"kind": "payslip"},
+                 files={"doc": ("payslip.pdf", b"MZ not a pdf", "application/pdf")}, follow_redirects=False)
+    assert "err=" in bad.headers["location"]                        # a fake PDF is refused
+    c.post("/account/documents", data={"kind": "contract", "label": ""},
+           files={"doc": ("Vertrag.doc", b"\xd0\xcf\x11\xe0 word", "application/msword")})
+    page = c.get("/account").text
+    assert "B.Tech degree certificate" in page and "Work contract" in page
+    doc_id = _re.search(r'/account/documents/([0-9a-f]{10})"', page).group(1)
+    assert c.get(f"/account/documents/{doc_id}").status_code == 200
+    muse = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Muse"}).text).group(1)
+    bare = TestClient(c.app)
+    head = {"Authorization": f"Bearer {muse}"}
+    out = bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                "params": {"name": "list_documents", "arguments": {}}}).json()
+    text = out["result"]["content"][0]["text"]
+    assert "2 document(s)" in text and muse not in text
+    links = _re.findall(r"(/mcp/docs/[0-9a-f]{10})", text)
+    assert len(links) == 2
+    got = [bare.get(l, headers=head) for l in links]
+    assert all(g.status_code == 200 for g in got) and {g.content[:4] for g in got} == {b"%PDF", b"\xd0\xcf\x11\xe0"}
+    assert bare.get(links[0]).status_code == 404                     # no header: nothing
+    for d in _re.findall(r'/account/documents/([0-9a-f]{10})"', page):
+        c.post(f"/account/documents/{d}/delete")
+    assert "No documents yet" in c.get("/account").text
+    assert all(bare.get(l, headers=head).status_code == 404 for l in links)

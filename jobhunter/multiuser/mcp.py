@@ -27,7 +27,8 @@ OPEN = ("new", "prepared")
 INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, scored against their CV). Use list_jobs or "
                 "search_jobs to find jobs, job_details before giving advice on one, set_status after they applied, "
                 "make_cv for a tailored CV + cover letter, cv_files to download the tailored CV + letter of a job "
-                "(list_jobs with status 'prepared' lists jobs whose CV is ready), add_application for jobs applied to "
+                "(list_jobs with status 'prepared' lists jobs whose CV is ready), list_documents for certificates, "
+                "contracts or payslips that an application form asks for, add_application for jobs applied to "
                 "elsewhere, and stats for numbers. Job ids are the short ids shown in lists.")
 
 TOOLS = [
@@ -57,6 +58,11 @@ TOOLS = [
                                         "work as long as this connector address works; use them to attach the files "
                                         "when applying.",
      "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
+    {"name": "list_documents", "description": "The user's own documents for applications (degree certificate, "
+                                              "transcript, work contract, payslip, reference letter …) with download "
+                                              "links. Attach one ONLY when an application form asks for that kind of "
+                                              "document; payslips and contracts hold salary and personal data.",
+     "inputSchema": {"type": "object", "properties": {}}},
     {"name": "add_application", "description": "Record an application made outside Job Hunter (e.g. on a company "
                                                "site or by another assistant). Adds the job if it is not in the list.",
      "inputSchema": {"type": "object", "required": ["company", "title"], "properties": {
@@ -197,10 +203,27 @@ def _list(conn, user_id: str, args: dict, query: str = "") -> str:
     return head + "\n" + "\n".join(_line(r) for r in rows)
 
 
+_FILES = {"store": None}
+
+
 def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = "") -> tuple[str, bool]:
     """(text, is_error) for one tool call, acting only on this user's list. base: this connector's own address,
     for file links."""
     uid = user["id"]
+    if name == "list_documents":
+        from . import mydocs
+        store = _FILES["store"]
+        docs = mydocs.list_docs(store, uid) if store is not None else []
+        if not docs:
+            return ("No documents saved yet. The user can upload them on the Job Hunter Profile page "
+                    "(My documents)."), False
+        lines = [f"{len(docs)} document(s). Attach one only when the application asks for that kind of document."]
+        for d in docs:
+            lines.append(f"- {d['name']} ({mydocs.KINDS.get(d['kind'], d['kind'])}, {d['file']}, "
+                         f"{mydocs.size_text(d['size'])}): {base}/docs/{d['id']}")
+        if "/mcp/docs/" in "\n".join(lines):
+            lines.append("Download with the same Authorization header as this connector.")
+        return "\n".join(lines), False
     with as_user(engine, uid) as conn:
         if name == "list_jobs":
             return _list(conn, uid, args), False
@@ -413,6 +436,34 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
             return JSONResponse(answers) if answers else Response(status_code=202)
         answer = handle(engine, as_user, dict(user), body, base)
         return JSONResponse(answer) if answer is not None else Response(status_code=202)
+
+    _FILES["store"] = files
+
+    def send_doc(token: str, doc_id: str, request: Request):
+        from . import mydocs
+        token = secret_from(token, request)
+        uid = user_for(engine, token)
+        if not uid or too_many(_hash(token)) or files is None:
+            if not uid:
+                try:
+                    note_miss(token, request)
+                except Exception:
+                    log.exception("could not note a connector miss")
+            return PlainTextResponse("not found", status_code=404)
+        d = mydocs.find_doc(files, uid, doc_id)
+        if not d:
+            return PlainTextResponse("not found", status_code=404)
+        from urllib.parse import quote
+        return Response(files.get(d["key"]), media_type=mydocs.media_type(d),
+                        headers={"Content-Disposition": f'attachment; filename="{quote(d["file"])}"'})
+
+    @app.get("/mcp/docs/{doc_id}")
+    def mcp_doc_header(doc_id: str, request: Request):
+        return send_doc("-", doc_id, request)
+
+    @app.get("/mcp/{token}/docs/{doc_id}")
+    def mcp_doc(token: str, doc_id: str, request: Request):
+        return send_doc(token, doc_id, request)
 
     @app.get("/mcp/file/{job_id}/{kind}")
     def mcp_file_header(job_id: str, kind: str, request: Request):

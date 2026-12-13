@@ -222,6 +222,7 @@ def page(title: str, body: str, user: dict | None = None) -> str:
 
 def create_app(engine=None, files=None, box=None, http=None):
     from fastapi import FastAPI, File, Form, Request, UploadFile
+    from . import mydocs
     from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
     engine = engine or make_engine(database_url(app=True))
@@ -954,6 +955,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
+          {mydocs.card(files, uid, esc)}
           {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
           (usual in Germany). A clear head-and-shoulders photo, JPG or PNG, at least 300 pixels wide.</p>
@@ -1147,6 +1149,40 @@ def create_app(engine=None, files=None, box=None, http=None):
         log_event(user["id"], "photo saved", request)
         return RedirectResponse("/account?msg=" + quote("Photo saved. New CVs show it; use ↻ Remake for older ones."),
                                 status_code=303)
+
+    @app.post("/account/documents")
+    async def upload_document(request: Request, doc: UploadFile = File(...), kind: str = Form("other"),
+                              label: str = Form("")):
+        user = current(request)
+        if not user:
+            return go_login()
+        data = await doc.read(mydocs.MAX_BYTES + 1)
+        try:
+            saved = mydocs.add_doc(files, user["id"], kind, label, doc.filename or "", data)
+        except ValueError as exc:
+            return RedirectResponse("/account?err=" + quote(str(exc)), status_code=303)
+        log_event(user["id"], f"document saved ({saved['kind']})", request)
+        return RedirectResponse("/account?msg=" + quote(f"Saved: {saved['name']}."), status_code=303)
+
+    @app.get("/account/documents/{doc_id}")
+    def download_document(request: Request, doc_id: str):
+        user = current(request)
+        if not user:
+            return go_login()
+        d = mydocs.find_doc(files, user["id"], doc_id)
+        if not d:
+            return PlainTextResponse("not found", status_code=404)
+        return Response(files.get(d["key"]), media_type=mydocs.media_type(d),
+                        headers={"Content-Disposition": f'inline; filename="{quote(d["file"])}"'})
+
+    @app.post("/account/documents/{doc_id}/delete")
+    def remove_document(request: Request, doc_id: str):
+        user = current(request)
+        if not user:
+            return go_login()
+        if mydocs.delete_doc(files, user["id"], doc_id):
+            log_event(user["id"], "document removed", request)
+        return RedirectResponse("/account?msg=" + quote("Document removed."), status_code=303)
 
     @app.post("/account/photo/delete")
     def delete_photo(request: Request):
@@ -1352,6 +1388,16 @@ def create_app(engine=None, files=None, box=None, http=None):
         with engine.connect() as conn:
             misses = json.loads(conn.execute(select(service_settings.c.value)
                                              .where(service_settings.c.name == "mcp_misses")).scalar() or "[]")
+        with engine.connect() as conn:
+            retrying = conn.execute(select(tasks.c.kind, tasks.c.attempts, tasks.c.run_after, tasks.c.error)
+                                    .where(and_(tasks.c.status == "queued", tasks.c.attempts > 0,
+                                                func.coalesce(tasks.c.error, "") != ""))
+                                    .order_by(tasks.c.id.desc()).limit(10)).all()
+        retry_html = ("" if not retrying else
+            '<div class="card"><h3>Tasks trying again</h3><table><tr><th>Task</th><th>Tries</th><th>Next try</th>'
+            '<th>Last error</th></tr>' + "".join(
+                f"<tr><td>{esc(r.kind)}</td><td>{r.attempts}</td><td>{'now' if r.run_after <= now() else 'in ' + str(int((r.run_after - now()) // 60) + 1) + ' min'}</td>"
+                f"<td class='muted'>{esc((r.error or '')[:200])}</td></tr>" for r in retrying) + "</table></div>")
         miss_html = ("" if not misses else
             '<div class="card"><h3>Refused connector calls (last 10)</h3><p class="muted">The secret is never stored: '
             'only its length (a correct one has 43 letters), whether its first 6 letters match an address on Profile, '
@@ -1393,7 +1439,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
-          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}{miss_html}
+          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}{retry_html}{miss_html}
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>
