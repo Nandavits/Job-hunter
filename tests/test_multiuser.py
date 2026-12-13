@@ -1698,3 +1698,12 @@ def test_a_failed_cv_does_not_use_up_the_daily_limit(env):
         used = conn.execute(select(func.coalesce(func.sum(schema.usage.c.count), 0))
                             .where(schema.usage.c.user_id == a)).scalar()
     assert used == 0
+
+
+def test_saving_the_auto_cv_number_asks_the_worker_to_start(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    c.post("/account/auto-cvs", data={"limit": "25"})
+    with engine.connect() as conn:
+        kinds = [r[0] for r in conn.execute(select(schema.tasks.c.kind))]
+    assert "match" in kinds

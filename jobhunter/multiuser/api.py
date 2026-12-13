@@ -1269,9 +1269,10 @@ def create_app(engine=None, files=None, box=None, http=None):
         limit = max(0, min(50, int(limit)))
         with engine.begin() as conn:
             conn.execute(update(users).where(users.c.id == user["id"]).values(auto_cvs=limit))
-        if limit:
-            from .tailoring import queue_auto_cvs
-            queue_auto_cvs(engine, user["id"])
+        if limit:                                   # the worker (owner login) picks the jobs and queues the CVs now
+            with as_user(engine, user["id"]) as conn:
+                queue.enqueue(conn, "match", {}, user["id"], priority=3,
+                              dedupe_key=f"match:{user['id']}:autocv:{int(now() // 60)}")
         return RedirectResponse("/account?msg=" + quote(
             f"Saved: up to {limit} automatic CVs per day." if limit else "Automatic CVs are off."), status_code=303)
 
