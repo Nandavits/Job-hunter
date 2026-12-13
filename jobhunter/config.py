@@ -158,7 +158,31 @@ def normalize_profile(profile: dict) -> dict:
                 elif isinstance(b, (str, int, float)) and str(b).strip():
                     bullets.append({"text": str(b).strip()})
             e["bullets"] = bullets
+    profile["skills"] = normalize_skills(profile.get("skills"))
     return profile
+
+
+def normalize_skills(skills) -> dict:
+    """Skills as {group: [skill, ...]}. Also accepted: a plain list ("skills: [Python, SQL]"), one comma
+    string, or a group whose value is a comma string or a single word."""
+    def as_list(v) -> list:
+        if isinstance(v, str):
+            return [x.strip() for x in v.split(",") if x.strip()]
+        if isinstance(v, (list, tuple)):
+            out = []
+            for x in v:
+                if isinstance(x, dict):                   # e.g. {name: Python, level: ...}
+                    x = x.get("name") or x.get("skill") or ""
+                if str(x).strip():
+                    out.append(str(x).strip())
+            return out
+        if v is None:
+            return []
+        return [str(v).strip()] if str(v).strip() else []
+    if isinstance(skills, dict):
+        return {str(k): as_list(v) for k, v in skills.items() if as_list(v)}
+    items = as_list(skills)
+    return {"Skills": items} if items else {}
 
 
 @dataclass
