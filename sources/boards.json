@@ -2756,6 +2756,27 @@
       "slug": "ailylabs",
       "found": "2026-12-13",
       "why": "Munich decision-intelligence AI company; Data Practitioner (junior to principal) and data-scientist roles in Munich; Personio job pages opened (jobs.personio.com)"
+    },
+    {
+      "name": "Adjust (AppLovin, Berlin)",
+      "ats": "greenhouse",
+      "slug": "adjustjobs",
+      "found": "2026-12-13",
+      "why": "Berlin mobile-measurement company (AppLovin); Data & Insights team posts Data Analyst / Data Engineer roles; Greenhouse job pages opened"
+    },
+    {
+      "name": "Zeotap (Berlin)",
+      "ats": "lever",
+      "slug": "zeotap",
+      "found": "2026-12-13",
+      "why": "Berlin customer-data-platform company; past Senior BI Analyst and data-engineering roles, current Berlin postings on jobs.lever.co/zeotap"
+    },
+    {
+      "name": "Front Row (Hamburg)",
+      "ats": "teamtailor",
+      "slug": "frontrowgroup",
+      "found": "2026-12-13",
+      "why": "Hamburg e-commerce brand-growth company building an analytics SaaS; (Senior) Business Intelligence Analyst ad on frontrowgroup.teamtailor.com"
     }
   ]
 }

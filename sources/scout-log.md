@@ -741,3 +741,15 @@
 **Suggested:**
 - startupjobs.htgf.de – High-Tech Gründerfonds portfolio job board (Getro-type; e.g. Scavenger AI Data Engineer); joins the Getro reader idea (earlybird, speedinvest, accel …).
 - Stadler Deutschland (Berlin-Pankow) – several Werkstudent:in Datenanalyse roles; no supported ATS found; ads already reach the job agency feed.
+
+## 2026-12-13 (third run)
+
+**Searched:** ATS site searches (Ashby, EU Lever/Greenhouse, Teamtailor, Recruitee, Workable, SmartRecruiters, Workday) for data analyst / analytics engineer / working-student roles; regional searches for Stuttgart, Karlsruhe, Düsseldorf, Mannheim/Heidelberg, Nuremberg/Erlangen, Bremen/Hannover, Leipzig/Dresden, Cologne and Hamburg e-commerce; proptech/legaltech and Frankfurt fintech data roles; gaming/sports-tech analysts; trainee/graduate data programmes 2027; data-company names missing from every list (Zeotap, Adjust/AppLovin, Quantexa, EcoVadis, BAUR); German "Jobbörse Data Science" and expat job-site posts (only known boards).
+
+**Added to boards.json (3):** Greenhouse – Adjust ("adjustjobs", Berlin Data & Insights team); Lever – Zeotap ("zeotap", Berlin customer-data platform); Teamtailor – Front Row ("frontrowgroup", Hamburg Senior BI Analyst). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** stp.one Karlsruhe (Personio "stp-one", only a digital-transformation working student), payabl. Frankfurt (Analytics Engineer ad removed), Nexi graduate programme (expired again), PAUL Tech, Kolibri Games, SCAYLE/ABOUT YOU, exmox, adjoe (already covered), Rothenberger (Qlik working student, ATS not found), BAUR Gruppe (own job market jobs.baur-gruppe.com, no ads shown), Kapten & Son (already suggested), plusYOU (coveto, already noted), Agora Think Tanks (seen before).
+
+**Suggested:**
+- JobStairs (jobstairs.de) – joint job board of ~40 large German employers (Bayer, BMW, Bertelsmann, Commerzbank, Daimler Truck, DB …); free job-abo email alerts, no public feed/API; most members already covered directly.
+- greenjobs.de – German job board for environment/energy/climate jobs (e.g. Agora Think Tanks student energy-data engineer); German and some English ads; robots/terms not checked.
