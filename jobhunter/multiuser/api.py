@@ -930,14 +930,14 @@ def create_app(engine=None, files=None, box=None, http=None):
           Today: {used} of {user['daily_tailor_limit']} CVs made on request.</p>
           <form method="post" action="/account/cv-limit" style="display:flex;gap:8px;align-items:center;max-width:420px">
           <label class="muted" style="white-space:nowrap">CVs per day when you click</label>
-          <input name="limit" type="number" min="1" max="50" value="{user['daily_tailor_limit']}" style="margin:0;width:90px">
+          <input name="limit" type="number" min="1" max="1000" value="{user['daily_tailor_limit']}" style="margin:0;width:90px">
           <button class="btn g sm">Save</button></form>
           <form method="post" action="/account/auto-cvs" style="display:flex;gap:8px;align-items:center;max-width:420px">
           <label class="muted" style="white-space:nowrap">Automatic CVs per day</label>
-          <input name="limit" type="number" min="0" max="50" value="{auto_cvs_of(user)}" style="margin:0;width:90px">
+          <input name="limit" type="number" min="0" max="1000" value="{auto_cvs_of(user)}" style="margin:0;width:90px">
           <button class="btn g sm">Save</button></form>
           <p class="muted">Every open job gets its own CV + letter by itself, newest first, one after
-          the other, up to this number a day (0 = off). Jobs with only a short snippet (LinkedIn, alert emails)
+          the other, up to this number a day (0 = off, 1000 = no limit). Jobs with only a short snippet (LinkedIn, alert emails)
           get one too, tailored to the title, company and snippet.</p>
           <p>Saved key: <b>{esc(hint) if hint else 'none yet'}</b></p>
           <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
@@ -1247,13 +1247,16 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
-        limit = max(1, min(50, int(limit)))
+        limit = max(1, min(NO_LIMIT, int(limit)))
         with engine.begin() as conn:
             conn.execute(update(users).where(users.c.id == user["id"]).values(daily_tailor_limit=limit))
         with as_user(engine, user["id"]) as conn:       # anything waiting because of the old limit can go now
             conn.execute(update(tasks).where(and_(tasks.c.user_id == user["id"], tasks.c.kind == "tailor",
                                                   tasks.c.status == "queued")).values(run_after=now()))
-        return RedirectResponse("/account?msg=" + quote(f"Saved: up to {limit} CVs per day."), status_code=303)
+        return RedirectResponse("/account?msg=" + quote(
+            "Saved: no daily limit." if limit >= NO_LIMIT else f"Saved: up to {limit} CVs per day."), status_code=303)
+
+    NO_LIMIT = 1000                                  # "no limit" (each person decides for their own key)
 
     def auto_cvs_of(user) -> int:
         from .tailoring import AUTO_DEFAULT
@@ -1266,7 +1269,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
-        limit = max(0, min(50, int(limit)))
+        limit = max(0, min(NO_LIMIT, int(limit)))
         with engine.begin() as conn:
             conn.execute(update(users).where(users.c.id == user["id"]).values(auto_cvs=limit))
         if limit:                                   # the worker (owner login) picks the jobs and queues the CVs now
@@ -1274,7 +1277,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                 queue.enqueue(conn, "match", {}, user["id"], priority=3,
                               dedupe_key=f"match:{user['id']}:autocv:{int(now() // 60)}")
         return RedirectResponse("/account?msg=" + quote(
-            f"Saved: up to {limit} automatic CVs per day." if limit else "Automatic CVs are off."), status_code=303)
+            ("Saved: a CV for every open job, no daily limit." if limit >= NO_LIMIT else
+             f"Saved: up to {limit} automatic CVs per day.") if limit else "Automatic CVs are off."), status_code=303)
 
     @app.post("/account/region")
     def save_region(request: Request, region: str = Form(...)):

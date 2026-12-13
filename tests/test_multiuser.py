@@ -1720,3 +1720,16 @@ def test_a_worker_busy_with_a_long_search_still_shows_alive(client):
         v = _json.loads(conn.execute(select(schema.service_settings.c.value)
                                      .where(schema.service_settings.c.name == "alive:all")).scalar())
     assert v["busy"] == "collect"
+
+
+def test_no_limit_for_my_own_cvs(client):
+    from urllib.parse import unquote
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    r = c.post("/account/auto-cvs", data={"limit": "1000"}, follow_redirects=False)
+    assert "no daily limit" in unquote(r.headers["location"])
+    r = c.post("/account/cv-limit", data={"limit": "1000"}, follow_redirects=False)
+    assert "no daily limit" in unquote(r.headers["location"])
+    with engine.connect() as conn:
+        row = conn.execute(select(schema.users.c.auto_cvs, schema.users.c.daily_tailor_limit)).first()
+    assert tuple(row) == (1000, 1000)
