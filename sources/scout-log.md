@@ -717,3 +717,15 @@
 **Suggested:**
 - Forte Digital (fortedigital.com/de/jobs, Berlin-Kreuzberg) – Working Student Data Analytics, Data Analyst & Researcher, Analytics Engineer, Data Engineer; own career pages, apply system not visible – try `python -m jobhunter discover https://fortedigital.com/de/jobs` on the laptop.
 - eu-careers.europa.eu (EPSO) – official EU job portal incl. agencies in Germany (EASA, EIOPA, ECB traineeships); most posts need EU citizenship, so only worth it if that applies.
+
+## 2026-12-13
+
+**Searched:** Ashby/EU-Lever/EU-Greenhouse/Teamtailor/Recruitee site searches for data analysts, analytics engineers and working students (Munich, Hamburg, Berlin; results mostly aggregators or covered companies); Leipzig and Nuremberg data roles (Spread Group, VNG, FIO Systems); insurtech data roles (Cologne/Hamburg); Berlin digital-health start-ups (Thryve, Doctorly, Kenbi, FORMEL SKIN); energy-data firms (Volue, Rystad, Energy & Meteo, ib vogt); research institutes (DFKI, ZIB, PIK, TU/FU/HU Berlin Stellenticket); "Traineeprogramm Data Analytics 2027" (Deloitte, MAN, DKB, RWE – known); English-job-site and German "Jobportale Data Science" posts (only known boards).
+
+**Added to boards.json (2):** Teamtailor – FORMEL SKIN ("manual-1734607080-formel-skin", Berlin Senior Data Analyst); Personio – iPoint-systems ("ipoint-systems-gmbh", Data Engineer sustainability & AI, Hamburg/remote Germany). Board feeds not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Spread Group, Thryve, entyre, ib vogt, MicroHarvest (join.com), Clariness (all already via Arbeitnow); Volue (Teamtailor "volue" – German openings are sales/solution roles only); FIO Systems (Hypoport, softgarden list); VNG (ads on stellenmarkt/JobTeaser, own site); databerlin (already in README); workingstudentjobs.de (already suggested).
+
+**Suggested:**
+- DFKI (jobs.dfki.de) – German Research Center for AI (Saarbrücken, Kaiserslautern, Bremen, Berlin, Darmstadt…): student research assistants (HiWis) in data science, data-science researcher posts; own TYPO3 portal, no RSS seen, email alerts after login; English ads common.
+- crossnative (Hamburg/Berlin/Kiel/Hannover) – Werkstudent Data Analytics; apply link goes to LinkedIn, own ATS not identified (StepStone company page) – try `python -m jobhunter discover` on the laptop.
