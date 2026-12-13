@@ -1615,3 +1615,18 @@ def test_connector_accepts_the_secret_however_an_assistant_sends_it(client):
     admin = c.get("/admin").text
     assert "Refused connector calls" in admin and "MuseBot" in admin
     assert bad not in admin and secret not in admin                     # never the secret itself
+
+
+def test_locations_keep_only_the_place(env):
+    from jobhunter.multiuser.schema import _m22_clean_locations
+    engine, _, _, _ = env
+    with engine.begin() as conn:
+        conn.execute(schema.postings.insert().values(uid="dinjob", title="Data Analyst", company="DIN", region="germany",
+                                                     location='Berlin (<ul style="list-style-type:circle;"> <li>In der Rolle a',
+                                                     url="https://e.com", closed=False))
+        conn.execute(schema.postings.insert().values(uid="okjob", title="Data Analyst", company="X", region="germany",
+                                                     location="Weil am Rhein, Lörrach (Kreis)", url="https://e.com", closed=False))
+        _m22_clean_locations(conn)
+        got = dict(conn.execute(select(schema.postings.c.uid, schema.postings.c.location)).all())
+    assert got == {"dinjob": "Berlin", "okjob": "Weil am Rhein, Lörrach (Kreis)"}
+    assert Job(source="x", external_id="1", company="c", title="t", url="u", location="Hamburg (<p>x").location == "Hamburg"
