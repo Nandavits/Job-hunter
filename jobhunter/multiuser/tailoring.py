@@ -32,9 +32,7 @@ FULL_AD = 200                                              # longer than this: a
 def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=None, documents_fn=None,
                auto: bool = False) -> dict:
     from ..documents import make_documents
-    from ..humanize import humanize_paragraphs
-    from ..pipeline import profile_for_job
-    from ..tailor import doc_language, tailor
+    from ..tailor import tailor
     tailor_fn = tailor_fn or tailor
     documents_fn = documents_fn or make_documents
     with engine.connect() as conn:
@@ -57,6 +55,25 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
             return {"skipped": "today's automatic CVs are done"}
     elif not use_budget(engine, user_id):
         raise OverBudget("daily CV limit reached")
+    try:
+        return _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn, documents_fn)
+    except Exception:
+        give_back(engine, user_id, "tailor-auto" if auto else "tailor")   # a failed CV does not use the allowance
+        raise
+
+
+def give_back(engine, user_id: str, kind: str) -> None:
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    with engine.begin() as conn:
+        conn.execute(update(usage).where(and_(usage.c.user_id == user_id, usage.c.day == today, usage.c.kind == kind,
+                                              usage.c.count > 0)).values(count=usage.c.count - 1))
+
+
+def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn, documents_fn) -> dict:
+    from ..humanize import humanize_paragraphs
+    from ..pipeline import profile_for_job
+    from ..tailor import doc_language
     api_key = box.open(sealed)
     settings = user_settings(prof["profile_yaml"], prof["config_yaml"])
     job = dict(job)

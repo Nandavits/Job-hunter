@@ -1677,3 +1677,23 @@ def test_admin_sees_which_workers_are_alive(client):
     w.say_alive()
     page = c.get("/admin").text
     assert "Background workers" in page and "tailor,match" in page and "cv-worker-1" in page
+
+
+def test_a_failed_cv_does_not_use_up_the_daily_limit(env):
+    from jobhunter.multiuser.tailoring import run_tailor
+    engine, files, box, tmp = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("my-own-key-123456789"), hint=""))
+    save_postings(engine, [job(1)], "germany")
+    run_match(engine, a)
+
+    def broken(*a, **k):
+        raise TypeError("list indices must be integers or slices, not str")
+    for _ in range(3):
+        with pytest.raises(TypeError):
+            run_tailor(engine, files, box, a, job(1).uid, tailor_fn=broken)
+    with engine.connect() as conn:
+        used = conn.execute(select(func.coalesce(func.sum(schema.usage.c.count), 0))
+                            .where(schema.usage.c.user_id == a)).scalar()
+    assert used == 0
