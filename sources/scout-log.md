@@ -753,3 +753,15 @@
 **Suggested:**
 - JobStairs (jobstairs.de) – joint job board of ~40 large German employers (Bayer, BMW, Bertelsmann, Commerzbank, Daimler Truck, DB …); free job-abo email alerts, no public feed/API; most members already covered directly.
 - greenjobs.de – German job board for environment/energy/climate jobs (e.g. Agora Think Tanks student energy-data engineer); German and some English ads; robots/terms not checked.
+
+## 2026-12-13 (fourth run)
+
+**Searched:** sports and football data (FC Bayern, BVB, Hertha BSC, DFB, Sportec Solutions, GRID esports, jobsinfootball/sportsjobs boards); media/newsrooms (ZEIT, SZ, dpa); Max Planck institutes and Charité/BIH data roles; health/pharmacy e-commerce (DocMorris, data4life, Smart Reporting); energy-trading working students (RWE, E.ON, EnBW, Allgäuer Überlandwerk); EU-Greenhouse/Ashby/Lever/Teamtailor/Recruitee/Workable/SmartRecruiters site searches for Berlin, Munich, Hamburg, Cologne, Leipzig data roles (mostly aggregators or covered companies); graduate programmes 2027 (Deutsche Bank, DWS, RWE, KWS, Scope – known); reddit/teamblind "which job sites" posts (only known boards).
+
+**Added to boards.json (3):** Personio – Sportec Solutions ("sportec-solutions", football data-science internship, Munich); Personio – Hertha BSC ("herthabsc", Berlin, past data-analytics working student); Teamtailor – Max Planck Institute for Human Development (careers.mpib-berlin.mpg.de, Berlin). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** GRID esports (Recruitee "grid", Berlin analyst/data-science roles – already via Arbeitnow); prematch sports, eorbit, envelio, cheex, everdrop, circus, Lobster (covered); Sportec's old Recruitee board (gone); MPIB Center for Humans and Machines (career-chm.mpib-berlin.mpg.de, only an expired 2025 post); Forward Earth and Orbem (Recruitee jobs gone); DocMorris (jobs.docmorris.com, ATS not identified); Charité (seen before); Allgäuer Überlandwerk (mein-check-in, not supported); "Arsenault" (aggregator-only listing, could not verify); VIKTOR (data engineer Munich/Warsaw, ATS not identified).
+
+**Suggested:**
+- Max Planck Society job board (mpg.de/stellenangebote) – all institutes, many English student-assistant (ML/data science) and research-software posts in Berlin and elsewhere; own site, RSS not checked.
+- jobsinfootball.com – football-industry job board (Hertha, DFB, Bundesliga clubs, data/analysis roles); mostly German/English; site refused fetching, robots/terms not checked; email alerts unclear.
