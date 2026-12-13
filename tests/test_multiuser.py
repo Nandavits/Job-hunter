@@ -1707,3 +1707,16 @@ def test_saving_the_auto_cv_number_asks_the_worker_to_start(client):
     with engine.connect() as conn:
         kinds = [r[0] for r in conn.execute(select(schema.tasks.c.kind))]
     assert "match" in kinds
+
+
+def test_a_worker_busy_with_a_long_search_still_shows_alive(client):
+    import json as _json
+    from jobhunter.multiuser.worker import Worker
+    c, engine, tmp = client
+    w = Worker(engine=engine, files=object(), box=object(), name="w1", kinds=None)
+    w.current = ({"id": 1, "kind": "collect", "attempts": 1}, 0.0)
+    w.heartbeat()
+    with engine.connect() as conn:
+        v = _json.loads(conn.execute(select(schema.service_settings.c.value)
+                                     .where(schema.service_settings.c.name == "alive:all")).scalar())
+    assert v["busy"] == "collect"

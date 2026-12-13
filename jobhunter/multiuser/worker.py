@@ -112,6 +112,12 @@ class Worker:
         cur = self.current
         if not cur:
             return
+        try:                                            # during a long task (a 25-minute search) too
+            if time.monotonic() - getattr(self, "_last_alive", 0.0) > 50:
+                self.say_alive()
+                self._last_alive = time.monotonic()
+        except Exception as exc:
+            log.warning("Could not note that this worker is alive: %s", exc)
         try:
             from sqlalchemy import and_, update
             from .schema import tasks
