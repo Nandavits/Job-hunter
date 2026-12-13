@@ -1571,7 +1571,7 @@ def test_every_open_job_with_a_full_ad_gets_a_cv_newest_first_up_to_my_number(en
         for i, (desc, status, cv, age) in enumerate([
                 ("full ad " * 50, "new", "", 5),          # old
                 ("full ad " * 50, "new", "", 1),          # newest
-                ("short", "new", "", 0),                  # only a snippet: waits
+                ("short", "new", "", 0),                  # only a snippet: gets one too (newest)
                 ("full ad " * 50, "new", "x.pdf", 0),     # already has a CV
                 ("full ad " * 50, "skipped", "", 0),      # hidden
                 ("full ad " * 50, "new", "", 3),          # middle
@@ -1586,7 +1586,7 @@ def test_every_open_job_with_a_full_ad_gets_a_cv_newest_first_up_to_my_number(en
     with engine.connect() as conn:
         order = [json.loads(t.payload)["posting"] for t in conn.execute(
             select(schema.tasks).where(schema.tasks.c.kind == "tailor").order_by(schema.tasks.c.id))]
-    assert order == ["p1", "p5", "p6"]                         # newest first, one after the other
+    assert order == ["p2", "p1", "p5"]                         # newest first (the snippet job too), one after the other
     assert queue_auto_cvs(engine, a) == 0                        # already waiting: nothing twice
     with engine.begin() as conn:
         conn.execute(schema.users.update().where(schema.users.c.id == a).values(auto_cvs=0))

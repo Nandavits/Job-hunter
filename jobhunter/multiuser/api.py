@@ -936,8 +936,9 @@ def create_app(engine=None, files=None, box=None, http=None):
           <label class="muted" style="white-space:nowrap">Automatic CVs per day</label>
           <input name="limit" type="number" min="0" max="50" value="{auto_cvs_of(user)}" style="margin:0;width:90px">
           <button class="btn g sm">Save</button></form>
-          <p class="muted">Every open job with a full ad gets its own CV + letter by itself, newest first, one after
-          the other, up to this number a day (0 = off). Jobs with only a short snippet wait until their ad is read.</p>
+          <p class="muted">Every open job gets its own CV + letter by itself, newest first, one after
+          the other, up to this number a day (0 = off). Jobs with only a short snippet (LinkedIn, alert emails)
+          get one too, tailored to the title, company and snippet.</p>
           <p>Saved key: <b>{esc(hint) if hint else 'none yet'}</b></p>
           <form method="post" action="/account/key"><input name="key" type="password" autocomplete="off"
           placeholder="sk-ant-… or AIza…" required><button>Save key</button></form>

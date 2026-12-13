@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 import yaml
-from sqlalchemy import and_, func, select, update
+from sqlalchemy import and_, func, or_, select, update
 
 from .collect import use_budget, user_settings
 from .queue import enqueue
@@ -118,8 +118,8 @@ def auto_allowance(engine, user_id: str) -> int:
 
 
 def queue_auto_cvs(engine, user_id: str) -> int:
-    """Every open job with a full ad, read by the fit check, gets its own CV + letter by itself: newest first,
-    one task after the other, up to the person's daily number. Short-snippet jobs wait until their ad is read.
+    """Every open job gets its own CV + letter by itself: newest first, one task after the other, up to the
+    person's daily number. A job with a full ad waits for the fit check; a snippet-only job goes right away.
     Returns how many were queued."""
     today = __import__("datetime").date.today().isoformat()
     with engine.begin() as conn:
@@ -137,12 +137,17 @@ def queue_auto_cvs(engine, user_id: str) -> int:
         if room <= 0:
             return 0
         m, p = matches.c, postings.c
+        checked = select(ai_checks.c.posting_uid).where(and_(ai_checks.c.user_id == user_id,
+                                                             ai_checks.c.posting_uid == m.posting_uid)).exists()
+        ad_len = func.length(func.coalesce(p.description, ""))
         rows = conn.execute(
             select(m.posting_uid)
             .join(postings, p.uid == m.posting_uid)
-            .join(ai_checks, and_(ai_checks.c.user_id == m.user_id, ai_checks.c.posting_uid == m.posting_uid))
             .where(and_(m.user_id == user_id, m.status == "new", func.coalesce(m.cv_key, "") == "",
-                        p.closed.is_(False), func.length(func.coalesce(p.description, "")) > FULL_AD))
+                        p.closed.is_(False),
+                        # a full ad: after the fit check read it (it may skip the job); only a snippet: right away,
+                        # tailored to the title, company and the snippet (better than the general CV)
+                        or_(and_(ad_len > FULL_AD, checked), ad_len <= FULL_AD)))
             .order_by(p.collected_at.desc(), m.score.desc()).limit(room + len(waiting))).all()
         queued = 0
         for (uid,) in rows:                             # ids go up in this order, so the queue keeps it
