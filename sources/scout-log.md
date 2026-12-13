@@ -729,3 +729,15 @@
 **Suggested:**
 - DFKI (jobs.dfki.de) – German Research Center for AI (Saarbrücken, Kaiserslautern, Bremen, Berlin, Darmstadt…): student research assistants (HiWis) in data science, data-science researcher posts; own TYPO3 portal, no RSS seen, email alerts after login; English ads common.
 - crossnative (Hamburg/Berlin/Kiel/Hannover) – Werkstudent Data Analytics; apply link goes to LinkedIn, own ATS not identified (StepStone company page) – try `python -m jobhunter discover` on the laptop.
+
+## 2026-12-13 (second run)
+
+**Searched:** seedtable "best data & analytics start-ups in Germany" list against all lists (Aily Labs, re:cap, Kertos, Predium, Buynomics, happyhotel, Scavenger AI, Zeit AI, ClearOps, amber); n8n/Langdock/Tacto/Buena data roles (already in targets); logistics working-student data roles in Hamburg (GLS/Bettermile, Rhenus, prologistik, letmeship – known); insurers/health insurers (HDI, Barmenia, AOK, KKH, SDK); EU-Greenhouse/Lever/Teamtailor site searches for Cologne/Düsseldorf/Frankfurt/Munich analysts and analytics engineers; Leipzig/Dresden/Cologne junior data roles (results almost all StepStone); trainee 2027 data programmes (Deloitte, PwC, Telekom, DKB – known); Berlin public utilities (Berliner Stadtwerke, BWB, Berliner Sparkasse); reddit/teamblind "which job sites" posts (only known boards).
+
+**Added to boards.json (2):** Greenhouse EU – Buynomics ("buynomics", Junior Data Scientist Cologne; board page opened); Personio – Aily Labs ("ailylabs", Munich Data Practitioner/data-science roles; job pages opened). Board APIs not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Predium, Scavenger AI, Zeit AI (already via Arbeitnow/JOIN); re:cap (Ashby embed, no openings now); Rhenus (Workday tenant still hidden); Stadler Deutschland (Berlin data-analysis working students; ads reach the job agency and workingstudentjobs.de, own ATS not found); 4C GROUP (consultancy, ads only as PDFs/StepStone); Berliner Stadtwerke / Berliner Wasserbetriebe (PDF job ads on own sites); Berliner Sparkasse (mein-check-in.de, already noted); Appsfactory (seen before).
+
+**Suggested:**
+- startupjobs.htgf.de – High-Tech Gründerfonds portfolio job board (Getro-type; e.g. Scavenger AI Data Engineer); joins the Getro reader idea (earlybird, speedinvest, accel …).
+- Stadler Deutschland (Berlin-Pankow) – several Werkstudent:in Datenanalyse roles; no supported ATS found; ads already reach the job agency feed.
