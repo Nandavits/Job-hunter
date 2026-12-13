@@ -1393,6 +1393,15 @@ def create_app(engine=None, files=None, box=None, http=None):
                                     .where(and_(tasks.c.status == "queued", tasks.c.attempts > 0,
                                                 func.coalesce(tasks.c.error, "") != ""))
                                     .order_by(tasks.c.id.desc()).limit(10)).all()
+        with engine.connect() as conn:
+            alive = [json.loads(v) for (v,) in conn.execute(select(service_settings.c.value)
+                                                             .where(service_settings.c.name.like("alive:%")))]
+        workers_html = ('<div class="card"><h3>Background workers</h3><p class="muted">Each worker says it is alive '
+                        'once a minute. Older than 3 minutes: it has stopped.</p><table><tr><th>Tasks</th><th>Worker</th>'
+                        '<th>Last seen</th><th>Doing</th></tr>' + "".join(
+            f"<tr><td>{esc(x['lane'])}</td><td class='muted'>{esc(x['worker'])}</td>"
+            f"<td>{'❌ ' if now() - x['at'] > 180 else '✅ '}{ago(x['at'])}</td><td>{esc(x.get('busy') or '–')}</td></tr>"
+            for x in sorted(alive, key=lambda x: x["lane"])) + "</table></div>") if alive else ""
         retry_html = ("" if not retrying else
             '<div class="card"><h3>Tasks trying again</h3><table><tr><th>Task</th><th>Tries</th><th>Next try</th>'
             '<th>Last error</th></tr>' + "".join(
@@ -1439,7 +1448,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
-          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}{retry_html}{miss_html}
+          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}{workers_html}{retry_html}{miss_html}
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>

@@ -1665,3 +1665,15 @@ def test_my_documents_for_muse(client):
         c.post(f"/account/documents/{d}/delete")
     assert "No documents yet" in c.get("/account").text
     assert all(bare.get(l, headers=head).status_code == 404 for l in links)
+
+
+def test_admin_sees_which_workers_are_alive(client):
+    from jobhunter.multiuser.worker import Worker
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    w = Worker(engine=engine, files=object(), box=object(), name="cv-worker-1", kinds=["tailor", "match"])
+    w.say_alive()
+    page = c.get("/admin").text
+    assert "Background workers" in page and "tailor,match" in page and "cv-worker-1" in page

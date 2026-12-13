@@ -138,6 +138,20 @@ class Worker:
                 finally:
                     exit(70)                                 # the stuck call can't be interrupted: start over
 
+    def say_alive(self) -> None:
+        """For the Admin page: which workers run, for which tasks, last seen when (no user data)."""
+        import json as _json
+        from sqlalchemy import delete as _delete, insert as _insert
+        from .schema import now, service_settings
+        lane = ",".join(self.kinds) if self.kinds else "all"
+        name = ("alive:" + lane)[:32]
+        with self.engine.begin() as conn:
+            conn.execute(_delete(service_settings).where(service_settings.c.name == name))
+            conn.execute(_insert(service_settings).values(
+                name=name, hint="", updated_at=now(),
+                value=_json.dumps({"worker": self.name[:60], "lane": lane, "at": now(),
+                                   "busy": (self.current[0]["kind"] if self.current else "")})))
+
     def loop(self, idle_sleep: float = 5.0) -> None:
         signal.signal(signal.SIGTERM, lambda *_: setattr(self, "stopping", True))
         log.info("Worker %s started", self.name)
@@ -150,6 +164,10 @@ class Worker:
         while not self.stopping:
             if time.monotonic() - last_house > 60:          # housekeeping once a minute
                 last_house = time.monotonic()
+                try:
+                    self.say_alive()
+                except Exception as exc:
+                    log.warning("Could not note that this worker is alive: %s", exc)
                 try:
                     if os.environ.get("MULTI_NO_SCHEDULE") != "1":      # load tests: no real job search
                         schedule_due(self.engine)
