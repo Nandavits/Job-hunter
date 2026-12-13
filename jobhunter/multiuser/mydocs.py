@@ -52,8 +52,17 @@ def _save_index(files, uid: str, docs: list[dict]) -> None:
 
 
 def safe_name(name: str) -> str:
+    """A name for the list (spaces allowed)."""
     name = re.sub(r"[^\w.\- ]+", "_", str(name or "")).strip(" ._") or "document"
     return name[:80]
+
+
+def file_stem(name: str) -> str:
+    """A file name the store accepts: letters, digits, "-" and "_" only (no spaces, dots or umlauts)."""
+    import unicodedata
+    plain = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", plain).strip("_-") or "document"
+    return stem[:60]
 
 
 def add_doc(files, uid: str, kind: str, label: str, filename: str, data: bytes) -> dict:
@@ -72,7 +81,7 @@ def add_doc(files, uid: str, kind: str, label: str, filename: str, data: bytes) 
         raise ValueError(f"You can keep up to {MAX_DOCS} documents: remove one first.")
     kind = kind if kind in KINDS else "other"
     doc_id = secrets.token_hex(5)
-    stem = safe_name(filename.rsplit(".", 1)[0])
+    stem = file_stem(filename.rsplit(".", 1)[0])
     key = f"users/{uid}/documents/{doc_id}/{stem}{ext}"
     files.put(key, data)
     doc = {"id": doc_id, "kind": kind, "name": safe_name(label) if label.strip() else KINDS[kind],

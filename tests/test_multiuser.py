@@ -1638,7 +1638,8 @@ def test_my_documents_for_muse(client):
     c, engine, tmp = client
     sign_up(c, tmp)
     r = c.post("/account/documents", data={"kind": "degree", "label": "B.Tech degree certificate"},
-               files={"doc": ("B.tech_OD.pdf", b"%PDF-1.4 degree", "application/pdf")}, follow_redirects=False)
+               files={"doc": ("B.tech OD (final) Prüfung.pdf", b"%PDF-1.4 degree", "application/pdf")},
+               follow_redirects=False)
     assert r.status_code == 303 and "Saved" in r.headers["location"]
     bad = c.post("/account/documents", data={"kind": "payslip"},
                  files={"doc": ("payslip.pdf", b"MZ not a pdf", "application/pdf")}, follow_redirects=False)
