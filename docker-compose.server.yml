@@ -23,6 +23,7 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS}
       JAKO_ADDRESS: ${JAKO_ADDRESS:-jako.localhost}
       EXTRA_ADDRESS: ${EXTRA_ADDRESS:-nanjobhunter.duckdns.org}   # second name: Muse refuses sslip.io
+      CADDYFILE_REVISION: "2"   # change this number when deploy/Caddyfile changes, so Caddy restarts
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

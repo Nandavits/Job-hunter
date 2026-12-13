@@ -12,10 +12,14 @@ import secrets
 import time
 from datetime import date, timedelta
 
+import logging
+
 from fastapi import Request
 from sqlalchemy import and_, delete, func, insert, or_, select, update
 
-from .schema import matches, mcp_tokens, now, postings, secrets_table, usage
+log = logging.getLogger(__name__)
+
+from .schema import matches, mcp_tokens, now, postings, secrets_table, service_settings, usage
 
 PROTOCOL = "2025-06-18"
 STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "skipped"]
@@ -118,7 +122,19 @@ def tokens_of(engine, uid: str) -> list:
                             .where(mcp_tokens.c.user_id == uid).order_by(mcp_tokens.c.created_at.desc())).all()
 
 
+def clean_token(token: str) -> str:
+    """The secret as an assistant may send it: with spaces, quotes, a trailing "/", URL-encoded, or as the whole
+    address. Only the last path part is the secret."""
+    from urllib.parse import unquote
+    t = unquote(str(token or "")).strip().strip("\"'<>").strip()
+    if "/mcp/" in t:
+        t = t.split("/mcp/", 1)[1]
+    t = t.split("?", 1)[0].strip("/").strip()
+    return t
+
+
 def user_for(engine, token: str) -> str | None:
+    token = clean_token(token)
     if not token or len(token) < 20:
         return None
     with engine.begin() as conn:
@@ -323,10 +339,51 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
     from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from .schema import users
 
+    def secret_from(token: str, request: Request) -> str:
+        """The path secret, or one sent as "Authorization: Bearer …", "X-Api-Key" or ?key= (some assistants do)."""
+        if token and token not in ("-", "_"):
+            return clean_token(token)
+        auth = request.headers.get("authorization") or ""
+        if auth.lower().startswith("bearer "):
+            return clean_token(auth[7:])
+        return clean_token(request.headers.get("x-api-key") or request.query_params.get("key")
+                           or request.query_params.get("token") or "")
+
+    def note_miss(token: str, request: Request) -> None:
+        """Why a connector call was refused, for the Admin page. Never the secret: only its length, whether its
+        first 6 letters match an address on file (those 6 are shown on Profile anyway) and how it was sent."""
+        import re as _re
+        t = clean_token(token)
+        with engine.begin() as conn:
+            hints = {h for (h,) in conn.execute(select(mcp_tokens.c.hint))}
+            row = {"at": now(), "host": (request.headers.get("host") or "")[:60], "len": len(t),
+                   "raw_len": len(token or ""), "chars_ok": bool(_re.fullmatch(r"[\w-]+", t)),
+                   "known_start": t[:6] in hints, "bearer": "authorization" in request.headers,
+                   "query": bool(request.url.query), "slash": request.url.path.endswith("/"),
+                   "agent": (request.headers.get("user-agent") or "")[:60]}
+            old = conn.execute(select(service_settings.c.value).where(service_settings.c.name == "mcp_misses")).scalar()
+            misses = ([row] + json.loads(old or "[]"))[:10]
+            conn.execute(delete(service_settings).where(service_settings.c.name == "mcp_misses"))
+            conn.execute(insert(service_settings).values(name="mcp_misses", value=json.dumps(misses), hint="",
+                                                         updated_at=now()))
+
+    @app.post("/mcp")
+    async def mcp_endpoint_header(request: Request):
+        return await mcp_endpoint("-", request)
+
+    @app.post("/mcp/{token}/")
+    async def mcp_endpoint_slash(token: str, request: Request):
+        return await mcp_endpoint(token, request)
+
     @app.post("/mcp/{token}")
     async def mcp_endpoint(token: str, request: Request):
+        token = secret_from(token, request)
         uid = user_for(engine, token)
         if not uid:
+            try:
+                note_miss(token, request)
+            except Exception:                                   # the note must never break the answer
+                log.exception("could not note a connector miss")
             return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "Unknown connector"}},
                                 status_code=404)
         if too_many(_hash(token)):

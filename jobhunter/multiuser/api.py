@@ -236,7 +236,7 @@ def create_app(engine=None, files=None, box=None, http=None):
     async def headers(request: Request, call_next):
         # The MCP connector is called by Claude's servers (no Origin header) and is protected by its own secret
         # token, not by the login cookie, so the same-page check that stops cross-site forms does not apply to it.
-        is_mcp = request.url.path.startswith("/mcp/")
+        is_mcp = request.url.path == "/mcp" or request.url.path.startswith("/mcp/")
         if request.method == "POST" and not is_mcp and not request.url.path.startswith("/auth/google") \
                 and not same_origin(request):
             return PlainTextResponse("This form must be sent from Job Hunter's own page.", status_code=403)
@@ -1349,6 +1349,19 @@ def create_app(engine=None, files=None, box=None, http=None):
         orphan_html = (f"<h3 style='margin-top:18px'>List entries without a job ad</h3><table><tr><th>Status</th><th>n</th>"
                        f"<th>first</th><th>last</th><th>e.g. reason</th></tr>{orows}</table>") if orows else ""
         coverage_html = coverage_report()
+        with engine.connect() as conn:
+            misses = json.loads(conn.execute(select(service_settings.c.value)
+                                             .where(service_settings.c.name == "mcp_misses")).scalar() or "[]")
+        miss_html = ("" if not misses else
+            '<div class="card"><h3>Refused connector calls (last 10)</h3><p class="muted">The secret is never stored: '
+            'only its length (a correct one has 43 letters), whether its first 6 letters match an address on Profile, '
+            'and how it was sent.</p><table><tr><th>When</th><th>Name</th><th>Length</th><th>Start known</th>'
+            '<th>Letters ok</th><th>Header / ?key / slash</th><th>Sent by</th></tr>'
+            + "".join(f"<tr><td>{ago(m['at'])}</td><td>{esc(m['host'])}</td><td>{m['len']} (raw {m['raw_len']})</td>"
+                      f"<td>{'yes' if m['known_start'] else 'no'}</td><td>{'yes' if m['chars_ok'] else 'no'}</td>"
+                      f"<td>{'yes' if m['bearer'] else '–'} / {'yes' if m['query'] else '–'} / "
+                      f"{'yes' if m['slash'] else '–'}</td><td class='muted'>{esc(m['agent'])}</td></tr>" for m in misses)
+            + "</table></div>")
         hrows = "".join(
             f"<tr><td>{'job search' if r['kind'] == 'collect' else esc(r['kind'])}</td><td>{esc(r['status'])}</td>"
             f"<td>{ago(r['locked_at'])}</td><td>{took(r)}</td><td class='muted'>{esc((r['error'] or '')[:120])}</td></tr>"
@@ -1380,7 +1393,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
           <table><tr><th>Task</th><th>Status</th><th>Started</th><th>Took</th><th>Note</th></tr>{hrows or
-          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}
+          '<tr><td colspan=5>none yet</td></tr>'}</table>{orphan_html}</div>{coverage_html}{miss_html}
           <div class="card"><h3>Updates</h3><p class="muted">Installs the newest version of Job Hunter from GitHub
           on this server (a backup is made first; the site is away for about a minute).</p>
           <p>Running: <b>{esc(update_info()[0])}</b> · {esc(update_info()[1])}</p>

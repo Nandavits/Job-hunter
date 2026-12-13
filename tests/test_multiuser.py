@@ -1580,3 +1580,26 @@ def test_every_open_job_with_a_full_ad_gets_a_cv_newest_first_up_to_my_number(en
         conn.execute(schema.users.update().where(schema.users.c.id == a).values(auto_cvs=0))
         conn.execute(schema.tasks.delete())
     assert queue_auto_cvs(engine, a) == 0                        # 0 = off
+
+
+def test_connector_accepts_the_secret_however_an_assistant_sends_it(client):
+    import re as _re
+    from urllib.parse import quote
+    from fastapi.testclient import TestClient
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    secret = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Muse"}).text).group(1)
+    bare = TestClient(c.app)
+    ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    for url, headers in [(f"/mcp/{secret}", {}), (f"/mcp/{secret}/", {}), (f"/mcp/{quote(' ' + secret + ' ')}", {}),
+                         ("/mcp", {"Authorization": f"Bearer {secret}"}), ("/mcp", {"X-Api-Key": secret}),
+                         (f"/mcp?key={secret}", {})]:
+        r = bare.post(url, json=ping, headers=headers, follow_redirects=False)
+        assert r.status_code == 200, (url, headers, r.status_code, r.text)
+    bad = secret[:-3] + "xyz"
+    assert bare.post(f"/mcp/{bad}", json=ping, headers={"User-Agent": "MuseBot"}).status_code == 404
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+    admin = c.get("/admin").text
+    assert "Refused connector calls" in admin and "MuseBot" in admin
+    assert bad not in admin and secret not in admin                     # never the secret itself
