@@ -1461,7 +1461,7 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     assert c.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     names = {t["name"] for t in rpc("tools/list")["result"]["tools"]}
     assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "cv_files",
-                     "list_documents", "add_application", "stats"}
+                     "list_documents", "save_ad_text", "add_application", "stats"}
 
     def tool(name, **args):
         r = rpc("tools/call", {"name": name, "arguments": args})["result"]
@@ -1733,3 +1733,61 @@ def test_no_limit_for_my_own_cvs(client):
     with engine.connect() as conn:
         row = conn.execute(select(schema.users.c.auto_cvs, schema.users.c.daily_tailor_limit)).first()
     assert tuple(row) == (1000, 1000)
+
+
+def test_muse_sends_the_full_ad_and_only_fitting_jobs_stay(env):
+    """A LinkedIn snippet job: the assistant sends the whole ad, the fit check runs at once for that one job,
+    no automatic CV is queued (CVs only when asked: no money spent on jobs that will not be applied to)."""
+    from jobhunter.multiuser.fitcheck import save_ad_text
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com", config=CONFIG + "  max_years_experience: 2\n")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    snippet3, snippet2 = job(3), job(2)
+    snippet3.description = snippet2.description = "Short LinkedIn snippet."
+    save_postings(engine, [snippet3, snippet2], "germany")
+    run_match(engine, a)
+    ai = FakeAI()
+    assert save_ad_text(engine, box, a, snippet3.uid, "too short", client=ai) == {"skipped": "too short to be a full ad"}
+    full3 = "Acme 3 is hiring a Data Analyst. " + "You need Python and Databricks and 5 years of experience. " * 10
+    full2 = "Acme 2 is hiring a Data Analyst. " + "You need Python and Databricks, 1 year is fine. " * 10
+    r3 = save_ad_text(engine, box, a, snippet3.uid, full3, client=ai)
+    r2 = save_ad_text(engine, box, a, snippet2.uid, full2, client=ai)
+    assert r3["read"] == 1 and r2["read"] == 1 and ai.calls == 2          # one job each, nothing else
+    with engine.connect() as conn:
+        rows = {r.posting_uid: r for r in conn.execute(select(schema.matches).where(schema.matches.c.user_id == a))}
+        desc = conn.execute(select(schema.postings.c.description).where(schema.postings.c.uid == snippet2.uid)).scalar()
+        tailor = conn.execute(select(func.count()).select_from(schema.tasks).where(schema.tasks.c.kind == "tailor")).scalar()
+    assert rows[snippet3.uid].status == "skipped" and "5+ years" in rows[snippet3.uid].excluded_reason
+    assert rows[snippet2.uid].status == "new" and "All required skills: yes" in rows[snippet2.uid].ai_summary
+    assert desc.startswith("Acme 2 is hiring") and tailor == 0
+    b = add_user(engine, "b@example.com")                               # someone else cannot write into my jobs
+    assert save_ad_text(engine, box, b, snippet2.uid, full2, client=ai) == {"skipped": "not in this user's list"}
+
+
+def test_muse_can_send_an_ad_through_the_connector(client):
+    import re as _re
+    from fastapi.testclient import TestClient
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.connect() as conn:
+        me = conn.execute(select(schema.users.c.id)).scalar()
+    with engine.begin() as conn:
+        conn.execute(schema.postings.insert().values(uid="snip123456", title="Data Analyst", company="X", region="germany",
+                                                     location="Berlin", url="https://www.linkedin.com/jobs/view/1",
+                                                     closed=False, description="snippet"))
+        conn.execute(schema.matches.insert().values(user_id=me, posting_uid="snip123456", score=40, status="new"))
+    muse = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Muse"}).text).group(1)
+    bare = TestClient(c.app)
+    head = {"Authorization": f"Bearer {muse}"}
+
+    def call(args):
+        return bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                    "params": {"name": "save_ad_text", "arguments": args}}).json()
+    short = call({"job_id": "snip123456", "text": "Data Analyst in Berlin"})
+    assert short["result"]["isError"] and "at least 300" in short["result"]["content"][0]["text"]
+    ok = call({"job_id": "snip123456", "text": "We need SQL and Python. " * 30})
+    assert not ok["result"]["isError"] and "job_details" in ok["result"]["content"][0]["text"]
+    with engine.connect() as conn:
+        t = conn.execute(select(schema.tasks.c.kind, schema.tasks.c.payload).where(schema.tasks.c.kind == "adtext")).first()
+    assert t and json.loads(t.payload)["posting"] == "snip123456"

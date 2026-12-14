@@ -39,7 +39,7 @@ def _job(row) -> dict:
             "description": row["description"] or ""}
 
 
-def run_fitcheck(engine: Engine, box, user_id: str, *, client=None) -> dict:
+def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | None = None) -> dict:
     from .. import aicheck
     with engine.connect() as conn:
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
@@ -53,6 +53,7 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None) -> dict:
             .outerjoin(ai_checks, and_(ai_checks.c.user_id == matches.c.user_id,
                                        ai_checks.c.posting_uid == matches.c.posting_uid))
             .where(and_(matches.c.user_id == user_id, postings.c.closed.is_(False),
+                        (postings.c.uid == only) if only else True,
                         (matches.c.status.in_(OPEN)) |
                         ((matches.c.status == "skipped") & matches.c.excluded_reason.like("AI check%")),
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
@@ -95,7 +96,7 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None) -> dict:
             todo.append(row)
     todo.sort(key=lambda r: r["status"] not in OPEN)            # open jobs first, then ones hidden earlier
     for row in todo[:PER_TASK]:
-        if not use_budget(engine, user_id, kind="check", limit=DAILY):
+        if not only and not use_budget(engine, user_id, kind="check", limit=DAILY):   # asked for: no daily cap
             result["budget_left"] = False
             break
         data = aicheck.read_ad(row, profile, api_key, MODEL, client)
@@ -112,6 +113,26 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None) -> dict:
         if len(todo) > PER_TASK and result["budget_left"]:          # more to read: continue in a new task
             enqueue(conn, "fitcheck", {}, user_id, priority=5, dedupe_key=f"fitcheck:{user_id}:{int(now() // 60)}")
     from .tailoring import queue_auto_cvs
-    result["cvs_queued"] = queue_auto_cvs(engine, user_id)
+    result["cvs_queued"] = 0 if only else queue_auto_cvs(engine, user_id)
     log.info("Fit check for %s: %s", user_id, result)
     return result
+
+
+AD_MIN, AD_MAX = 300, 30000
+
+
+def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str, *, client=None) -> dict:
+    """The full ad an assistant read (e.g. on LinkedIn, with the user's own login) for a job whose ad Job Hunter
+    could not read itself. It fills the shared ad only where it is still a snippet, then checks this job now."""
+    text = " ".join(str(text or "").split())[:AD_MAX]
+    if len(text) < AD_MIN:
+        return {"skipped": "too short to be a full ad"}
+    with engine.begin() as conn:
+        mine = conn.execute(select(matches.c.status).where(and_(matches.c.user_id == user_id,
+                                                                matches.c.posting_uid == posting_uid))).first()
+        if not mine:
+            return {"skipped": "not in this user's list"}
+        current = conn.execute(select(postings.c.description).where(postings.c.uid == posting_uid)).scalar() or ""
+        if len(current) <= 200 and len(text) > len(current):
+            conn.execute(update(postings).where(postings.c.uid == posting_uid).values(description=text))
+    return run_fitcheck(engine, box, user_id, client=client, only=posting_uid)

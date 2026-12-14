@@ -15,7 +15,7 @@ import traceback
 from . import health, queue
 from .collect import SLOT, run_collect, run_match
 from .tailoring import queue_auto_cvs
-from .fitcheck import run_fitcheck
+from .fitcheck import run_fitcheck, save_ad_text
 from .importer import run_import
 from .expiry import close_reported
 from .files import make_files
@@ -68,6 +68,8 @@ class Worker:
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: {**run_match(self.engine, t["user_id"]), "cvs_queued": queue_auto_cvs(self.engine, t["user_id"])},
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
+            "adtext": lambda t: save_ad_text(self.engine, self.box, t["user_id"], t["payload"]["posting"],
+                                             t["payload"]["text"]),
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
             "import": lambda t: run_import(self.engine, t["user_id"], t["payload"]["rows"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),

@@ -58,6 +58,17 @@ TOOLS = [
                                         "work as long as this connector address works; use them to attach the files "
                                         "when applying.",
      "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
+    {"name": "save_ad_text", "description": "For a job whose ad is 'not checked' (Job Hunter only has a short "
+                                            "snippet, e.g. from LinkedIn): send the FULL ad text you opened. Job "
+                                            "Hunter then runs the AI fit check (required skills, years of experience, "
+                                            "German level) in about a minute. Call job_details again: status "
+                                            "'skipped' with a reason = do not apply and make no CV; still open with "
+                                            "'All required skills: yes' = call make_cv, then apply. This way a CV is "
+                                            "only made for jobs that really fit.",
+     "inputSchema": {"type": "object", "required": ["job_id", "text"],
+                     "properties": {"job_id": {"type": "string"},
+                                    "text": {"type": "string", "description": "The whole ad: tasks, requirements, "
+                                             "nice-to-haves, language, location (at least 300 characters)"}}}},
     {"name": "list_documents", "description": "The user's own documents for applications (degree certificate, "
                                               "transcript, work contract, payslip, reference letter …) with download "
                                               "links. Attach one ONLY when an application form asks for that kind of "
@@ -258,7 +269,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
             row = None
         if row is None:
             r = _find(conn, uid, str(args.get("job_id") or ""))
-            if name in ("job_details", "set_status", "make_cv", "cv_files") and not r:
+            if name in ("job_details", "set_status", "make_cv", "cv_files", "save_ad_text") and not r:
                 return f"No job with id {args.get('job_id')!r} in your list. Use list_jobs or search_jobs for ids.", True
             if name == "job_details":
                 d = dict(r)
@@ -268,6 +279,18 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
                         + f"\n\nAd text:\n{ad[:6000] if len(ad) > 200 else '(only a short snippet: open the link to read the ad)'}"), False
+            if name == "save_ad_text":
+                from .fitcheck import AD_MAX, AD_MIN
+                text = " ".join(str(args.get("text") or "").split())
+                if len(text) < AD_MIN:
+                    return (f"That is only {len(text)} characters: send the whole ad (tasks, requirements, "
+                            f"language), at least {AD_MIN}."), True
+                from . import queue
+                queue.enqueue(conn, "adtext", {"posting": r["posting_uid"], "text": text[:AD_MAX]}, uid, priority=1,
+                              dedupe_key=f"adtext:{uid}:{r['posting_uid']}:{int(now() // 300)}")
+                return (f"Saved the ad for {r['title']} – {r['company']} ({len(text)} characters). The fit check "
+                        f"runs now: call job_details in about a minute. Skipped = do not apply; open with all "
+                        f"required skills = make_cv, then apply."), False
             if name == "cv_files":
                 if not r.get("cv_key"):
                     return (f"No CV yet for {r['title']} – {r['company']}. Use make_cv, or wait: open jobs with a full "
