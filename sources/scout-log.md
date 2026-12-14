@@ -788,3 +788,14 @@
 **Suggested:**
 - Atradius (careers.atradius.com, Cologne) – credit insurer; working students (IT, collections) and quantitative/data analyst roles; own career site with /apply/<title>/<code> pages, software not identified.
 - getdataengineeringjobs.com – global data-engineering aggregator with location filter and weekly email digest; Germany share unknown, probably mostly duplicates.
+
+## 2026-12-14 (third run)
+
+**Searched:** hotel groups (Motel One, numa, limehome, Leisure One); car/auto-parts platforms and leasing (AUTODOC, carwow, CARFAX Europe, Ayvens, kfzteile24, AutoScout24); consumer-credit/comparison fintechs (bonify, finanzcheck, Dr. Klein, auxmoney); market-research institutes (Splendid Research, Factworks, Bilendi, Norstat, SKOPOS, forsa); hosting (Hetzner); digital-health/telemedicine (Dr. Ansay, HelloBetter, Selfapy, DocCheck, NOVENTI); Personio/Teamtailor/Recruitee/Lever site searches for analytics engineers, BI developers, junior data engineers and BI working students (mostly aggregators or covered companies); Aachen/Münster/Freiburg/Kiel working students and trainee data programmes 2027 (StepStone/Deloitte only); reddit/teamblind/expat "which job site" posts (only known boards).
+
+**Added to boards.json (5):** Personio – Alexander Thamm [at] ("alexander-thamm-gmbh", data & AI consultancy, Data Engineer/Data Scientist roles; board page opened, 23 jobs); SmartRecruiters – AUTODOC ("Autodoc3", Berlin HQ, many data-analyst postings, mostly at foreign hubs); Personio – CARFAX Europe ("carfax-europe-gmbh", Munich Business Data Analyst); Personio – HelloBetter ("geton", Senior Data Engineer Berlin/Brandenburg); SmartRecruiters – Motel One ("MotelOne", Munich HQ, earlier Senior Data Analyst Marketing; no data role open today). Board APIs not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Dr. Ansay (Recruitee "dransay"), Factworks, Jung von Matt, reeeliance, Eraneos, kfzteile24, auxmoney, Finanzguru, one data, HUZ (already covered); DocCheck (already via Arbeitnow); bonify (Personio "bonify", only a legal working student); NOVENTI (ads only on aggregators); carwow (Germany roles via accel board, ATS not seen); Ayvens Germany (own list, only a reporting analyst in Düsseldorf, ATS not identified); limehome, Leisure One (seen before).
+
+**Suggested:**
+- Hetzner Online (career.hetzner.com, Gunzenhausen/Falkenstein) – Business Intelligence Engineer / Analytics Engineer and Data Engineer posts; own rexx-based portal (/<title>-eng-j718.html), no RSS seen; would need a rexx reader (same idea as TGW's recruiting.tgw-group.com).
