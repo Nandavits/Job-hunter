@@ -69,7 +69,7 @@ class Worker:
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: {**run_match(self.engine, t["user_id"]), "cvs_queued": queue_auto_cvs(self.engine, t["user_id"])},
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
-            "autoapply": lambda t: self.run_autoapply(t["user_id"]),
+            "autoapply": lambda t: self.run_autoapply(t["user_id"], test=bool(t["payload"].get("test"))),
             "adtext": lambda t: save_ad_text(self.engine, self.box, t["user_id"], t["payload"]["posting"],
                                              t["payload"]["text"]),
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
@@ -148,10 +148,11 @@ class Worker:
                 finally:
                     exit(70)                                 # the stuck call can't be interrupted: start over
 
-    def run_autoapply(self, user_id: str) -> dict:
+    def run_autoapply(self, user_id: str, test: bool = False) -> dict:
         from . import autoapply, health
-        return autoapply.run_autoapply(self.engine, self.files, self.box, user_id,
-                                       mail=health.mail_sender(self.engine, self.box))
+        return autoapply.run_autoapply(self.engine, self.files, self.box, user_id, submit=not test,
+                                       max_jobs=10 if test else None,
+                                       mail=None if test else health.mail_sender(self.engine, self.box))
 
     def say_alive(self) -> None:
         """For the Admin page: which workers run, for which tasks, last seen when (no user data)."""

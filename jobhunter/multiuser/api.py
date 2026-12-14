@@ -1147,7 +1147,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         rows = autoapply.recent(engine, as_user, user["id"])
         names = {"applied": ("✅ Applied", "ok"), "unconfirmed": ("📨 Sent, no confirmation", "warn"),
                  "blocked": ("✋ Needs you", "warn"), "skipped": ("⏭ Skipped (fit check)", ""),
-                 "error": ("⚠ Did not work", "warn")}
+                 "error": ("⚠ Did not work", "warn"), "test": ("🧪 Test: ready to send", "")}
         today = time.mktime(date.today().timetuple())
         count = {}
         for r in rows:
@@ -1159,7 +1159,9 @@ def create_app(engine=None, files=None, box=None, http=None):
                 f'consent box other than "process my data for this application". '
                 f'{"It is <b>on</b>." if user.get("autoapply") else "It is <b>off</b>: switch it on on the Profile page."}'
                 f'</p><p>Today: <b>{count.get("applied", 0)}</b> applied · {count.get("unconfirmed", 0)} sent without '
-                f'confirmation · {count.get("blocked", 0)} need you · {count.get("skipped", 0)} skipped</p></div>')
+                f'confirmation · {count.get("blocked", 0)} need you · {count.get("skipped", 0)} skipped</p>'
+                f'<form method="post" action="/applications/test"><button class="btn g sm">Test run: fill up to 10 '
+                f'forms but do not send them</button></form></div>')
         body = "".join(
             f'<tr><td class="muted">{time.strftime("%d %b %H:%M", time.localtime(r.at))}</td>'
             f'<td>{esc((r.title or "") + " – " + (r.company or ""))}</td>'
@@ -1184,6 +1186,17 @@ def create_app(engine=None, files=None, box=None, http=None):
         if not key or not key.startswith(f"users/{user['id']}/") or not files.exists(key):
             return PlainTextResponse("not found", status_code=404)
         return Response(files.get(key), media_type="image/png")
+
+    @app.post("/applications/test")
+    def applications_test(request: Request):
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            queue.enqueue(conn, "autoapply", {"test": True}, user["id"], priority=3,
+                          dedupe_key=f"autoapply-test:{user['id']}:{int(now() // 600)}")
+        return RedirectResponse("/applications?msg=" + quote("Test run started: results appear here in a few minutes."),
+                                status_code=303)
 
     @app.post("/account/autoapply")
     def save_autoapply(request: Request, on: str = Form("")):

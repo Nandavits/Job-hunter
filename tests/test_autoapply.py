@@ -98,7 +98,8 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
         (3, "job_years.html"), (7, "https://www.linkedin.com/jobs/view/123")])
     mails = []
     result = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
-                                     mail=lambda to, subject, body: mails.append((to, subject, body)))
+                                     mail=lambda to, subject, body: mails.append((to, subject, body)),
+                                     lookup=lambda row: None)
     got = outcomes(engine, a)
     uid = {n: j.uid for n, j in zip([2, 4, 5, 6, 3, 7], jobs)}
     assert got[uid[2]][0] == "applied" and "agreed" in got[uid[2]][1]              # privacy box ticked, sent
@@ -106,7 +107,7 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
     assert got[uid[5]][0] == "blocked" and "CAPTCHA" in got[uid[5]][1]
     assert got[uid[6]][0] == "blocked" and "sign-in" in got[uid[6]][1]
     assert got[uid[3]][0] == "skipped" and "5+ years" in got[uid[3]][1]              # fit check from the full ad
-    assert got[uid[7]][0] == "blocked" and "company's own page" in got[uid[7]][1]    # LinkedIn not opened here
+    assert got[uid[7]][0] == "blocked" and "company's own careers page" in got[uid[7]][1]   # LinkedIn never opened
     assert uid[3] not in made                                                        # no CV for a job that does not fit
     with engine.connect() as conn:
         st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)
@@ -116,7 +117,8 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
     assert shot and files.get(shot)[:4] == b"\x89PNG"                               # proof of the confirmation page
     assert result["applied"] == 1 and result["blocked"] == 4 and result["skipped"] == 1
     assert mails and "Applied (confirmed by the site) (1)" in mails[0][2] and "talent pool" in mails[0][2]
-    again = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None)
+    again = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                    lookup=lambda row: None)
     assert sum(again.values()) == 0                                                  # nothing is tried twice
 
 
@@ -169,7 +171,8 @@ def test_profile_switch_and_applications_page(env, site, browser, quiet_ai, monk
     assert "Switch on" in c.get("/account").text
     c.post("/account/autoapply", data={"on": "1"})
     assert "✅ On" in c.get("/account").text
-    autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None)
+    autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                            lookup=lambda row: None)
     pg = c.get("/applications").text
     assert "✅ Applied" in pg and "Data Engineer – Acme 2" in pg and "Today: <b>1</b> applied" in pg
     proof = _re.search(r'/applications/proof/(\d+)', pg).group(0)
@@ -182,3 +185,56 @@ def test_profile_switch_and_applications_page(env, site, browser, quiet_ai, monk
     c.post("/account/autoapply", data={"on": ""})
     assert "Switch on" in c.get("/account").text
     assert other
+
+
+def test_a_linkedin_job_is_applied_on_the_company_site(env, site, browser, quiet_ai, monkeypatch):
+    from jobhunter.multiuser import autoapply, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(2, "https://www.linkedin.com/jobs/view/999")])
+    asked = []
+
+    def lookup(row):
+        asked.append(row["company"])
+        return {"url": f"{site}/job_ok.html", "description": "Acme 2 needs Python and SQL, one year is fine. " * 10,
+                "ats": "greenhouse"}
+    result = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                     lookup=lookup)
+    assert asked == ["Acme 2"] and result["applied"] == 1
+    got = outcomes(engine, a)
+    assert list(got.values())[0][0] == "applied"
+
+
+def test_company_page_finds_the_same_job_on_the_board(monkeypatch):
+    from jobhunter.models import Job
+    from jobhunter.collectors import ats
+    from jobhunter.multiuser.autoapply import company_page
+    board = [Job(source="greenhouse", external_id="1", company="Ströer", title="Senior Data Engineer (m/w/d)",
+                 url="https://boards.greenhouse.io/stroeer/jobs/1", location="Köln", description="x"),
+             Job(source="greenhouse", external_id="2", company="Ströer", title="Performance Analyst (Redaktion / SEO) (all genders)",
+                 url="https://boards.greenhouse.io/stroeer/jobs/2", location="Berlin", description="full ad " * 50)]
+    monkeypatch.setitem(ats.FETCHERS, "greenhouse", lambda session, company: board)
+    known = {"x": {"name": "Ströer Publishing Hub", "ats": "greenhouse", "slug": "stroeer"}}
+    found = company_page(None, "Ströer Publishing Hub is hiring for a Performance Analyst (Redaktion / SEO) (m/w/d) "
+                               "role. This is based on your alert", "Performance Analyst (Ströer Publishing Hub)",
+                         "Berlin", known=known)
+    assert found and found["url"].endswith("/jobs/2")
+    assert company_page(None, "Data Scientist", "Ströer Publishing Hub", "Berlin", known=known) is None
+
+
+def test_a_test_run_fills_but_never_sends(env, site, browser, quiet_ai, monkeypatch):
+    from jobhunter.multiuser import autoapply, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(2, "job_ok.html")], autoapply=False)     # works while switched off
+    r = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                lookup=lambda row: None, submit=False)
+    assert r["test"] == 1 and r["applied"] == 0
+    with engine.connect() as conn:
+        st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == a)).scalar()
+    assert st != "applied"
+    with engine.begin() as conn:                                     # switched on: the real run sends it
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(autoapply=True))
+    real = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                   lookup=lambda row: None)
+    assert real["applied"] == 1

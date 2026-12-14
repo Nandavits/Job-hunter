@@ -277,7 +277,7 @@ def candidates(engine, user_id: str, limit: int = 200) -> list[dict]:
     out = []
     for r in rows:
         past = tried.get(r["posting_uid"], [])
-        if any(o != "error" for o in past) or past.count("error") >= 2:
+        if any(o not in ("error", "test") for o in past) or past.count("error") >= 2:
             continue
         out.append(dict(r))
     return out
@@ -297,6 +297,73 @@ def resolve(url: str, session=None) -> str:
         return r.url or url
     except Exception:
         return url
+
+
+HIRING = re.compile(r"^\s*(?P<company>.+?) is hiring (?:for )?an? (?P<title>.+?) role\b", re.I)
+GENDER_TAG = re.compile(r"\((?:[mwfdxi]\s*/\s*)+[mwfdxi]\)|\(all genders?\)|\(gn\)|\*in\b|\*", re.I)
+
+
+def clean_title_company(title: str, company: str) -> tuple[str, str]:
+    """Alert-email titles: 'Ströer is hiring for a Performance Analyst (m/w/d) role. This is based on …'."""
+    m = HIRING.search(title or "")
+    if m:
+        return m.group("title").strip(), m.group("company").strip()
+    company = re.sub(r"^.*\((?P<c>[^()]+)\)\s*$", r"\g<c>", company or "") if "(" in (company or "") and \
+        (title or "").lower() in (company or "").lower() else (company or "")
+    return (title or "").strip(), company.strip()
+
+
+def _norm_title(text: str) -> str:
+    text = GENDER_TAG.sub(" ", (text or "").lower())
+    text = re.sub(r"\b(junior|jr|m|w|d|f|x|gn|all genders?)\b", " ", text)
+    return re.sub(r"[^a-z0-9äöüß]+", " ", text).strip()
+
+
+def same_job(a: str, b: str) -> float:
+    import difflib
+    na, nb = _norm_title(a), _norm_title(b)
+    if not na or not nb:
+        return 0.0
+    if na == nb:
+        return 1.0
+    return difflib.SequenceMatcher(None, na, nb).ratio()
+
+
+def company_page(session, title: str, company: str, location: str = "", known: dict | None = None) -> dict | None:
+    """The same job on the company's own careers platform (Greenhouse, Personio, Lever, Ashby, …), or None.
+    Returns {"url", "description", "ats"}."""
+    from .. import discovery
+    from ..collectors.ats import FETCHERS
+    title, company = clean_title_company(title, company)
+    if not title or not company:
+        return None
+    folded = discovery._fold(company)
+    entry = None
+    for c in (known if known is not None else discovery.companies()).values():
+        if isinstance(c, dict) and c.get("ats") and discovery._same_company(company, c.get("name", "")) and \
+                discovery._fold(c.get("name", ""))[:4] == folded[:4]:
+            entry = c
+            break
+    if entry is None:
+        entry = discovery._probe_name(session, company)
+    if not entry or entry.get("ats") not in FETCHERS:
+        return None
+    try:
+        jobs = FETCHERS[entry["ats"]](session, {"name": company, **entry})
+    except Exception as exc:
+        log.info("Careers page of %s not readable: %s", company, exc)
+        return None
+    city = (location or "").split(",")[0].strip().lower()
+    best, best_score = None, 0.0
+    for j in jobs:
+        score = same_job(title, j.title)
+        if city and j.location and city not in (j.location or "").lower() and "remote" not in (j.location or "").lower():
+            score -= 0.15
+        if score > best_score:
+            best, best_score = j, score
+    if best is None or best_score < 0.85:
+        return None
+    return {"url": best.apply_url or best.url, "description": best.description or "", "ats": entry["ats"]}
 
 
 def fits(engine, user_id: str, posting_uid: str) -> tuple[bool, str]:
@@ -326,7 +393,7 @@ def _docs(files, row: dict, folder: Path) -> dict:
 
 
 def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None, max_jobs: int | None = None,
-                  submit: bool = True, pause=None, mail=None) -> dict:
+                  submit: bool = True, pause=None, mail=None, lookup=None) -> dict:
     """One run for one person. `browser`: a Playwright browser (tests pass their own); `mail`: send(to, subject, body)."""
     from .fitcheck import run_fitcheck, save_ad_text
     from .tailoring import run_tailor
@@ -335,14 +402,23 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
         sealed = conn.execute(select(secrets_table.c.value).where(and_(
             secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).scalar()
-    if not user or not user.get("autoapply"):
+    if not user or (submit and not user.get("autoapply")):
         return {"skipped": "automatic applying is off"}
     if not prof or not sealed:
         return {"skipped": "no profile or no AI key"}
     from .collect import user_settings
     profile = user_settings(prof["profile_yaml"], prof["config_yaml"]).profile
     api_key = box.open(sealed)
-    started, summary = time.monotonic(), {"applied": [], "unconfirmed": [], "blocked": [], "skipped": [], "error": []}
+    started, summary = time.monotonic(), {"applied": [], "unconfirmed": [], "blocked": [], "skipped": [], "error": [],
+                                          "test": []}
+    if lookup is None:
+        import requests
+        session = requests.Session()
+        session.headers["User-Agent"] = "Mozilla/5.0 (compatible; JobHunter)"
+
+        def lookup(row):
+            return company_page(session, row["title"], row["company"], row.get("location") or "")
+    find_company_page = lookup
     pause = pause if pause is not None else (lambda: time.sleep(PAUSE_SECONDS[0] + (time.time() % 1) *
                                                                 (PAUSE_SECONDS[1] - PAUSE_SECONDS[0])))
     own_pw = None
@@ -366,10 +442,20 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                     name = f"{row['title']} – {row['company']}"
                     url = resolve(row.get("apply_url") or row.get("url") or "")
                     if not url or JOB_BOARDS.search(url):
-                        _log(engine, user_id, row["posting_uid"], "blocked",
-                             "job-board link: needs the company's own page", url)
-                        summary["blocked"].append((name, "job-board link: needs the company's own page"))
-                        continue
+                        found = None
+                        try:
+                            found = find_company_page(row)
+                        except Exception as exc:
+                            log.info("Company page lookup failed for %s: %s", name, exc)
+                        if not found:
+                            _log(engine, user_id, row["posting_uid"], "blocked",
+                                 "job-board link: the job was not found on the company's own careers page", url)
+                            summary["blocked"].append((name, "job-board link: not found on the company's own page"))
+                            continue
+                        url = found["url"]
+                        if len(row.get("description") or "") <= 200 and len(found.get("description") or "") > 300:
+                            save_ad_text(engine, box, user_id, row["posting_uid"], found["description"], client=client)
+                            row["description"] = found["description"]
                     context = browser.new_context(viewport={"width": 1366, "height": 900}, locale="en-US")
                     page = context.new_page()
                     try:
@@ -415,16 +501,19 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         # 3) the form
                         result = apply_on_page(page, {**row, "url": url}, profile, docs, submit=submit)
                         shot_key = ""
-                        if result["outcome"] in ("applied", "unconfirmed"):
+                        if not submit and result["outcome"] == "ready":
+                            result["outcome"], result["detail"] = "test", "test run: form filled, would be sent now"
+                        if result["outcome"] in ("applied", "unconfirmed", "test"):
                             try:
                                 shot_key = f"users/{user_id}/autoapply/{row['posting_uid']}-{int(now())}.png"
                                 files.put(shot_key, result["page"].screenshot(full_page=False))
                             except Exception:
                                 shot_key = ""
-                            with engine.begin() as conn:
-                                conn.execute(update(matches).where(and_(matches.c.user_id == user_id,
-                                                                        matches.c.posting_uid == row["posting_uid"]))
-                                             .values(status="applied", applied_at=date.today().isoformat()))
+                            if result["outcome"] != "test":
+                                with engine.begin() as conn:
+                                    conn.execute(update(matches).where(and_(matches.c.user_id == user_id,
+                                                                            matches.c.posting_uid == row["posting_uid"]))
+                                                 .values(status="applied", applied_at=date.today().isoformat()))
                         _log(engine, user_id, row["posting_uid"], result["outcome"], result["detail"],
                              result["page"].url or url, shot_key)
                         summary[result["outcome"] if result["outcome"] in summary else "error"].append(
