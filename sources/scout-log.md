@@ -765,3 +765,14 @@
 **Suggested:**
 - Max Planck Society job board (mpg.de/stellenangebote) – all institutes, many English student-assistant (ML/data science) and research-software posts in Berlin and elsewhere; own site, RSS not checked.
 - jobsinfootball.com – football-industry job board (Hertha, DFB, Bundesliga clubs, data/analysis roles); mostly German/English; site refused fetching, robots/terms not checked; email alerts unclear.
+
+## 2026-12-14
+
+**Searched:** agricultural machinery and agritech (AGCO/Fendt, John Deere, HORSCH, CLAAS, klim, Pheno-Inspect); IoT/robotics/cyber-security firms (HiveMQ, RobCo, VMRay, G DATA, Onapsis, Cygrid); strategy consulting data teams (Bain); Berlin energy utilities (BEW, Vattenfall, Berliner Stadtwerke); Ashby/EU-Lever/Teamtailor/Recruitee/SmartRecruiters/Workday/SuccessFactors site searches for data analysts and BI working students (mostly aggregators or covered companies); graduate programmes 2027 (Deutsche Bank, DWS, Scope, KWS, Bertelsmann, ESA/DLR, Nexi – known); eastern-German cities (Potsdam, Magdeburg, Rostock, Halle – StepStone only); expat/Medium/LinkedIn "how I found a data job in Germany" posts (only known boards; one blog uses the Adzuna API).
+
+**Added to boards.json (3):** SAP career sites – AGCO/Fendt (careers.agcocorp.com, Marktoberdorf AI/Data-Mining internship and data working students; SuccessFactors confirmed by rmkcdn assets), John Deere (jobs.deere.com, Mannheim/Kaiserslautern factory-data and analyst internships); EU Greenhouse – charles ("charles", Berlin Business Intelligence Working Student – first data role seen there). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** HiveMQ (Greenhouse "hivemq"), RobCo (Personio "robco"), VMRay (Personio "vmray-gmbh"), Onapsis (Greenhouse), Datadog, Cygrid, BEW Berliner Energie und Wärme, TIMOCOM, pergolux – all already via Arbeitnow; G DATA CyberDefense Bochum (onlyfy, not supported – joins the onlyfy list); HORSCH (ads only on aggregators, ATS not found); Synthflow (no data roles); Nexi graduate programme (removed again); jobmensa BI ad (expired).
+
+**Suggested:**
+- Avature reader – Bain & Company Germany (careers.bain.com: Senior/Lead Data Science Germany, AI Engineer, Full-Stack Data Scientist) runs on Avature ("FolderDetail" pages); the same reader would cover BNP Paribas Germany (suggested earlier).

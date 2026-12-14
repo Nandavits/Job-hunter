@@ -2798,6 +2798,28 @@
       "slug": "careers.mpib-berlin.mpg.de",
       "found": "2026-12-13",
       "why": "Berlin research institute; quantitative research scientist and student (research) assistant posts in data/ML; Teamtailor on own domain (job page opened)"
+    },
+    {
+      "name": "AGCO / Fendt (Marktoberdorf)",
+      "ats": "successfactors",
+      "host": "careers.agcocorp.com",
+      "found": "2026-12-14",
+      "why": "Tractor maker (Fendt) with large Marktoberdorf site; internship AI / Data Mining / Big Data / Datenanalyse (SoSe 2027), AI intern for Product Margin Improvement, Werkstudent Aftersales-Datenanalyse; SuccessFactors confirmed by rmkcdn assets"
+    },
+    {
+      "name": "John Deere (Mannheim/Kaiserslautern)",
+      "ats": "successfactors",
+      "host": "jobs.deere.com",
+      "found": "2026-12-14",
+      "why": "Agricultural machinery maker with Mannheim works and Kaiserslautern innovation centre; Praktikum Fabrikdatenanalyst, IT Business Analyst internships, cost/supply-chain analyst roles; SuccessFactors career site (rmkcdn assets, /job/<title>/<id> pages)"
+    },
+    {
+      "name": "charles (Berlin)",
+      "ats": "greenhouse",
+      "slug": "charles",
+      "region": "eu",
+      "found": "2026-12-14",
+      "why": "Berlin conversational-commerce SaaS start-up; Business Intelligence Working Student (Berlin) open on the EU Greenhouse board (job page opened) – earlier runs skipped it for having no data roles"
     }
   ]
 }
