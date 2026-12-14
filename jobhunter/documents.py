@@ -271,8 +271,16 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
     contact = [me.get("city") and place(f"{me['city']}, {me.get('country', '')}".strip(", ")), me.get("phone"),
                me.get("email"), me.get("linkedin", "").replace("https://", ""),
                me.get("github", "").replace("https://", "")]
-    w.para([" | ".join(c for c in contact if c)])
+    if cell is not None:                        # beside the photo: two contact lines, ending level with the photo
+        w.para([" | ".join(c for c in contact[:3] if c)])
+        if any(contact[3:]):
+            w.para([" | ".join(c for c in contact[3:] if c)])
+    else:
+        w.para([" | ".join(c for c in contact if c)])
     if cell is not None:
+        from docx.enum.table import WD_ALIGN_VERTICAL
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.BOTTOM   # no empty gap between the contact lines and the summary
+        pic_cell.vertical_alignment = WD_ALIGN_VERTICAL.BOTTOM
         cell._tc.remove(cell.paragraphs[0]._p)          # the empty paragraph every new cell starts with
         pic = pic_cell.paragraphs[0]
         pic.alignment = WD_ALIGN_PARAGRAPH.RIGHT
