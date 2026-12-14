@@ -136,6 +136,16 @@ def photo_path(profile: dict) -> Path | None:
     return None
 
 
+def as_text(item) -> str:
+    """A profile list entry as one line of text: 'English (Fluent)' from {language: English, level: Fluent},
+    'Python' from {name: Python}; plain text stays as it is."""
+    if isinstance(item, dict):
+        name = next((str(item[k]) for k in ("language", "name", "skill", "title", "label") if item.get(k)), "")
+        rest = [str(v) for k, v in item.items() if v not in (None, "") and str(v) != name]
+        return f"{name} ({', '.join(rest)})" if name and rest else name or ", ".join(rest)
+    return "" if item is None else str(item)
+
+
 def photo_settings(profile: dict) -> tuple[float, float]:
     """(width in cm, zoom) of the CV photo. profile.yaml, under personal:
          cv_photo: {width_cm: 2.5, zoom: 0.78}
@@ -308,7 +318,8 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         w.heading(h["skills"])
         skills = profile.get("skills", {})
         for cat in t.skills_order or list(skills):
-            items = sorted(skills[cat], key=lambda x: x not in t.skill_priority)   # asked-for skills first
+            items = sorted([as_text(x) for x in (skills[cat] if isinstance(skills[cat], list) else [skills[cat]])],
+                           key=lambda x: x not in t.skill_priority)   # asked-for skills first
             label = tr(f"skill_group.{cat}", cat)
             w.para([(f"{label}: ", {"bold": True}), ", ".join(items)], after=0.5)
 
@@ -340,7 +351,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
                 w.bullet(tr(f"achievement.{i}", str(item)))
         if profile.get("languages"):
             w.heading(h["languages"])
-            w.para(["  ·  ".join(german_language_line(l) if de else l for l in profile["languages"])])
+            w.para(["  ·  ".join(german_language_line(as_text(l)) if de else as_text(l) for l in profile["languages"])])
         if profile.get("certifications"):
             w.heading(h["certifications"])
             w.para(["  ·  ".join(tr(f"certification.{i}", str(c)) for i, c in enumerate(profile["certifications"]))])

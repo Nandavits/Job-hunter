@@ -80,3 +80,29 @@ def test_cv_summary_sits_next_to_the_photo(tmp_path):
     assert "PROFESSIONAL SUMMARY" in left and "Builds reliable data pipelines." in left
     body = "\n".join(p.text for p in doc.paragraphs)
     assert "PROFESSIONAL SUMMARY" not in body and "PROFESSIONAL EXPERIENCE" in body      # once, and the rest follows
+
+
+def test_cv_accepts_languages_and_skills_written_with_fields(tmp_path):
+    import yaml
+    from docx import Document
+    from jobhunter.config import ROOT
+    from jobhunter.documents import as_text, build_cv
+    from jobhunter.tailor import Tailoring
+    assert as_text({"language": "English", "level": "Fluent"}) == "English (Fluent)" and as_text("German (A2)") == "German (A2)"
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
+    prof["languages"] = [{"language": "English", "level": "Fluent"}, "Hindi (Native)"]
+    cat = list(prof["skills"])[0]
+    prof["skills"][cat] = [{"name": "SQL"}, "Python"]
+    t = Tailoring(title="Data Engineer", summary="s", bullet_order={}, skills_order=list(prof["skills"]),
+                  letter_paragraphs=["a"])
+    build_cv(prof, t, tmp_path / "cv.docx")
+    text = "\n".join(p.text for p in Document(tmp_path / "cv.docx").paragraphs)
+    assert "English (Fluent)" in text and "SQL" in text
+
+
+def test_ai_answers_with_objects_become_plain_text():
+    from jobhunter.tailor import Tailoring
+    t = Tailoring(title={"text": "Data Engineer"}, summary="s", bullet_order={}, skills_order=[{"name": "Languages"}],
+                  letter_paragraphs=[{"text": "Dear team,"}, "I am applying.", {"paragraph": "Best"}])
+    assert t.letter_paragraphs == ["Dear team,", "I am applying.", "Best"] and t.title == "Data Engineer"
+    assert "\n\n".join(t.letter_paragraphs) and t.skills_order == ["Languages"]

@@ -67,6 +67,20 @@ class Tailoring:
     requirements: list = field(default_factory=list)           # what HR asks for, and whether you have it
     interview_tips: list = field(default_factory=list)         # how to talk about the gaps
 
+    def __post_init__(self) -> None:
+        """The AI sometimes answers a paragraph or a skill as an object ({"text": ...}): keep plain text only."""
+        def plain(x):
+            if isinstance(x, dict):
+                return str(next((x[k] for k in ("text", "paragraph", "content", "value", "name", "skill") if x.get(k)),
+                                " ".join(str(v) for v in x.values() if isinstance(v, str))))
+            return "" if x is None else str(x)
+        self.letter_paragraphs = [p for p in (plain(x) for x in (self.letter_paragraphs or [])) if p.strip()]
+        self.skills_order = [plain(x) for x in (self.skills_order or [])]
+        self.skill_priority = [plain(x) for x in (self.skill_priority or [])]
+        self.fit_notes = [plain(x) for x in (self.fit_notes or [])]
+        self.gaps = [plain(x) for x in (self.gaps or [])]
+        self.title, self.summary = plain(self.title), plain(self.summary)
+
 
 def doc_language(job: dict, cfg: dict | None = None) -> str:
     """German ad -> German documents, otherwise English. config.yaml: tailoring: document_language: auto|en|de"""
