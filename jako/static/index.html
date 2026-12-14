@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocket</title>
-<meta name="theme-color" content="#f6efe8">
+<meta name="theme-color" content="#008069">
 <link rel="manifest" href="/manifest.webmanifest?v=pocket2">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -128,6 +128,30 @@
   .round svg { width:22px; height:22px; fill:#fff; }
   .round.rec { background:#e53935; animation:pulse 1.1s ease-in-out infinite; }
   @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(229,57,53,.18); } }
+
+  /* WhatsApp-style colours: green header, beige chat wallpaper, green send button (dark at night). */
+  body.chat { --text:#111b21; --muted:#667781; --card:#fff; --line:rgba(11,20,26,.08);
+              background-color:#efeae2;
+              background-image:radial-gradient(rgba(11,20,26,.045) 1.2px, transparent 1.3px);
+              background-size:22px 22px; }
+  body.chat header { background:#008069; border-bottom:none; backdrop-filter:none; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  body.chat .brand b { color:#fff; } body.chat .brand span { color:rgba(255,255,255,.85); }
+  body.chat .logo { background:#fff; color:#008069; box-shadow:none; }
+  body.chat #menubtn { background:transparent; border:none; box-shadow:none; color:#fff; backdrop-filter:none; }
+  body.chat .tools { background:#fff; }
+  body.chat form { background:#f0f2f5; }
+  body.chat input { background:#fff; border:none; }
+  body.chat input:focus { border:none; }
+  body.chat .round { background:#00a884; }
+  body.chat .round.rec { background:#e53935; }
+  body.chat .bot .name { color:var(--who, #008069); }
+  body.chat.night { --text:#e9edef; --muted:#8696a0; --card:#233138; --line:rgba(255,255,255,.08);
+                    background-color:#0b141a; background-image:radial-gradient(rgba(255,255,255,.035) 1.2px, transparent 1.3px); }
+  body.chat.night header { background:#202c33; }
+  body.chat.night .logo { background:#00a884; color:#fff; }
+  body.chat.night .tools { background:#233138; }
+  body.chat.night form { background:#202c33; }
+  body.chat.night input { background:#2a3942; color:#e9edef; }
 </style>
 </head>
 <body>

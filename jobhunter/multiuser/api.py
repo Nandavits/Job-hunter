@@ -206,14 +206,21 @@ def safe_link(url: str) -> str:
     return url if (url or "").startswith(("https://", "http://")) else "#"
 
 
+def pocket_user(user: dict | None) -> bool:
+    """Pocket (automatic applying, its logins and reports) belongs to the owner of this Job Hunter (the admin).
+    Other users never see it: not in the menu, not on their profile, and its pages send them home."""
+    return bool(user) and user.get("role") == "admin"
+
+
 def page(title: str, body: str, user: dict | None = None) -> str:
     nav = ""
     if user:
         admin = '<a href="/admin">Admin</a>' if user["role"] == "admin" else ""
+        pocket_nav = '<a href="/applications">Applied by Pocket</a>' if pocket_user(user) else ""
         if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
             admin += '<a href="/jako">Pocket</a>'
         nav = (f'<header><a class="logo" href="/"><i>JH</i>Job Hunter</a><nav><a href="/">My jobs</a>'
-               f'<a href="/stats">Stats</a><a href="/applications">Applied by Pocket</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
+               f'<a href="/stats">Stats</a>{pocket_nav}<a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
                f'<form method="post" action="/logout"><button class="btn g sm">Sign out</button></form></header>')
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>{esc(title)} – Job Hunter</title>{STYLE}<script src='/app.js' defer></script></head>"
@@ -928,6 +935,34 @@ def create_app(engine=None, files=None, box=None, http=None):
             top.append(f'<div class="err">{esc(err)}</div>')
         regions = "".join(f'<option value="{r}" {"selected" if user["region"] == r else ""}>{label}</option>'
                           for r, label in (("germany", "Germany"), ("india", "India"), ("germany,india", "Germany and India")))
+        pocket_cards = "" if not pocket_user(user) else f"""
+          <div class="card"><h3>Pocket applies for me</h3>
+          <p class="muted">At 8, 13 and 18 o'clock Pocket takes your open jobs (newest first), reads the full ad, runs the
+          fit check, makes the tailored CV and letter only for jobs that fit, fills the form and sends it. It only ticks
+          "process my data for this application"; never newsletters or talent pools. A CAPTCHA, a sign-in or a question
+          it cannot answer from your facts: it stops and lists the job for you. Report by email and on
+          <a href="/applications">Applied by Pocket</a>. Uses your AI key (about 10-30 cents per application).</p>
+          <form method="post" action="/account/autoapply" style="display:flex;gap:8px;align-items:center">
+          <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
+          <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
+          <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
+          <div class="card"><h3>Telegram reports</h3>
+          <p class="muted">A short message after each of Pocket's runs. 1) In Telegram, open @BotFather, send /newbot and
+          follow it; it gives you a token. 2) Paste the token here and save. 3) Send your new bot "hi", then click
+          'Find my chat'. {'✅ ' + esc(tg_hint) + '.' if tg_hint == 'connected' else ('Waiting for your "hi".' if tg_hint else 'Not set up.')}</p>
+          <form method="post" action="/account/telegram" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input name="token" type="password" placeholder="bot token from @BotFather" autocomplete="new-password" style="margin:0;max-width:300px">
+          <button class="btn sm">Save bot</button></form>
+          {'<form method="post" action="/account/telegram/find"><button class="btn g sm">Find my chat</button></form>' if tg_hint and tg_hint != 'connected' else ''}</div>
+          <div class="card"><h3>WhatsApp reports (CallMeBot)</h3>
+          <p class="muted">A short message after each of Pocket's runs. Set up once: save the bot number from callmebot.com
+          in your phone, send it "I allow callmebot to send me messages", then enter your number and the key it replies
+          with. {'✅ Set up for ' + esc(wa_hint) + '.' if wa_hint else 'Not set up.'}</p>
+          <form method="post" action="/account/whatsapp" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input name="phone" placeholder="+49151…" style="margin:0;max-width:170px" autocomplete="off">
+          <input name="apikey" placeholder="CallMeBot key" type="password" autocomplete="new-password" style="margin:0;max-width:160px">
+          <button class="btn sm">Save and test</button></form>
+          <p><a href="/logins">Logins for Pocket</a> · <a href="/applications">Applied by Pocket</a></p></div>"""
         return page("Profile & key", f"""{''.join(top)}
           <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
           letters (you pay your provider directly). It is stored encrypted and never shown again.
@@ -960,33 +995,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
-          <div class="card"><h3>Pocket applies for me</h3>
-          <p class="muted">At 8, 13 and 18 o'clock Pocket takes your open jobs (newest first), reads the full ad, runs the
-          fit check, makes the tailored CV and letter only for jobs that fit, fills the form and sends it. It only ticks
-          "process my data for this application"; never newsletters or talent pools. A CAPTCHA, a sign-in or a question
-          it cannot answer from your facts: it stops and lists the job for you. Report by email and on
-          <a href="/applications">Applied by Pocket</a>. Uses your AI key (about 10-30 cents per application).</p>
-          <form method="post" action="/account/autoapply" style="display:flex;gap:8px;align-items:center">
-          <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
-          <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
-          <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
-          <div class="card"><h3>Telegram reports</h3>
-          <p class="muted">A short message after each of Pocket's runs. 1) In Telegram, open @BotFather, send /newbot and
-          follow it; it gives you a token. 2) Paste the token here and save. 3) Send your new bot "hi", then click
-          'Find my chat'. {'✅ ' + esc(tg_hint) + '.' if tg_hint == 'connected' else ('Waiting for your "hi".' if tg_hint else 'Not set up.')}</p>
-          <form method="post" action="/account/telegram" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input name="token" type="password" placeholder="bot token from @BotFather" autocomplete="new-password" style="margin:0;max-width:300px">
-          <button class="btn sm">Save bot</button></form>
-          {'<form method="post" action="/account/telegram/find"><button class="btn g sm">Find my chat</button></form>' if tg_hint and tg_hint != 'connected' else ''}</div>
-          <div class="card"><h3>WhatsApp reports (CallMeBot)</h3>
-          <p class="muted">A short message after each of Pocket's runs. Set up once: save the bot number from callmebot.com
-          in your phone, send it "I allow callmebot to send me messages", then enter your number and the key it replies
-          with. {'✅ Set up for ' + esc(wa_hint) + '.' if wa_hint else 'Not set up.'}</p>
-          <form method="post" action="/account/whatsapp" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input name="phone" placeholder="+49151…" style="margin:0;max-width:170px" autocomplete="off">
-          <input name="apikey" placeholder="CallMeBot key" type="password" autocomplete="new-password" style="margin:0;max-width:160px">
-          <button class="btn sm">Save and test</button></form>
-          <p><a href="/logins">Logins for Pocket</a> · <a href="/applications">Applied by Pocket</a></p></div>
+          {pocket_cards}
           {mydocs.card(files, uid, esc)}
           {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
@@ -1165,6 +1174,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         rows = autoapply.recent(engine, as_user, user["id"])
         names = {"applied": ("✅ Applied", "ok"), "unconfirmed": ("📨 Sent, no confirmation", "warn"),
                  "blocked": ("✋ Needs you", "warn"), "skipped": ("⏭ Skipped (fit check)", ""),
@@ -1203,6 +1214,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         with as_user(engine, user["id"]) as conn:
             key = conn.execute(select(apply_log.c.shot_key).where(and_(apply_log.c.user_id == user["id"],
                                                                        apply_log.c.id == entry))).scalar()
@@ -1216,6 +1229,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         with as_user(engine, user["id"]) as conn:
             have = sitelogins.saved(conn, box, user["id"])
             need = sitelogins.needed(conn, user["id"], {h["site"] for h in have})
@@ -1250,6 +1265,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         try:
             sitelogins.save(engine, box, user["id"], site, username, password)
         except ValueError as exc:
@@ -1264,6 +1281,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         sitelogins.remove(engine, user["id"], site)
         log_event(user["id"], f"login removed for {sitelogins.site_of(site)}", request)
         return RedirectResponse("/logins?msg=" + quote("Removed."), status_code=303)
@@ -1273,6 +1292,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         phone = re.sub(r"[^\d+]", "", phone)
         if not (phone.startswith("+") and len(phone) >= 9 and apikey.strip().isdigit()):
             return RedirectResponse("/account?err=" + quote("Phone like +49151… and the number CallMeBot sent you."),
@@ -1297,6 +1318,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         token = token.strip()
         if not re.fullmatch(r"\d{6,12}:[\w-]{30,50}", token):
             return RedirectResponse("/account?err=" + quote("That doesn't look like a bot token from @BotFather "
@@ -1316,6 +1339,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         with as_user(engine, user["id"]) as conn:
             sealed = conn.execute(select(secrets_table.c.value).where(and_(
                 secrets_table.c.user_id == user["id"], secrets_table.c.name == "telegram"))).scalar()
@@ -1344,6 +1369,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         with as_user(engine, user["id"]) as conn:
             queue.enqueue(conn, "autoapply", {"test": True}, user["id"], priority=3,
                           dedupe_key=f"autoapply-test:{user['id']}:{int(now() // 600)}")
@@ -1355,6 +1382,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         user = current(request)
         if not user:
             return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
         enabled = on == "1"
         with engine.begin() as conn:
             conn.execute(update(users).where(users.c.id == user["id"]).values(autoapply=enabled))

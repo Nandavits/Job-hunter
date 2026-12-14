@@ -67,11 +67,16 @@ def fake_tailor(engine, files, box, user_id, posting_uid, **kw):
     return {"cv": key}
 
 
+def make_owner(engine, uid):
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.id == uid).values(role="admin"))
+
+
 def setup_user(engine, box, site, pages, autoapply=True):
     a = add_user(engine, "asha@example.com", profile=PROFILE, config=CONFIG + "  max_years_experience: 2\n")
     with engine.begin() as conn:
         conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
-        conn.execute(schema.users.update().where(schema.users.c.id == a).values(autoapply=autoapply))
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(autoapply=autoapply, role="admin"))
     jobs = []
     for n, page in pages:
         j = job(n, title="Data Engineer", desc="LinkedIn snippet.")      # only a snippet: the ad is read on the page
@@ -141,7 +146,8 @@ def test_run_times_and_queue(env):
     on = add_user(engine, "on@example.com")
     add_user(engine, "off@example.com")
     with engine.begin() as conn:
-        conn.execute(schema.users.update().where(schema.users.c.id == on).values(autoapply=True))
+        conn.execute(schema.users.update().where(schema.users.c.id == on).values(autoapply=True, role="admin"))
+        conn.execute(schema.users.update().where(schema.users.c.email == "off@example.com").values(autoapply=True))
     assert autoapply.schedule_autoapply(engine) == 1 and autoapply.schedule_autoapply(engine) == 0   # once per slot
 
 
@@ -182,7 +188,14 @@ def test_profile_switch_and_applications_page(env, site, browser, quiet_ai, monk
     c2 = TestClient(app)
     c2.headers["origin"] = "http://testserver"
     c2.post("/login", data={"email": "other@example.com", "password": "correct horse 42"})
-    assert "Acme 2" not in c2.get("/applications").text and c2.get(proof).status_code == 404
+    for path in ("/applications", proof, "/logins"):                     # Pocket is only the owner's
+        assert c2.get(path, follow_redirects=False).status_code == 303
+    profile = c2.get("/account").text
+    for hidden in ("Applied by Pocket", "Pocket applies for me", "Telegram reports", "WhatsApp reports", "Logins for Pocket"):
+        assert hidden not in profile
+    c2.post("/account/autoapply", data={"on": "1"})
+    with engine.connect() as conn:
+        assert not conn.execute(select(schema.users.c.autoapply).where(schema.users.c.id == other)).scalar()
     c.post("/account/autoapply", data={"on": ""})
     assert "Switch on" in c.get("/account").text
     assert other
@@ -304,6 +317,7 @@ def test_logins_page_asks_once_and_never_shows_the_password(env):
     from jobhunter.multiuser import autoapply
     engine, files, box, _ = env
     a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
     autoapply._log(engine, a, "p1", "blocked", "needs your login for jobs.acme.com (add it on the Logins page)")
     autoapply._log(engine, a, "p2", "blocked", "needs your login for jobs.acme.com (add it on the Logins page)")
     c = TestClient(create_app(engine=engine, files=files, box=box))
@@ -348,6 +362,7 @@ def test_telegram_setup_finds_the_chat_and_reports(env, monkeypatch):
     from jobhunter.multiuser.api import create_app
     engine, files, box, _ = env
     a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
     calls = []
 
     class Resp:

@@ -924,7 +924,7 @@ def schedule_autoapply(engine) -> int:
     slot = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y-%m-%d-%H")
     n = 0
     with engine.begin() as conn:
-        for (uid,) in conn.execute(select(users.c.id).where(users.c.autoapply.is_(True))):
+        for (uid,) in conn.execute(select(users.c.id).where(users.c.autoapply.is_(True), users.c.role == "admin")):
             if queue.enqueue(conn, "autoapply", {}, uid, priority=4, dedupe_key=f"autoapply:{uid}:{slot}",
                              max_attempts=1):
                 n += 1
