@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahaya</title>
+<title>Pocket</title>
 <meta name="theme-color" content="#f6efe8">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sahaya">
+<meta name="apple-mobile-web-app-title" content="Pocket">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23fff7ee' stroke='%23ff9f6b' stroke-width='4'/%3E%3Crect x='17' y='24' width='30' height='18' rx='9' fill='%23302f45'/%3E%3Ccircle cx='26' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='38' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%23ff9f6b'/%3E%3C/svg%3E">
 <style>
-  /* Sahaya: a warm, friendly helper. Soft daylight colours, rounded cards, one small 3D robot in the middle. */
+  /* Pocket: a warm, friendly helper. Soft daylight colours, rounded cards, one small 3D robot in the middle. */
   :root { --accent:#ff8a5b; --text:#2c2a36; --muted:#7b7689; --card:rgba(255,255,255,.74); --line:rgba(60,40,90,.08);
           --shadow:0 10px 30px rgba(80,50,120,.10); }
   * { box-sizing:border-box; }
@@ -101,14 +101,14 @@
 <div id="fallback"></div>
 
 <header>
-  <div class="brand"><div class="logo">स</div><div><b>Sahaya</b><span id="sub">Your helper · starting</span></div></div>
+  <div class="brand"><div class="logo">स</div><div><b>Pocket</b><span id="sub">Your helper · starting</span></div></div>
   <div class="tools">
-    <span id="clapbtn" class="btn on" title="Clap twice to wake Sahaya">👏 Clap ×2</span>
-    <span id="motionbtn" class="btn" title="Sahaya notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
-    <span id="voicebtn" class="btn" title="Teach Sahaya your voice so it listens only to you">🎙 My voice</span>
+    <span id="clapbtn" class="btn on" title="Clap twice to wake Pocket">👏 Clap ×2</span>
+    <span id="motionbtn" class="btn" title="Pocket notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
+    <span id="voicebtn" class="btn" title="Teach Pocket your voice so it listens only to you">🎙 My voice</span>
     <span id="logbtn" class="btn" title="Show the conversation">💬 Chat</span>
     <span id="pushbtn" class="btn" title="Get Jako's reports as notifications on this phone or laptop">🔔 Notifications</span>
-    <select id="lang" title="Language Sahaya listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
+    <select id="lang" title="Language Pocket listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
   </div>
 </header>
 
@@ -130,17 +130,17 @@
   <div class="card"><h3>Helpers</h3><div id="members"></div></div>
 </div>
 
-<div id="center"><div id="who">Sahaya</div><div id="status">Starting…</div><div id="caption"></div></div>
+<div id="center"><div id="who">Pocket</div><div id="status">Starting…</div><div id="caption"></div></div>
 <div id="log"></div>
-<form id="form"><input id="text" placeholder="Type to Sahaya — or say “Hey Sahaya …” — or clap twice" autocomplete="off"><button class="send">Send</button></form>
+<form id="form"><input id="text" placeholder="Type to Pocket — or say “Hey Pocket …” — or clap twice" autocomplete="off"><button class="send">Send</button></form>
 <div id="enrol"><div class="card">
-  <h3>🎙 Teach Sahaya your voice</h3>
-  <div id="enrol-msg"><small>Sahaya will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small></div>
+  <h3>🎙 Teach Pocket your voice</h3>
+  <div id="enrol-msg"><small>Pocket will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small></div>
   <div class="say" id="enrol-say"></div>
   <div class="bar"><i id="enrol-bar"></i></div>
   <div class="row"><span class="btn on" id="enrol-go">Start</span><span class="btn" id="enrol-forget">Forget my voice</span><span class="btn" id="enrol-close">Close</span></div>
 </div></div>
-<div id="unlock">🔊 Click anywhere once so Sahaya can speak.<br><small style="color:var(--muted)">Opening Sahaya with start-jako.bat skips this.</small></div>
+<div id="unlock">🔊 Click anywhere once so Pocket can speak.<br><small style="color:var(--muted)">Opening Pocket with start-jako.bat skips this.</small></div>
 <script>
 // The installable app: background helper + push notifications (Web Push, free).
 (function () {
@@ -162,7 +162,7 @@
     const iphone = /iPhone|iPad/.test(navigator.userAgent);
     const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!('PushManager' in window) || !('Notification' in window)) {
-      say(iphone && !installed ? 'On iPhone: tap Share → "Add to Home Screen", open Sahaya from there, then tap 🔔 again.'
+      say(iphone && !installed ? 'On iPhone: tap Share → "Add to Home Screen", open Pocket from there, then tap 🔔 again.'
                                : 'This browser cannot show notifications.');
       return;
     }
@@ -170,7 +170,7 @@
       if (await Notification.requestPermission() !== 'granted') { say('Notifications are blocked. Allow them in the browser settings.'); return; }
       const reg = await navigator.serviceWorker.ready;
       const {key} = await (await fetch('/api/push/key')).json();
-      if (!key) { say('Notifications work on the server version of Sahaya.'); return; }
+      if (!key) { say('Notifications work on the server version of Pocket.'); return; }
       const sub = await reg.pushManager.getSubscription() ||
                   await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(key)});
       const device = (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent) || ['device'])[0];
@@ -185,18 +185,18 @@
 <script src="/three.min.js"></script>
 <script>
 // ================================================================== state
-const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Sahaya, doesn't listen or speak
+const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Pocket, doesn't listen or speak
 if (DESKTOP) document.body.classList.add('desktop');
-// "Sahaya …", "Hey Sahaya …" (and the old name "Jako") — plus what speech recognition often hears instead
-const NAMES = 'sahaya|sahaaya|sahaiya|sahai|sahay|sahayaa|saha ya|sahaja|sahara|sahyadri|sahiya|saya|jako|jacko|jakko|jacco|yako|jaco|jakob|jacob';
+// "Pocket …", "Hey Pocket …" (and the old name "Jako") — plus what speech recognition often hears instead
+const NAMES = 'pocket|pockett|poket|pokket|pocket's|sahaya|sahaaya|sahaiya|sahai|sahay|sahayaa|saha ya|sahaja|sahara|sahyadri|sahiya|saya|jako|jacko|jakko|jacco|yako|jaco|jakob|jacob';
 const WAKE = new RegExp('(?:^|\\b(hey|hi|hello|hallo|okay|ok|o)[\\s,]+)(' + NAMES + ')\\b[\\s,.!?]*', 'i');
 const $ = id => document.getElementById(id);
 const statusEl = $('status'), whoEl = $('who'), captionEl = $('caption'), logEl = $('log'), langSel = $('lang');
 // friendly helper names shown on screen (the server may still send its own)
-// Sahaya speaks with a warm female voice in every language (Edge's natural voices first)
+// Pocket speaks with a warm female voice in every language (Edge's natural voices first)
 const SAHAYA_VOICES = ['Neerja', 'Aria', 'Jenny', 'Ava', 'Emma', 'Sonia', 'Libby', 'Natasha', 'Google UK English Female', 'Google US English', 'Zira',
                        'Katja', 'Amala', 'Seraphina', 'Shruti', 'Swara', 'Pallavi', 'Sapna', 'Aarohi', 'Female'];
-const FRIENDLY = { jako:{ name:'Sahaya', emoji:'🌼', role:'Your helper', color:'#ff8a5b', prefer: SAHAYA_VOICES, pitch: 1.04, rate: 1.0 },
+const FRIENDLY = { jako:{ name:'Pocket', emoji:'🌼', role:'Your helper', color:'#ff8a5b', prefer: SAHAYA_VOICES, pitch: 1.04, rate: 1.0 },
                    iron_man:{ name:'Laptop', emoji:'💻', role:'Uses your laptop', color:'#5b8def' },
                    black_widow:{ name:'Mail', emoji:'✉️', role:'Email & calendar', color:'#b46bd6' },
                    hawkeye:{ name:'Jobs', emoji:'🎯', role:'Job hunt', color:'#7c5cff' },
@@ -222,7 +222,7 @@ $('motionbtn').onclick = () => { motionOn = !motionOn; $('motionbtn').classList.
                                  motionOn ? startMotion() : stopMotion(); };
 $('logbtn').onclick = () => { logEl.classList.toggle('open'); $('logbtn').classList.toggle('on'); };
 
-(function loadTeam() {                                       // keep asking until Sahaya has started
+(function loadTeam() {                                       // keep asking until Pocket has started
   fetch('/api/team').then(r => r.json()).then(t => {
     TEAM = t; for (const k in FRIENDLY) TEAM[k] = Object.assign({}, TEAM[k] || {}, FRIENDLY[k]);
     drawMembers(); refreshHud(); }).catch(() => setTimeout(loadTeam, 3000));
@@ -285,7 +285,7 @@ function add(cls, text, who) {
   d.appendChild(document.createTextNode(text.replace(/\n\s*---+\s*\n/, '\n\n'))); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ================================================================== Sahaya, the little 3D helper
+// ================================================================== Pocket, the little 3D helper
 // One small scene (about 20 shapes), drawn at most 30 times a second (10 when resting or on the desktop wallpaper),
 // and not at all when the window is hidden: friendly, but light on the laptop.
 const robot = (function () {
@@ -301,7 +301,7 @@ const robot = (function () {
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.35, metalness: 0.05 }, o || {}));
   const glow = c => new THREE.MeshBasicMaterial({ color: c });
   const bot = new THREE.Group(), head = new THREE.Group(); bot.add(head); scene.add(bot);
-  // Sahaya: the moon bunny (original character)
+  // Pocket: the moon bunny (original character)
   const FUR = 0xa58fe6, FUR2 = 0xf1eaff, PINK = 0xf2a6c4;
   const fur = M(FUR, { roughness: 0.7 }), fur2 = M(FUR2, { roughness: 0.7 }), pinkM = M(PINK, { roughness: 0.6 });
   const dark = new THREE.MeshBasicMaterial({ color: 0x2e2448 });
@@ -415,7 +415,7 @@ const robot = (function () {
 })();
 window.robot = robot;
 
-// ================================================================== motion: Sahaya notices you and looks at you
+// ================================================================== motion: Pocket notices you and looks at you
 // A tiny 80×60 picture from the camera, compared every half second. Nothing is recorded or sent anywhere.
 let mStream = null, mTimer = null, mPrev = null, mLastSeen = 0, mAwaySince = Date.now(), mGreeted = 0;
 const motionSeen = () => mStream && Date.now() - mLastSeen < 3000;
@@ -445,18 +445,18 @@ async function startMotion() {
   }, 500);
 }
 function stopMotion() { clearInterval(mTimer); mTimer = null; if (mStream) mStream.getTracks().forEach(t => t.stop()); mStream = null; mPrev = null; robot.look(0, 0); }
-// ---- resting: after 15 minutes with nobody around (no motion, voice, clap, mouse or typing) Sahaya sleeps.
-// It still hears "Hey Sahaya" and claps, and notices motion every few seconds, so it wakes the moment you are back.
+// ---- resting: after 15 minutes with nobody around (no motion, voice, clap, mouse or typing) Pocket sleeps.
+// It still hears "Hey Pocket" and claps, and notices motion every few seconds, so it wakes the moment you are back.
 const REST_AFTER = 15 * 60000;
 let lastActive = Date.now(), resting = false;
 function active() { lastActive = Date.now(); if (resting) wakeUp(); }
 function rest() {
   if (resting || DESKTOP) return; resting = true;
-  setState('idle', 'Resting — say “Hey Sahaya”, clap twice or wave to wake me.'); robot.sleep(true);
+  setState('idle', 'Resting — say “Hey Pocket”, clap twice or wave to wake me.'); robot.sleep(true);
 }
 function wakeUp() {
   if (!resting) return; resting = false; robot.sleep(false); robot.wave(1800);
-  setState(running ? 'listening' : 'idle', running ? 'I’m awake — say “Hey Sahaya …”' : 'Paused');
+  setState(running ? 'listening' : 'idle', running ? 'I’m awake — say “Hey Pocket …”' : 'Paused');
   robot.mood(state, (TEAM[current] || TEAM.jako).color);
 }
 setInterval(() => { if (!resting && !busy && !speaking && Date.now() - lastActive > REST_AFTER) rest(); }, 30000);
@@ -520,7 +520,7 @@ async function hear(kind) {
 }
 async function loadVoice() { try { voiceOn = (await (await fetch('/api/voice')).json()).enrolled; } catch (e) {}
                              $('voicebtn').classList.toggle('on', voiceOn);
-                             $('voicebtn').title = voiceOn ? 'Sahaya listens only to your voice (click to re-record)' : 'Teach Sahaya your voice so it listens only to you'; }
+                             $('voicebtn').title = voiceOn ? 'Pocket listens only to your voice (click to re-record)' : 'Teach Pocket your voice so it listens only to you'; }
 async function isOwner(kind) {
   if (!voiceOn || !analyser) return true;
   try {
@@ -531,15 +531,15 @@ async function isOwner(kind) {
   } catch (e) { return true; }
 }
 // enrolment: three sentences, five seconds each
-const SENTENCES = ['Hey Sahaya, what is on my calendar today and is there any new email for me?',
-                   'Sahaya, open GitHub and LinkedIn, and show me the best new jobs.',
-                   'Stop. That is enough for now, thank you. Sahaya, wake up and tell me how everything is.'];
+const SENTENCES = ['Hey Pocket, what is on my calendar today and is there any new email for me?',
+                   'Pocket, open GitHub and LinkedIn, and show me the best new jobs.',
+                   'Stop. That is enough for now, thank you. Pocket, wake up and tell me how everything is.'];
 $('voicebtn').onclick = () => { $('enrol').classList.add('open'); $('enrol-say').textContent = ''; $('enrol-bar').style.width = '0';
-  $('enrol-msg').innerHTML = voiceOn ? '<small>Sahaya already knows your voice. Record again if it ignores you too often.</small>'
-                                     : '<small>Sahaya will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small>'; };
+  $('enrol-msg').innerHTML = voiceOn ? '<small>Pocket already knows your voice. Record again if it ignores you too often.</small>'
+                                     : '<small>Pocket will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small>'; };
 $('enrol-close').onclick = () => { if (!enrolling) $('enrol').classList.remove('open'); };
 $('enrol-forget').onclick = async () => { if (enrolling) return; await fetch('/api/voice', { method:'DELETE' }); await loadVoice();
-  $('enrol-msg').innerHTML = '<small>Forgotten. Sahaya listens to everyone again.</small>'; };
+  $('enrol-msg').innerHTML = '<small>Forgotten. Pocket listens to everyone again.</small>'; };
 $('enrol-go').onclick = async () => {
   if (enrolling) return; enrolling = true; if (audioCtx) audioCtx.resume(); await startMic();
   if (!analyser) { $('enrol-msg').innerHTML = '<small>I need the microphone first: allow it and try again.</small>'; enrolling = false; return; }
@@ -553,9 +553,9 @@ $('enrol-go').onclick = async () => {
   $('enrol-say').textContent = ''; $('enrol-msg').innerHTML = '<small>Learning your voice…</small>';
   try {
     const r = await (await fetch('/api/voice/enroll', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ clips }) })).json();
-    $('enrol-msg').innerHTML = r.ok ? '<b>Done.</b> <small>Sahaya now listens only to you. Other voices are ignored.</small>'
+    $('enrol-msg').innerHTML = r.ok ? '<b>Done.</b> <small>Pocket now listens only to you. Other voices are ignored.</small>'
                                     : '<small>' + (r.error || 'That did not work. Please try again.') + '</small>';
-  } catch (e) { $('enrol-msg').innerHTML = '<small>Could not reach Sahaya. Is it running?</small>'; }
+  } catch (e) { $('enrol-msg').innerHTML = '<small>Could not reach Pocket. Is it running?</small>'; }
   enrolling = false; await loadVoice();
 };
 if (!DESKTOP) loadVoice();
@@ -590,7 +590,7 @@ function localeFor(lang) {
 function pickVoice(who, loc) {
   const all = speechSynthesis.getVoices(), lang = loc || langSel.value, a = TEAM[who] || TEAM.jako;
   const same = all.filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
-  for (const want of (a.prefer || [])) { const v = same.find(v => v.name.includes(want)); if (v) return v; }   // e.g. Sahaya's female voice
+  for (const want of (a.prefer || [])) { const v = same.find(v => v.name.includes(want)); if (v) return v; }   // e.g. Pocket's female voice
   const keys = Object.keys(TEAM), i = Math.max(0, keys.indexOf(who));
   const nice = same.filter(v => /Natural|Online|Google/.test(v.name)), pool = nice.length > 1 ? nice : same;
   return pool.length ? pool[i % pool.length] : null;
@@ -633,8 +633,8 @@ async function say(parts, lang) {
                            if (spoken !== p.text) { logEl.classList.add('open'); $('logbtn').classList.add('on'); }
                            await speak(spoken, p.who, p.lang || lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
-  if (running && !hush) goAwake('Your turn — just talk, no need to say “Sahaya”.', 12000);   // follow-up questions
-  else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Sahaya …” when you need me.');
+  if (running && !hush) goAwake('Your turn — just talk, no need to say “Pocket”.', 12000);   // follow-up questions
+  else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Pocket …” when you need me.');
   startRec(); refreshHud();
 }
 
@@ -657,7 +657,7 @@ async function ask(text, lang) {
 }
 function goAwake(msg, ms) {
   awake = true; setState('listening', msg || 'Listening — what can I do for you?'); clearTimeout(awakeTimer);
-  awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Sahaya …” or clap twice'); }, ms || 14000);
+  awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Pocket …” or clap twice'); }, ms || 14000);
 }
 // The browser understands the window's language almost instantly. When it is sure, Jako uses its text right away;
 // when it is unsure (Nan spoke another language, or it misheard), Whisper on this laptop writes it down and says
@@ -668,7 +668,7 @@ async function handleFinal(text, conf) {
   const m = text.match(WAKE);
   if (!m && !awake) {                                                   // not for Jako: show what was heard, don't act
     speechStart = 0;
-    if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Sahaya” first — I heard: “' + text.slice(0, 70) + '”');
+    if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Pocket” first — I heard: “' + text.slice(0, 70) + '”');
     return;
   }
   let lang = null, said = '';
@@ -701,9 +701,9 @@ function startRec() {
                                 handleFinal(t, e.results[i][0].confidence || 0); }
     else { if (awake || WAKE.test(t)) captionEl.textContent = t; if (WAKE.test(t)) active(); if (WAKE.test(t) && !awake) setState('listening', 'Yes?');
            else if (!awake) statusEl.textContent = 'Heard: “' + t.trim().slice(-60) + '”'; } } };
-  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') dbg('recogniser error: ' + e.error); if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click Sahaya.'); } };
+  rec.onerror = e => { if (e.error !== 'no-speech' && e.error !== 'aborted') dbg('recogniser error: ' + e.error); if (e.error === 'not-allowed') { running = false; setState('idle', 'Allow the microphone (icon in the address bar), then click Pocket.'); } };
   rec.onend = () => { if (running && !speaking && !busy) setTimeout(startRec, 250); };
-  try { rec.start(); if (!awake) setState('listening', 'Say “Hey Sahaya …” or clap twice'); } catch (e) { dbg('recogniser could not start: ' + e.message); }
+  try { rec.start(); if (!awake) setState('listening', 'Say “Hey Pocket …” or clap twice'); } catch (e) { dbg('recogniser could not start: ' + e.message); }
   if (Date.now() - lastHeardLog > 60000) { lastHeardLog = Date.now(); dbg('listening (' + rec.lang + '), mic ' + (analyser ? 'on' : 'off') + ', voice check ' + (voiceOn ? 'on' : 'off')); }
 }
 // ---- "stop": interrupt Jako while it speaks or works (say stop / enough / quiet, press Esc, or click the core)
@@ -715,7 +715,7 @@ function shutUp() {
   hush = true; if (askCtl) askCtl.abort();
   fetch('/api/stop', { method: 'POST' }).catch(() => {});                // background work stops too
   speechSynthesis.cancel(); speaking = false; stopRec(); captionEl.textContent = '';
-  setState('listening', 'Stopped. Say “Hey Sahaya …” when you need me.');
+  setState('listening', 'Stopped. Say “Hey Pocket …” when you need me.');
   setTimeout(() => { if (!busy) startRec(); }, 400);
 }
 function heardStop(t) {
@@ -731,7 +731,7 @@ function startBargeIn() {
   rec.onresult = async e => { for (let i = e.resultIndex; i < e.results.length; i++) {
     const t = e.results[i][0].transcript;
     if (heardStop(t)) { shutUp(); return; }                                // at once: stopping is always safe
-    const m = e.results[i].isFinal && t.match(WAKE);                        // "Sahaya, ..." = a new question: take it
+    const m = e.results[i].isFinal && t.match(WAKE);                        // "Pocket, ..." = a new question: take it
     if (m && !captionEl.textContent.toLowerCase().includes(m[2].toLowerCase())) {
       const rest = t.slice(m.index + m[0].length).trim();
       if (rest.split(/\s+/).length >= 2) { shutUp(); setTimeout(() => ask(rest, langSel.value.slice(0, 2)), 450); return; }
@@ -745,7 +745,7 @@ function stopRec() { if (rec) { rec.onend = null; try { rec.stop(); } catch (e) 
 function restart() { stopRec(); startRec(); }
 
 $('stage').onclick = e => {
-  if (!robot.hit(e)) return;                                                                          // only Sahaya toggles listening
+  if (!robot.hit(e)) return;                                                                          // only Pocket toggles listening
   if (audioCtx) audioCtx.resume(); robot.wave(1200);
   if (speaking || busy) { shutUp(); return; }
   if (running) { running = false; stopRec(); setState('idle', 'Paused — click the core to listen again.'); }
@@ -762,20 +762,20 @@ if (!DESKTOP && 'BroadcastChannel' in window) {
   ch.onmessage = e => {
     if (e.data && e.data.hello && e.data.id > me && !quiet) {
       quiet = true; running = false; stopRec(); speechSynthesis.cancel();
-      setState('idle', 'Sahaya is open in another window — this one is resting.');
+      setState('idle', 'Pocket is open in another window — this one is resting.');
     }
   };
   ch.postMessage({ hello: true, id: me });
 }
 if (DESKTOP) {                                                          // mirror the Jako window
-  setState('idle', 'Say “Sahaya …” — or clap twice');
+  setState('idle', 'Say “Pocket …” — or clap twice');
   setInterval(async () => {
     try { const st = await (await fetch('/api/state')).json();
           const fresh = Date.now() / 1000 - st.at < 120;
           speaking = fresh && st.state === 'speaking'; awake = false;
           if (speaking) { wordPulse = Math.max(wordPulse, 0.7); captionEl.textContent = st.text; }
           else captionEl.textContent = '';
-          if (st.who !== current || st.state !== state) setState(fresh ? st.state : 'idle', fresh && st.state === 'thinking' ? 'Working on it…' : 'Say “Sahaya …” — or clap twice', st.who);
+          if (st.who !== current || st.state !== state) setState(fresh ? st.state : 'idle', fresh && st.state === 'thinking' ? 'Working on it…' : 'Say “Pocket …” — or clap twice', st.who);
         } catch (e) {} }, 700);
   setInterval(() => { if (speaking) wordPulse = 1; }, 180);
 } else
@@ -783,7 +783,7 @@ if (DESKTOP) {                                                          // mirro
   let granted = false;
   try { granted = (await navigator.permissions.query({ name:'microphone' })).state === 'granted'; } catch (e) {}
   if (granted) { running = true; await startMic(); startRec(); startMotion(); setTimeout(() => robot.wave(2500), 800); }
-  else setState('idle', 'Click Sahaya once and allow the microphone. After that Sahaya starts by itself.');
+  else setState('idle', 'Click Pocket once and allow the microphone. After that Pocket starts by itself.');
 })();
 if (!DESKTOP) setInterval(async () => {
   if (quiet || busy || speaking) return;

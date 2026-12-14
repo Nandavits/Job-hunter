@@ -141,7 +141,7 @@ def test_sahaya_installs_as_an_app_and_sends_push_notifications(db, tmp_path, mo
     app = create_app(Brain(cfg), voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
     c = TestClient(app, base_url="https://jako.example")
     m = c.get("/manifest.webmanifest")
-    assert m.status_code == 200 and m.json()["short_name"] == "Sahaya" and m.json()["display"] == "standalone"
+    assert m.status_code == 200 and m.json()["short_name"] == "Pocket" and m.json()["display"] == "standalone"
     assert c.get("/sw.js").headers["content-type"].startswith("application/javascript")
     assert c.get("/icon-512.png").content[:4] == b"\x89PNG" and c.get("/apple-touch-icon.png").status_code == 200
     assert c.get("/secrets.txt", follow_redirects=False).status_code in (303, 401, 404)   # only the listed files
@@ -157,7 +157,7 @@ def test_sahaya_installs_as_an_app_and_sends_push_notifications(db, tmp_path, mo
     import pywebpush
     monkeypatch.setattr(pywebpush, "webpush", fake_webpush)
     r = c.post("/api/push/subscribe", json={"subscription": sub, "device": "Android"})
-    assert r.status_code == 200 and r.json()["sent"] == 1 and pushed[0][1]["title"] == "Sahaya"
+    assert r.status_code == 200 and r.json()["sent"] == 1 and pushed[0][1]["title"] == "Pocket"
     assert push.devices(db, "uboss") == 1 and push.devices(db, "ufriend") == 0
     with db.connect() as conn:                                            # kept sealed
         raw = " ".join(v for (v,) in conn.execute(select(schema.secrets_table.c.value)))

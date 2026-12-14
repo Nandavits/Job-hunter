@@ -28,9 +28,9 @@ WEB_SEARCH = {"type": "web_search_20250305", "name": "web_search", "max_uses": 3
 
 # Voices for the laptop page: different pitch/speed and, where the browser has them, a different voice.
 AGENTS = {
-    "jako": {"name": "Sahaya", "emoji": "🌼", "color": "#5b8cff",
+    "jako": {"name": "Pocket", "emoji": "🌼", "color": "#5b8cff",
              "voice": {"prefer": ["Neerja", "Aria", "Jenny", "Ava", "Emma", "Sonia", "Zira", "Katja", "Shruti", "Swara"],
-                       "pitch": 1.04, "rate": 1.0}},          # Sahaya: a warm female voice
+                       "pitch": 1.04, "rate": 1.0}},          # Pocket: a warm female voice
     "iron_man": {"name": "Laptop", "emoji": "💻", "color": "#e0473b",
                  "voice": {"prefer": ["Google UK English Male", "Microsoft Ryan", "Microsoft Guy", "Mark"],
                            "pitch": 1.05, "rate": 1.15}},
@@ -233,7 +233,7 @@ REVIEW_STYLES = {
                 "first, each with the fix. Plain text.",
 }
 
-AGENT_PROMPT = """You are {name}, a member of Sahaya's team. Sahaya is {owner}'s personal assistant and gives you tasks.
+AGENT_PROMPT = """You are {name}, a member of Pocket's team. Pocket is {owner}'s personal assistant and gives you tasks.
 Your job: {job}
 Right now it is {now} ({tz}). {owner} lives in {city}.
 

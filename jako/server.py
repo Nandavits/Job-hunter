@@ -261,13 +261,13 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     def push_subscribe(body: dict = Body(...)):
         owner = _push_owner()
         if owner is None:
-            raise HTTPException(400, "Notifications work on the server version of Sahaya.")
+            raise HTTPException(400, "Notifications work on the server version of Pocket.")
         from jobhunter.multiuser.push import send, subscribe
         try:
             subscribe(owner[0], owner[1], owner[2], body.get("subscription") or {}, str(body.get("device", ""))[:32])
         except ValueError as exc:
             raise HTTPException(400, str(exc))
-        n = send(owner[0], owner[1], owner[2], "Sahaya", "Notifications are on. Jako's reports will come here.", "/")
+        n = send(owner[0], owner[1], owner[2], "Pocket", "Notifications are on. Jako's reports will come here.", "/")
         return {"ok": True, "sent": n}
 
     return app
