@@ -34,9 +34,9 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "applying to a job, call job_details: if it says 'already applied' or 'Pocket is applying to this "
                 "now', do not apply. Right after sending an application, call set_status applied (or "
                 "add_application for a job not in the list) so Pocket never applies to it again. "
-                "CHECKED JOBS: 'open' lists jobs whose full ad Job Hunter read and fit-checked (apply to these); "
-                "'unchecked' lists open jobs whose ad Job Hunter could not read: read the ad in your browser and "
-                "send it with save_ad_text, the fit check then opens or skips it. "
+                "CHECKED JOBS: 'open' lists jobs whose full ad Job Hunter read and fit-checked: apply to these. "
+                "'unchecked' jobs are still being read and checked by Job Hunter in the background (they move to "
+                "'open' or 'skipped' by themselves): do not apply to them yet. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")

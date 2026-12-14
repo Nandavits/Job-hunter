@@ -215,7 +215,8 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
     return out
 
 
-# ------------------------------------------------------------------ Pocket reads what plain reading could not
+# ------------------------------------------------------------------ a real browser reads what plain reading could not
+# (it runs on the server worker that has a browser; it only reads ads, it never applies)
 POCKET_TRIED = "Pocket tried"
 COULD_NOT_READ = "ad could not be read"
 BROWSER_LIMIT = 25
