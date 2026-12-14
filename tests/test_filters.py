@@ -243,7 +243,7 @@ def test_cookie_banner_is_not_ad_text():
     from jobhunter.models import Job
     junk = ("Über Cookies: Wir und unsere 54 Partner verarbeiten Ihre Daten. Einwilligung jederzeit ändern. "
             "Alle zulassen. Anmelden. Favoriten. Teilen auf Facebook, LinkedIn, WhatsApp, Xing. Impressum AGB "
-            "Datenschutzerklärung. Benefits: Kantine, Parkplatz, Leasing-Bikes, Obstkorb und Snacks für alle.")
+            "Datenschutzerklärung. Benefits: Kantine, Parkplatz, Leasing-Bikes, Obstkorb und Snacks für alle. " * 2)
     assert Job(source="s", external_id="1", title="Data Analyst", company="C", location="Berlin", url="u",
                description=junk).description == ""
     real = ("Deine Aufgaben: Berichte in Power BI. Dein Profil: Studium und Erfahrung mit SQL. " * 4 +
