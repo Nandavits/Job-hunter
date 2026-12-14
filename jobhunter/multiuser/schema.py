@@ -484,7 +484,7 @@ def _m23_autoapply(conn: Connection) -> None:
 def _m24_first_test_run(conn: Connection) -> None:
     """The first test run (14 Dec) was logged before test results got their own name; nothing had run for real
     yet (automatic applying was off for everyone), so every entry so far is a test result."""
-    conn.exec_driver_sql("UPDATE apply_log SET outcome = 'test-' || outcome WHERE outcome NOT LIKE 'test%'")
+    conn.execute(text("UPDATE apply_log SET outcome = 'test-' || outcome WHERE outcome NOT LIKE :p"), {"p": "test%"})
 
 
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
