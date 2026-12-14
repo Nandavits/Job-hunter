@@ -860,6 +860,9 @@ def create_app(engine=None, files=None, box=None, http=None):
                 matches.c.user_id == user["id"], matches.c.posting_uid == posting))).first()
             has_key = conn.execute(select(secrets_table.c.name).where(and_(
                 secrets_table.c.user_id == user["id"], secrets_table.c.name == "ai_key"))).first()
+            if mine and has_key and mine[0] not in ("new", "prepared"):   # you asked for it: open the job again
+                conn.execute(update(matches).where(and_(matches.c.user_id == user["id"],
+                                                        matches.c.posting_uid == posting)).values(status="new"))
             if mine and has_key:
                 queue.enqueue(conn, "tailor", {"posting": posting}, user["id"], priority=2,   # you asked: first
                               dedupe_key=f"tailor:{user['id']}:{posting}:asked:{int(now() // 600)}")
