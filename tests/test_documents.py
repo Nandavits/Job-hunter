@@ -51,6 +51,7 @@ def test_cv_photo_can_be_smaller_and_closer(tmp_path):
     prof["personal"].update(photo=str(tmp_path / "me.jpg"), cv_photo={"width_cm": 2.5, "zoom": 0.78})
     assert photo_settings(prof) == (2.5, 0.78)
     assert photo_settings({"personal": {"cv_photo": {"width_cm": 9, "zoom": 0.1}}}) == (3.5, 0.6)   # kept sensible
+    assert photo_settings({"personal": {"cv_photo": {"width_cm": 1}}})[0] == 1.8
     out = _sharp_photo(tmp_path / "me.jpg", 0.78)
     with Image.open(out) as cut:
         w, h = cut.size                                                          # never enlarged: still ~550 dpi
@@ -62,7 +63,7 @@ def test_cv_photo_can_be_smaller_and_closer(tmp_path):
     assert abs(shape.width - Cm(2.5)) < Cm(0.02) and abs(shape.height / shape.width - 45 / 35) < 0.01
 
 
-def test_cv_summary_sits_next_to_the_photo(tmp_path):
+def test_cv_summary_starts_below_the_photo(tmp_path):
     import yaml
     from docx import Document
     from PIL import Image
@@ -77,9 +78,9 @@ def test_cv_summary_sits_next_to_the_photo(tmp_path):
     build_cv(prof, t, tmp_path / "cv.docx")
     doc = Document(tmp_path / "cv.docx")
     left = doc.tables[0].rows[0].cells[0].text
-    assert "PROFESSIONAL SUMMARY" in left and "Builds reliable data pipelines." in left
+    assert "PROFESSIONAL SUMMARY" not in left                                    # the summary starts below the photo
     body = "\n".join(p.text for p in doc.paragraphs)
-    assert "PROFESSIONAL SUMMARY" not in body and "PROFESSIONAL EXPERIENCE" in body      # once, and the rest follows
+    assert body.count("PROFESSIONAL SUMMARY") == 1 and "Builds reliable data pipelines." in body
 
 
 def test_cv_accepts_languages_and_skills_written_with_fields(tmp_path):

@@ -153,7 +153,7 @@ def photo_settings(profile: dict) -> tuple[float, float]:
     me = (profile.get("personal") or {}) if isinstance(profile, dict) else {}
     cfg = me.get("cv_photo") or profile.get("cv_photo") or {}
     try:
-        width = min(3.5, max(2.0, float(cfg.get("width_cm", PHOTO_CM))))
+        width = min(3.5, max(1.8, float(cfg.get("width_cm", PHOTO_CM))))
         zoom = min(1.0, max(0.6, float(cfg.get("zoom", 1.0))))
     except (TypeError, ValueError, AttributeError):
         width, zoom = PHOTO_CM, 1.0
@@ -297,9 +297,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         w.heading(h["summary"])
         w.para([t.summary], align=WD_ALIGN_PARAGRAPH.JUSTIFY)
 
-    if cell is not None:              # the summary goes next to the photo: no empty gap under the contact line
-        summary()
-        summary.done = True
+    if cell is not None:              # the photo sits top right beside name and contact; the summary starts below it
         w.target = w.doc
 
     def experience():
