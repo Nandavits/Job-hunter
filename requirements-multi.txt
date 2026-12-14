@@ -5,3 +5,4 @@ python-multipart>=0.0.9
 httpx>=0.27
 cryptography>=42
 # google-cloud-storage>=2.16   # only when MULTI_FILES=gs://bucket (Google Cloud)
+pywebpush>=2.0           # push notifications to the Sahaya app (Web Push, free)

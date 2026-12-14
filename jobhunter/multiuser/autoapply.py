@@ -857,8 +857,15 @@ def telegram(engine, box, user_id: str, text: str, http=None) -> bool:
 
 
 def notify(engine, box, user_id: str, text: str) -> list[str]:
-    """Telegram and/or WhatsApp, whichever is set up. Returns where it went."""
+    """The Sahaya app (push), Telegram and/or WhatsApp, whichever is set up. Returns where it went."""
     sent = []
+    try:
+        from . import push
+        base = os.environ.get("MULTI_PUBLIC_URL", "").rstrip("/")
+        if push.send(engine, box, user_id, "Jako", text, f"{base}/applications" if base else "/"):
+            sent.append("app")
+    except Exception as exc:
+        log.warning("App notification not sent: %s", exc)
     if telegram(engine, box, user_id, text):
         sent.append("telegram")
     if whatsapp(engine, box, user_id, text):

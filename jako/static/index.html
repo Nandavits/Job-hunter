@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sahaya</title>
 <meta name="theme-color" content="#f6efe8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sahaya">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23fff7ee' stroke='%23ff9f6b' stroke-width='4'/%3E%3Crect x='17' y='24' width='30' height='18' rx='9' fill='%23302f45'/%3E%3Ccircle cx='26' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='38' cy='33' r='3.5' fill='%2368e0c4'/%3E%3Ccircle cx='32' cy='8' r='4' fill='%23ff9f6b'/%3E%3C/svg%3E">
 <style>
   /* Sahaya: a warm, friendly helper. Soft daylight colours, rounded cards, one small 3D robot in the middle. */
@@ -101,6 +107,7 @@
     <span id="motionbtn" class="btn" title="Sahaya notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
     <span id="voicebtn" class="btn" title="Teach Sahaya your voice so it listens only to you">🎙 My voice</span>
     <span id="logbtn" class="btn" title="Show the conversation">💬 Chat</span>
+    <span id="pushbtn" class="btn" title="Get Jako's reports as notifications on this phone or laptop">🔔 Notifications</span>
     <select id="lang" title="Language Sahaya listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
   </div>
 </header>
@@ -134,6 +141,47 @@
   <div class="row"><span class="btn on" id="enrol-go">Start</span><span class="btn" id="enrol-forget">Forget my voice</span><span class="btn" id="enrol-close">Close</span></div>
 </div></div>
 <div id="unlock">🔊 Click anywhere once so Sahaya can speak.<br><small style="color:var(--muted)">Opening Sahaya with start-jako.bat skips this.</small></div>
+<script>
+// The installable app: background helper + push notifications (Web Push, free).
+(function () {
+  const btn = document.getElementById('pushbtn');
+  const say = t => { const el = document.getElementById('status'); if (el) el.textContent = t; };
+  if (!('serviceWorker' in navigator)) { if (btn) btn.style.display = 'none'; return; }
+  navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => {});
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+                     return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  async function refresh() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = reg.pushManager && await reg.pushManager.getSubscription();
+      if (btn) btn.classList.toggle('on', !!sub && Notification.permission === 'granted');
+    } catch (_) {}
+  }
+  refresh();
+  if (btn) btn.addEventListener('click', async () => {
+    const iphone = /iPhone|iPad/.test(navigator.userAgent);
+    const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!('PushManager' in window) || !('Notification' in window)) {
+      say(iphone && !installed ? 'On iPhone: tap Share → "Add to Home Screen", open Sahaya from there, then tap 🔔 again.'
+                               : 'This browser cannot show notifications.');
+      return;
+    }
+    try {
+      if (await Notification.requestPermission() !== 'granted') { say('Notifications are blocked. Allow them in the browser settings.'); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const {key} = await (await fetch('/api/push/key')).json();
+      if (!key) { say('Notifications work on the server version of Sahaya.'); return; }
+      const sub = await reg.pushManager.getSubscription() ||
+                  await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(key)});
+      const device = (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent) || ['device'])[0];
+      const r = await fetch('/api/push/subscribe', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                    body: JSON.stringify({subscription: sub.toJSON(), device})});
+      say(r.ok ? 'Notifications are on: a test notification is on its way.' : 'Could not turn notifications on.');
+      refresh();
+    } catch (e) { say('Could not turn notifications on: ' + e.message); }
+  });
+})();
+</script>
 <script src="/three.min.js"></script>
 <script>
 // ================================================================== state

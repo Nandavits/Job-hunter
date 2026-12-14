@@ -227,4 +227,47 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     def health():
         return {"ok": True}
 
+    # ---- the installable app (home screen on phone and laptop) and its push notifications
+    APP_FILES = {"manifest.webmanifest": "application/manifest+json", "sw.js": "application/javascript",
+                 "icon-192.png": "image/png", "icon-512.png": "image/png", "icon-maskable.png": "image/png",
+                 "apple-touch-icon.png": "image/png"}
+
+    @app.get("/{name}", include_in_schema=False)
+    def app_file(name: str):
+        if name not in APP_FILES:
+            raise HTTPException(404, "not found")
+        headers = {"Cache-Control": "no-cache"} if name == "sw.js" else {"Cache-Control": "max-age=86400"}
+        if name == "sw.js":
+            headers["Service-Worker-Allowed"] = "/"
+        return FileResponse(STATIC / name, media_type=APP_FILES[name], headers=headers)
+
+    def _push_owner():
+        """(engine, box, owner id) on the server; None on the laptop (no push there)."""
+        if not getattr(cfg, "cloud", False) or not getattr(cfg, "jobs_owner_id", ""):
+            return None
+        from jobhunter.multiuser.security import SecretBox
+        from .cloud import _engine
+        return _engine(), SecretBox(), cfg.jobs_owner_id
+
+    @app.get("/api/push/key")
+    def push_key():
+        owner = _push_owner()
+        if owner is None:
+            return {"key": ""}
+        from jobhunter.multiuser.push import vapid_keys
+        return {"key": vapid_keys(owner[0], owner[1])[1]}
+
+    @app.post("/api/push/subscribe")
+    def push_subscribe(body: dict = Body(...)):
+        owner = _push_owner()
+        if owner is None:
+            raise HTTPException(400, "Notifications work on the server version of Sahaya.")
+        from jobhunter.multiuser.push import send, subscribe
+        try:
+            subscribe(owner[0], owner[1], owner[2], body.get("subscription") or {}, str(body.get("device", ""))[:32])
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        n = send(owner[0], owner[1], owner[2], "Sahaya", "Notifications are on. Jako's reports will come here.", "/")
+        return {"ok": True, "sent": n}
+
     return app

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from jako.hearing import Ears
 from jako.server import create_app
@@ -131,3 +132,50 @@ def test_laptop_link_uses_the_server_only_over_https(tmp_path):
     assert cloud_link(f) is None
     f.write_text(json.dumps({"url": "https://jako.example/", "token": "t" * 40}))
     assert cloud_link(f) == ("https://jako.example", "t" * 40)
+
+
+def test_sahaya_installs_as_an_app_and_sends_push_notifications(db, tmp_path, monkeypatch):
+    """Home screen app: install files open to the phone, push sign-up only for the signed-in owner."""
+    from jobhunter.multiuser import push
+    cfg = cloud_cfg(tmp_path)
+    app = create_app(Brain(cfg), voice=FakeVoice(True), ears=Ears(tmp_path, model=FakeWhisper({"en": 1.0}, "")))
+    c = TestClient(app, base_url="https://jako.example")
+    m = c.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.json()["short_name"] == "Sahaya" and m.json()["display"] == "standalone"
+    assert c.get("/sw.js").headers["content-type"].startswith("application/javascript")
+    assert c.get("/icon-512.png").content[:4] == b"\x89PNG" and c.get("/apple-touch-icon.png").status_code == 200
+    assert c.get("/secrets.txt", follow_redirects=False).status_code in (303, 401, 404)   # only the listed files
+    sub = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "BPk" + "x" * 84, "auth": "a" * 22}}
+    assert c.post("/api/push/subscribe", json={"subscription": sub}).status_code == 401   # not signed in
+    c.get(f"/login?t={sign({'u': 'uboss'}, 'jako-ticket', 120)}", follow_redirects=False)
+    key = c.get("/api/push/key").json()["key"]
+    assert len(key) > 80                                                   # the server's public VAPID key
+    pushed = []
+
+    def fake_webpush(subscription_info, data, vapid_private_key, vapid_claims, ttl):
+        pushed.append((subscription_info["endpoint"], json.loads(data)))
+    import pywebpush
+    monkeypatch.setattr(pywebpush, "webpush", fake_webpush)
+    r = c.post("/api/push/subscribe", json={"subscription": sub, "device": "Android"})
+    assert r.status_code == 200 and r.json()["sent"] == 1 and pushed[0][1]["title"] == "Sahaya"
+    assert push.devices(db, "uboss") == 1 and push.devices(db, "ufriend") == 0
+    with db.connect() as conn:                                            # kept sealed
+        raw = " ".join(v for (v,) in conn.execute(select(schema.secrets_table.c.value)))
+    assert "fcm.googleapis.com" not in raw
+    from jobhunter.multiuser import autoapply
+    assert "app" in autoapply.notify(db, SecretBox(), "uboss", "Jako: applied 2, needs you 1.")
+    assert pushed[-1][1]["body"].startswith("Jako: applied 2")
+
+
+def test_a_removed_device_is_forgotten(db):
+    from jobhunter.multiuser import push
+    box = SecretBox()
+    push.subscribe(db, box, "uboss", {"endpoint": "https://web.push.apple.com/x", "keys": {"p256dh": "p", "auth": "a"}})
+
+    class Gone(Exception):
+        response = SimpleNamespace(status_code=410)
+
+    def gone(**kw):
+        raise Gone()
+    assert push.send(db, box, "uboss", "t", "b", webpush=gone) == 0
+    assert push.devices(db, "uboss") == 0

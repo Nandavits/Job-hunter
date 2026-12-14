@@ -16,7 +16,10 @@ from datetime import date
 log = logging.getLogger("jako.cloud")
 
 SESSION_DAYS = 30
-OPEN_PATHS = ("/login", "/api/health", "/api/hands/poll", "/api/hands/result")
+OPEN_PATHS = ("/login", "/api/health", "/api/hands/poll", "/api/hands/result",
+              # the app's install files: the phone fetches them without the session cookie (nothing private)
+              "/manifest.webmanifest", "/sw.js", "/icon-192.png", "/icon-512.png", "/icon-maskable.png",
+              "/apple-touch-icon.png")
 
 
 def _engine():

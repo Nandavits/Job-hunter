@@ -5,3 +5,4 @@ recurring-ical-events>=2.2
 faster-whisper>=1.0
 sherpa-onnx>=1.10
 cryptography>=42        # Jako on the server reads the owner's encrypted key from Job Hunter
+pywebpush>=2.0           # push notifications to the Sahaya app (Web Push, free)
