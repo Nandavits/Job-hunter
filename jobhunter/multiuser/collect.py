@@ -57,8 +57,20 @@ def _merge(base: dict, mine: dict) -> dict:
     return out
 
 
+def plain_dates(value):
+    """YAML turns  2026-12-01  (without quotes) into a date; everything after expects text (JSON for the AI)."""
+    import datetime as _dt
+    if isinstance(value, dict):
+        return {k: plain_dates(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain_dates(v) for v in value]
+    if isinstance(value, (_dt.date, _dt.datetime)):
+        return value.isoformat()
+    return value
+
+
 def user_settings(profile_yaml: str, config_yaml: str) -> Settings:
-    profile = yaml.safe_load(profile_yaml or "") or {}
+    profile = plain_dates(yaml.safe_load(profile_yaml or "") or {})
     mine = yaml.safe_load(config_yaml or "") or {}
     return Settings(config=_merge(default_config(), mine), profile=profile)
 

@@ -1791,3 +1791,11 @@ def test_muse_can_send_an_ad_through_the_connector(client):
     with engine.connect() as conn:
         t = conn.execute(select(schema.tasks.c.kind, schema.tasks.c.payload).where(schema.tasks.c.kind == "adtext")).first()
     assert t and json.loads(t.payload)["posting"] == "snip123456"
+
+
+def test_dates_in_a_profile_do_not_break_cvs():
+    import json as _json
+    from jobhunter.multiuser.collect import user_settings
+    s = user_settings("personal: {first_name: A, last_name: B}\neducation:\n  - {degree: M.Sc., end: 2026-12-01}\n", "")
+    assert s.profile["education"][0]["end"] == "2026-12-01"
+    _json.dumps(s.profile)                                     # the CV maker sends the profile as JSON

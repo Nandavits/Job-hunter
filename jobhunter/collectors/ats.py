@@ -130,6 +130,20 @@ def fetch_ashby(session, company: dict) -> list[Job]:
     return parse_ashby(resp.json(), company["name"])
 
 
+BAD_XML_CHARS = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+LONE_AMP = re.compile(rb"&(?!#\d+;|#x[0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)")
+
+
+def _xml_root(xml: str | bytes):
+    """Parse a feed; when a site sends broken XML (a stray '&' or control character - seen at Schreiner Group and
+    MAN), clean just those and try again."""
+    try:
+        return ElementTree.fromstring(xml)  # nosec B314 - defusedxml when installed
+    except ElementTree.ParseError:
+        raw = xml.encode("utf-8") if isinstance(xml, str) else xml
+        return ElementTree.fromstring(LONE_AMP.sub(b"&amp;", BAD_XML_CHARS.sub(b"", raw)))  # nosec B314
+
+
 # --------------------------------------------------------------------------- Personio
 def _text(node, tag: str) -> str:
     found = node.find(tag)
@@ -138,7 +152,7 @@ def _text(node, tag: str) -> str:
 
 def parse_personio(xml: str | bytes, company: str, slug: str) -> list[Job]:
     """Pass bytes when possible: the XML declares its own encoding (usually UTF-8)."""
-    root = ElementTree.fromstring(xml)  # nosec B314 - defusedxml when installed
+    root = _xml_root(xml)
     jobs = []
     for pos in root.iter("position"):
         pid = _text(pos, "id")
@@ -389,7 +403,7 @@ SF_COUNTRY_NAMES = {"DE": "Germany", "AT": "Austria", "CH": "Switzerland", "IN":
 def parse_successfactors(xml: str | bytes, company: str, host: str, country: str = "DE") -> list[Job]:
     from email.utils import parsedate_to_datetime
     jobs = []
-    root = ElementTree.fromstring(xml)
+    root = _xml_root(xml)
     for item in root.iter("item"):
         raw = _text(item, "title")
         link = _text(item, "link") or _text(item, "guid")
