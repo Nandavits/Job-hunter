@@ -267,7 +267,6 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         pic = pic_cell.paragraphs[0]
         pic.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         pic.add_run().add_picture(str(_sharp_photo(photo, zoom)), width=Cm(photo_cm))
-        w.target = w.doc
 
     lang = getattr(t, "language", "en") if getattr(t, "language", "en") in HEADINGS else "en"
     h, de = HEADINGS[lang], lang == "de"
@@ -283,8 +282,15 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
     when = german_dates if de else (lambda x: x)
 
     def summary():
+        if getattr(summary, "done", False):
+            return
         w.heading(h["summary"])
         w.para([t.summary], align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+
+    if cell is not None:              # the summary goes next to the photo: no empty gap under the contact line
+        summary()
+        summary.done = True
+        w.target = w.doc
 
     def experience():
         if not profile.get("experience"):

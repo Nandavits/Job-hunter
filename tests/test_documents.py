@@ -60,3 +60,23 @@ def test_cv_photo_can_be_smaller_and_closer(tmp_path):
     build_cv(prof, t, tmp_path / "cv.docx")
     shape = Document(tmp_path / "cv.docx").inline_shapes[0]
     assert abs(shape.width - Cm(2.5)) < Cm(0.02) and abs(shape.height / shape.width - 45 / 35) < 0.01
+
+
+def test_cv_summary_sits_next_to_the_photo(tmp_path):
+    import yaml
+    from docx import Document
+    from PIL import Image
+    from jobhunter.config import ROOT
+    from jobhunter.documents import build_cv
+    from jobhunter.tailor import Tailoring
+    Image.new("RGB", (700, 900), (90, 90, 90)).save(tmp_path / "me.jpg")
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
+    prof["personal"]["photo"] = str(tmp_path / "me.jpg")
+    t = Tailoring(title="Data Engineer", summary="Builds reliable data pipelines.", bullet_order={},
+                  skills_order=list(prof["skills"]), letter_paragraphs=["a"])
+    build_cv(prof, t, tmp_path / "cv.docx")
+    doc = Document(tmp_path / "cv.docx")
+    left = doc.tables[0].rows[0].cells[0].text
+    assert "PROFESSIONAL SUMMARY" in left and "Builds reliable data pipelines." in left
+    body = "\n".join(p.text for p in doc.paragraphs)
+    assert "PROFESSIONAL SUMMARY" not in body and "PROFESSIONAL EXPERIENCE" in body      # once, and the rest follows
