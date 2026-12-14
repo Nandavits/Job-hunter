@@ -34,7 +34,11 @@ REJECTION = re.compile(
     r"(?:other|another) candidates? (?:whose|who)|isn.t a (?:fit|match) at this time|not (?:a|the right) (?:fit|match)|"
     r"position has (?:already )?been filled|no longer (?:considering|available)|cannot offer you|"
     r"absage|nicht (?:weiter )?berücksichtig|anderen? (?:kandidat|bewerber)|"
-    r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)", re.I)
+    r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
+    r"nicht (?:mit (?:dir|ihnen) )?(?:weiter )?fortzusetzen|nicht weiter (?:zu )?verfolgen|"
+    r"(?:dich|sie|ihre bewerbung|deine bewerbung) nicht (?:weiter )?(?:berücksichtigen|einladen)|"
+    r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)|"
+    r"(?:entschieden|entschlossen)[^.!?\n]{0,120}\bnicht\b", re.I)
 INTERVIEW = re.compile(
     r"invit(?:e|ing) you (?:to|for)|(?:you(?:'ve| have)? been|you're|you are) invited|invited to (?:complete|take|join|an? |the |your )|"
     r"complete (?:an?|your|the) (?:evaluation|assessment|test|challenge|questionnaire)|start (?:the |your )?evaluation|invitation (?:to|for) (?:an? )?(?:interview|call|chat|assessment|evaluation)|"
@@ -46,7 +50,19 @@ INTERVIEW = re.compile(
 RECEIVED = re.compile(
     r"thank(?:s| you) for (?:your |submitting your )?(?:application|applying)|confirmation that we received|(?:we have |we've )?received your application|"
     r"application (?:received|confirmation)|landed in our pipeline|vielen dank für (?:ihre|deine) bewerbung|"
-    r"eingangsbestätigung|bewerbung (?:ist )?(?:bei uns )?eingegangen", re.I)
+    r"eingangsbestätigung|bewerbung (?:ist )?(?:bei uns )?eingegangen|danke für (?:ihre|deine) bewerbung|"
+    r"(?:wir )?haben (?:ihre|deine) bewerbung[^.!?\n]{0,80}erhalten", re.I)
+# Receipts often describe the hiring steps ("1. Kennenlernen 2. Interview 3. Case Study"): that is not an invitation.
+# A receipt only counts as an interview when it really asks you to book / take the next step now.
+STRONG_INVITE = re.compile(
+    r"calendly|cal\.com|termin(?:vorschlag|e)?\b[^.!?\n]{0,60}(?:vereinbaren|buchen|auswählen|wählen)|"
+    r"(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)|schedule (?:a|an|your) (?:call|interview|meeting|chat)|"
+    r"(?:möchten|würden|wollen) (?:dich|sie|ihnen|dir) (?:gerne |gern )?(?:zu |für )?(?:einem|einen|ein|einer) "
+    r"(?:gespräch|interview|kennenlernen|telefonat|video)|(?:zu|zum) (?:einem |einer )?(?:kennenlernen|gespräch|interview|"
+    r"vorstellungsgespräch)\w* einladen|(?:we(?:'d| would) like|we are pleased|happy) to invite you|"
+    r"invite you (?:to|for) (?:an? |the )?(?:interview|call|chat|assessment|meeting)|"
+    r"einladung (?:zum|zu einem|zu einer) (?:vorstellungs)?(?:gespräch|interview|kennenlernen)|"
+    r"(?:complete|take|start) (?:the|your|an?) (?:assessment|test|challenge|evaluation)|next step[^.!?\n]{0,60}(?:assessment|interview|call)", re.I)
 INCOMPLETE = re.compile(
     r"vervollständigen sie ihre bewerbung|schicken sie ihre bewerbung|complete your application|"
     r"finish your application|your application is (?:not|in)complete", re.I)
@@ -82,7 +98,8 @@ def classify(text: str) -> str:
     text = IF_SENTENCE.sub(" ", text)
     if REJECTION.search(text):
         return "rejected"
-    if INTERVIEW.search(REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))):
+    calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
+    if STRONG_INVITE.search(calm) or (INTERVIEW.search(calm) and not RECEIVED.search(text)):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
     if WEAK_REJECTION.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \
@@ -179,7 +196,7 @@ def _text(msg) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(style|script).*?</\1>", " ", html)))
 
 
-RULES_VERSION = 4          # raise when the rules above change: emails read before are then read again
+RULES_VERSION = 5          # raise when the rules above change: emails read before are then read again
 
 
 def _load_seen(path: Path) -> set:

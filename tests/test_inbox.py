@@ -199,3 +199,17 @@ def test_receipts_with_conditions_and_next_steps():
     assert classify(goldbeck) == "received"
     assert classify("Leider müssen wir Ihnen mitteilen, dass wir Sie nicht weiter berücksichtigen können.") == "rejected"
     assert classify("Gerne möchten wir Sie zu einem Vorstellungsgespräch einladen.") == "interview"
+
+
+def test_receipts_that_describe_the_process_are_not_invitations():
+    from jobhunter.inbox import classify
+    receipt = ("danke für deine Bewerbung als GTM Engineer (m/w/d)! Wir schauen uns jede Bewerbung persönlich an. "
+               "Unser Prozess vorab im Überblick:\n1. Kurzes Kennenlernen (20 Min.)\n2. Personal Fit\n"
+               "3. Case Study vor Ort in Berlin\nWenn es passt, laden wir dich zum nächsten Schritt ein.")
+    assert classify(receipt) == "received"
+    assert classify("wir haben uns entschieden, den Prozess für die Rolle nicht mit dir fortzusetzen.") == "rejected"
+    assert classify("Vielen Dank für Ihre Bewerbung. Wenn Ihr Profil passt, möchten wir Sie zu einem Gespräch "
+                    "einladen.") == "received"
+    assert classify("The next step in the Veeva hiring process is a Rembrandt Personality Assessment.") == "interview"
+    assert classify("Hallo, wir möchten dich gerne zu einem Kennenlernen einladen. Bitte wähle einen Termin.") == "interview"
+    assert classify("Thank you for your application. We would like to invite you to an interview.") == "interview"
