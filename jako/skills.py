@@ -51,6 +51,11 @@ TOOLS = [
      "input_schema": {"type": "object", "required": ["query", "status"], "properties": {
          "query": {"type": "string"}, "status": {"type": "string",
                                                  "enum": ["applied", "interview", "rejected", "offer", "skipped"]}}}},
+    {"name": "auto_apply", "description": "Pocket's automatic job applying (runs on the server, the laptop is "
+     "not needed). action 'start' = switch it on and start a run right now (use this when Nan says start, start "
+     "applying, apply now, turn it on); 'stop' = switch it off; 'status' = on/off and today's numbers.",
+     "input_schema": {"type": "object", "required": ["action"], "properties": {
+         "action": {"type": "string", "enum": ["start", "stop", "status"]}}}},
     {"name": "read_email", "description": "Read-only: recent or unread Gmail messages (sender, subject, short "
      "text), optionally filtered by a Gmail search like 'from:amazon' or 'interview'.",
      "input_schema": {"type": "object", "properties": {
@@ -203,6 +208,13 @@ class Skills:
         else:
             store.update(row["uid"], status=status)
         return f"{row['company']} – {row['title']} is now '{status}'."
+
+    def auto_apply(self, action: str = "status") -> str:
+        store = self._store()
+        if not hasattr(store, "autoapply"):
+            return ("Automatic applying runs on the server Pocket (open Pocket from Job Hunter); "
+                    "this laptop Pocket can't switch it.")
+        return store.autoapply(action)
 
     # ----------------------------------------------------------------- email (read-only)
     def save_setting(self, name: str, value: str) -> str:

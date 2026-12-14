@@ -662,6 +662,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         break
                     if time.monotonic() - started > RUN_MINUTES * 60:
                         break
+                    if submit and not still_on(engine, user_id):           # Nan said "stop": end after this job
+                        break
                     name = f"{row['title']} – {row['company']}"
                     url = resolve(row.get("apply_url") or row.get("url") or "")
                     if not url or JOB_BOARDS.search(url):
@@ -903,6 +905,15 @@ def report_text(summary: dict, base_url: str = "") -> str:
         lines.append("")
     lines += ["All attempts, with a screenshot of each confirmation: Job Hunter -> Applications by Pocket.", "", "Pocket"]
     return "\n".join(lines)
+
+
+def still_on(engine, user_id: str) -> bool:
+    """Is automatic applying still switched on? Checked before every job, so "stop" works within one job."""
+    try:
+        with engine.connect() as conn:
+            return bool(conn.execute(select(users.c.autoapply).where(users.c.id == user_id)).scalar())
+    except Exception:
+        return True
 
 
 def schedule_autoapply(engine) -> int:

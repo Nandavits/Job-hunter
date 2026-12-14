@@ -103,6 +103,37 @@ class ServerJobs:
             conn.execute(update(matches).where(and_(matches.c.user_id == self.user_id, matches.c.posting_uid == uid))
                          .values(status="applied", applied_at=date.today().isoformat()))
 
+    def autoapply(self, action: str) -> str:
+        """Pocket's automatic applying on the server: start (switch on + run now), stop, or status."""
+        import time
+        from sqlalchemy import select, update
+        from jobhunter.multiuser import queue
+        from jobhunter.multiuser.autoapply import RUN_HOURS, counts_today
+        from jobhunter.multiuser.schema import tasks, users
+        action = (action or "status").strip().lower()
+        with self.engine.begin() as conn:
+            on = bool(conn.execute(select(users.c.autoapply).where(users.c.id == self.user_id)).scalar())
+            busy = conn.execute(select(tasks.c.status).where(tasks.c.user_id == self.user_id, tasks.c.kind == "autoapply",
+                                                              tasks.c.status.in_(("queued", "running")))).first()
+            if action in ("start", "on", "run"):
+                conn.execute(update(users).where(users.c.id == self.user_id).values(autoapply=True))
+                started = busy is not None or queue.enqueue(
+                    conn, "autoapply", {}, self.user_id, priority=2, max_attempts=1,
+                    dedupe_key=f"autoapply:{self.user_id}:now:{int(time.time() // 600)}") is not None
+                hours = ", ".join(f"{h}:00" for h in RUN_HOURS)
+                return ("Automatic applying is ON. " + ("A run is already going." if busy else
+                        "A run starts now (a few minutes)." if started else "A run started a few minutes ago.") +
+                        f" After this it runs by itself at {hours}. Reports come as notifications and on the "
+                        "'Applied by Pocket' page.")
+            if action in ("stop", "off", "pause"):
+                conn.execute(update(users).where(users.c.id == self.user_id).values(autoapply=False))
+                return "Automatic applying is OFF." + (" The run that is going now finishes its current job." if busy else "")
+        n = counts_today(self.engine, self.user_id)
+        sent = n.get("applied", 0)
+        need = sum(v for k, v in n.items() if k.startswith("needs"))
+        return (f"Automatic applying is {'ON' if on else 'OFF'}{' (a run is going now)' if busy else ''}. "
+                f"Today: {sent} sent, {need} need you, {sum(n.values()) - sent - need} skipped or other.")
+
 
 # ------------------------------------------------------------------ sign-in
 def session_cookie(user_id: str) -> str:

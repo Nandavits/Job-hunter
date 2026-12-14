@@ -179,3 +179,20 @@ def test_a_removed_device_is_forgotten(db):
         raise Gone()
     assert push.send(db, box, "uboss", "t", "b", webpush=gone) == 0
     assert push.devices(db, "uboss") == 0
+
+
+def test_pocket_auto_apply_switch_without_laptop():
+    from jako.skills import Skills, TOOLS
+
+    class Store:
+        def __init__(self): self.calls = []
+        def autoapply(self, action): self.calls.append(action); return f"Automatic applying is {action}."
+
+    assert any(t["name"] == "auto_apply" for t in TOOLS)
+    s = Skills.__new__(Skills)
+    s._store_obj = Store()
+    s._store = lambda: s._store_obj
+    assert s.run("auto_apply", {"action": "start"}) == "Automatic applying is start."
+    assert s._store_obj.calls == ["start"]
+    s._store = lambda: object()                       # the laptop Pocket can't switch it
+    assert "server" in s.run("auto_apply", {"action": "start"})
