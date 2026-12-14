@@ -27,7 +27,8 @@ log = logging.getLogger("jobhunter")
 
 # The longest a task may run. A task still going after this is stuck (a site or mailbox that never answers):
 # the worker gives it back to the queue and restarts itself (docker starts it again within seconds).
-LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(150 * 60))), "tailor": 15 * 60}  # a search takes ~90 min
+LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(150 * 60))), "tailor": 15 * 60,
+          "autoapply": 100 * 60}  # a search takes ~90 min
 DEFAULT_LIMIT = 20 * 60
 
 
@@ -68,6 +69,7 @@ class Worker:
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
             "match": lambda t: {**run_match(self.engine, t["user_id"]), "cvs_queued": queue_auto_cvs(self.engine, t["user_id"])},
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
+            "autoapply": lambda t: self.run_autoapply(t["user_id"]),
             "adtext": lambda t: save_ad_text(self.engine, self.box, t["user_id"], t["payload"]["posting"],
                                              t["payload"]["text"]),
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
@@ -146,6 +148,11 @@ class Worker:
                 finally:
                     exit(70)                                 # the stuck call can't be interrupted: start over
 
+    def run_autoapply(self, user_id: str) -> dict:
+        from . import autoapply, health
+        return autoapply.run_autoapply(self.engine, self.files, self.box, user_id,
+                                       mail=health.mail_sender(self.engine, self.box))
+
     def say_alive(self) -> None:
         """For the Admin page: which workers run, for which tasks, last seen when (no user data)."""
         import json as _json
@@ -179,6 +186,9 @@ class Worker:
                 try:
                     if os.environ.get("MULTI_NO_SCHEDULE") != "1":      # load tests: no real job search
                         schedule_due(self.engine)
+                        from . import autoapply
+                        if autoapply.apply_due():               # 8, 13 and 18 o'clock: Jako applies
+                            autoapply.schedule_autoapply(self.engine)
                     queue.requeue_stale(self.engine)
                     if checks_health:
                         retried = queue.retry_failed_if_asked(self.engine)

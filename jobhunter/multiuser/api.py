@@ -213,7 +213,7 @@ def page(title: str, body: str, user: dict | None = None) -> str:
         if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
             admin += '<a href="/jako">Jako</a>'
         nav = (f'<header><a class="logo" href="/"><i>JH</i>Job Hunter</a><nav><a href="/">My jobs</a>'
-               f'<a href="/stats">Stats</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
+               f'<a href="/stats">Stats</a><a href="/applications">Applied by Jako</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
                f'<form method="post" action="/logout"><button class="btn g sm">Sign out</button></form></header>')
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>{esc(title)} – Job Hunter</title>{STYLE}<script src='/app.js' defer></script></head>"
@@ -956,6 +956,16 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
+          <div class="card"><h3>Jako applies for me</h3>
+          <p class="muted">At 8, 13 and 18 o'clock Jako takes your open jobs (newest first), reads the full ad, runs the
+          fit check, makes the tailored CV and letter only for jobs that fit, fills the form and sends it. It only ticks
+          "process my data for this application"; never newsletters or talent pools. A CAPTCHA, a sign-in or a question
+          it cannot answer from your facts: it stops and lists the job for you. Report by email and on
+          <a href="/applications">Applied by Jako</a>. Uses your AI key (about 10-30 cents per application).</p>
+          <form method="post" action="/account/autoapply" style="display:flex;gap:8px;align-items:center">
+          <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
+          <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
+          <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
           {mydocs.card(files, uid, esc)}
           {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
@@ -1127,6 +1137,66 @@ def create_app(engine=None, files=None, box=None, http=None):
         if not user:
             return go_login()
         return page("Stats", page_body(engine, user["id"], as_user, source_name, admin=user["role"] == "admin"), user)
+
+    @app.get("/applications", response_class=HTMLResponse)
+    def applications_page(request: Request):
+        from . import autoapply
+        user = current(request)
+        if not user:
+            return go_login()
+        rows = autoapply.recent(engine, as_user, user["id"])
+        names = {"applied": ("✅ Applied", "ok"), "unconfirmed": ("📨 Sent, no confirmation", "warn"),
+                 "blocked": ("✋ Needs you", "warn"), "skipped": ("⏭ Skipped (fit check)", ""),
+                 "error": ("⚠ Did not work", "warn")}
+        today = time.mktime(date.today().timetuple())
+        count = {}
+        for r in rows:
+            if r.at >= today:
+                count[r.outcome] = count.get(r.outcome, 0) + 1
+        head = (f'<div class="card"><h2>Applied by Jako</h2><p class="muted">Jako applies by itself at 8, 13 and 18 '
+                f'o\'clock to open jobs that pass the fit check, with the tailored CV and letter. It stops and lists the job '
+                f'here when a site needs you: a CAPTCHA, a sign-in, a question it cannot answer from your facts, or a '
+                f'consent box other than "process my data for this application". '
+                f'{"It is <b>on</b>." if user.get("autoapply") else "It is <b>off</b>: switch it on on the Profile page."}'
+                f'</p><p>Today: <b>{count.get("applied", 0)}</b> applied · {count.get("unconfirmed", 0)} sent without '
+                f'confirmation · {count.get("blocked", 0)} need you · {count.get("skipped", 0)} skipped</p></div>')
+        body = "".join(
+            f'<tr><td class="muted">{time.strftime("%d %b %H:%M", time.localtime(r.at))}</td>'
+            f'<td>{esc((r.title or "") + " – " + (r.company or ""))}</td>'
+            f'<td><span class="chip {names.get(r.outcome, (r.outcome, ""))[1]}">{names.get(r.outcome, (r.outcome, ""))[0]}</span></td>'
+            f'<td class="muted">{esc(r.detail or "")}</td>'
+            f'<td>{f"<a href={chr(34)}{esc(r.url)}{chr(34)} target=_blank rel=noopener>open</a>" if r.url else ""}'
+            f'{f" · <a href={chr(34)}/applications/proof/{r.id}{chr(34)} target=_blank>proof</a>" if r.shot_key else ""}</td></tr>'
+            for r in rows)
+        table = (f'<div class="card"><table><tr><th>When</th><th>Job</th><th>Result</th><th>Details</th><th></th></tr>'
+                 f'{body}</table></div>' if rows else '<div class="card"><p>No applications yet.</p></div>')
+        return page("Applied by Jako", head + table, user)
+
+    @app.get("/applications/proof/{entry}")
+    def application_proof(request: Request, entry: int):
+        from .schema import apply_log
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            key = conn.execute(select(apply_log.c.shot_key).where(and_(apply_log.c.user_id == user["id"],
+                                                                       apply_log.c.id == entry))).scalar()
+        if not key or not key.startswith(f"users/{user['id']}/") or not files.exists(key):
+            return PlainTextResponse("not found", status_code=404)
+        return Response(files.get(key), media_type="image/png")
+
+    @app.post("/account/autoapply")
+    def save_autoapply(request: Request, on: str = Form("")):
+        user = current(request)
+        if not user:
+            return go_login()
+        enabled = on == "1"
+        with engine.begin() as conn:
+            conn.execute(update(users).where(users.c.id == user["id"]).values(autoapply=enabled))
+        log_event(user["id"], f"automatic applying {'on' if enabled else 'off'}", request)
+        return RedirectResponse("/account?msg=" + quote(
+            "Jako now applies by itself at 8, 13 and 18 o'clock." if enabled else "Jako no longer applies by itself."),
+            status_code=303)
 
     @app.get("/account/photo")
     def show_photo(request: Request):

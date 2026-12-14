@@ -42,12 +42,17 @@ def enqueue(conn, kind: str, payload: dict | None = None, user_id: str | None = 
     return conn.execute(insert(tasks).values(**values)).inserted_primary_key[0]
 
 
+OWN_LANE = ("autoapply",)                              # only a worker started for it (it has a browser)
+
+
 def claim(engine: Engine, worker: str, kinds: list[str] | None = None) -> dict | None:
     """Take the next ready task for this worker, or None."""
     t = tasks.c
     ready = and_(t.status == "queued", t.run_after <= now())
     if kinds:
         ready = and_(ready, t.kind.in_(kinds))
+    else:                                              # a general worker: never the lanes that need their own tools
+        ready = and_(ready, t.kind.notin_(OWN_LANE))
     with engine.begin() as conn:
         pick = select(t.id).where(ready).order_by(t.priority, t.id).limit(1)
         if conn.dialect.name == "postgresql":

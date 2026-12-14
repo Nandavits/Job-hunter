@@ -1,0 +1,11 @@
+<!doctype html><html><head><title>Data Analyst - Acme 3</title></head><body>
+<h1>Data Analyst</h1><div class="ad">Acme 3 is hiring a Data Analyst in Berlin. You need Python and SQL. One year of experience is fine. English is our working language. We offer a great team.</div>
+<form id="f" onsubmit="event.preventDefault(); if(!document.getElementById('privacy').checked){document.getElementById('err').textContent='Please accept the privacy policy';return;} document.body.innerHTML='<h2>Thank you for applying to Acme 3!</h2>';">
+<label for="fn">First name *</label><input id="fn" name="first_name" required>
+<label for="ln">Last name *</label><input id="ln" name="last_name" required>
+<label for="em">Email *</label><input id="em" type="email" name="email" required>
+<label for="cv">Resume/CV *</label><input id="cv" type="file" name="resume" required>
+<label><input type="checkbox" id="privacy" required> I agree that my personal data is processed for this application (privacy policy) *</label>
+<label><input type="checkbox" id="pool"> Add me to your talent pool for future positions</label>
+<div id="err" role="alert"></div>
+<button type="submit">Submit application</button></form></body></html>

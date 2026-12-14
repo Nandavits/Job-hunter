@@ -610,15 +610,173 @@ def answer_sheet(job: dict, profile: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def fill_page(page, job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], report: "FillReport",
+              ask=None):
+    """Fill the application form already open in `page`: uploads, text fields, dropdowns, radio questions, the AI
+    pass for what is left, and the application agent (fixes errors, walks "Next" steps). Never submits.
+    Used by the laptop window below and by the server's apply runner (Jako)."""
+    values = local_answers(value_map(profile, letter_plain_text(job, profile, letter_paragraphs)), job, profile)
+    drafts = draft_answers(profile, letter_paragraphs)
+    cv_file = docs.get("cv_pdf") or docs.get("cv_docx")
+    letter_file = docs.get("letter_pdf") or docs.get("letter_docx")
+    # File uploads
+    file_inputs = page.locator("input[type=file]")
+    for i in range(file_inputs.count()):
+        el = file_inputs.nth(i)
+        info = _safe_info(el)
+        if info is None:          # field vanished or changed while the page loaded
+            continue
+        label = info["label"].lower()
+        target = letter_file if re.search(r"cover|anschreiben|motivation", label) else cv_file
+        if re.search(r"cover|anschreiben|motivation", label) or i == 0 or re.search(r"resume|cv|lebenslauf", label):
+            if target and Path(target).exists():
+                if not _try(lambda: el.set_input_files(target, timeout=10_000)):
+                    report.needs_you.append(f"{info['label'] or 'file upload'} (upload yourself from _UPLOAD)")
+                    continue
+                report.uploaded.append(f"{info['label'] or 'file'} ← {Path(target).name}")
+
+    # Text fields
+    fields = page.locator("input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):"
+                          "not([type=submit]):not([type=button]), textarea")
+    for i in range(fields.count()):
+        el = fields.nth(i)
+        info = _safe_info(el)
+        if info is None:          # field vanished or changed while the page loaded
+            continue
+        if not info["visible"] or info["value"]:
+            continue
+        key, value = match_field(info["label"], values)
+        part = name_part(info.get("hint", ""), info["label"])
+        if part and key in ("", "full_name", "first_name", "last_name"):
+            key, value = part, values.get(part, "")      # "Name*" with separate First / Last boxes
+        if key == "earliest_start_date":
+            value = start_date_for(value, info["type"], info.get("hint", ""))
+        value = fit_to_input(value, info["type"]) if value else value
+        question = "" if key else match_question(info["label"])
+        if value:
+            if not _put(el, value):
+                report.needs_you.append(f"{info['label'] or 'a field'} (type yourself)")
+                continue
+            try:
+                combo = el.evaluate("e => e.getAttribute('role') === 'combobox' || !!e.getAttribute('aria-autocomplete')")
+            except Exception:
+                combo = False
+            if combo:
+                _try(lambda: _pick_suggestion(page, el, value))        # e.g. location fields that need a list choice
+            report.filled.append(f"{info['label']} = {value[:60]}{'…' if len(value) > 60 else ''}")
+        elif not key and not question and info["label"] and os.environ.get("ANTHROPIC_API_KEY") and \
+                (info["type"] == "textarea" or info["label"].rstrip(" *").endswith("?")):
+            # An open question we have no saved answer for: let Claude write one from your facts.
+            answer = claude_answer(info["label"], job, profile, letter_paragraphs)
+            if answer and _put(el, answer if info["type"] == "textarea" else answer[:250]):
+                report.drafted.append(f"{info['label']} = {answer[:70]}…")
+            elif info["required"] or answer:
+                report.needs_you.append(info["label"] + (" (answer ready in form_answers.txt)" if answer else ""))
+        elif question and (drafts.get(question) or os.environ.get("ANTHROPIC_API_KEY")):
+            answer = claude_answer(info["label"], job, profile, letter_paragraphs) or drafts.get(question, "")
+            if answer and _put(el, answer):
+                report.drafted.append(f"{info['label']} = {answer[:70]}…")
+        elif info["required"]:
+            report.needs_you.append(info["label"] or "(unlabelled required field)")
+
+    # Dropdowns: saved answers first, then Claude (if a key is set); sensitive ones -> "prefer not to say".
+    selects = page.locator("select")
+    for i in range(selects.count()):
+        el = selects.nth(i)
+        info = _safe_info(el)
+        if info is None:          # field vanished or changed while the page loaded
+            continue
+        if not info["visible"]:
+            continue
+        options = el.evaluate("e => [...e.options].map(o => o.text.trim())")
+        current = el.evaluate("e => e.selectedIndex >= 0 ? e.options[e.selectedIndex].text.trim() : ''")
+        if current and not PLACEHOLDER.match(current):
+            continue
+        choice = choose_option(info["label"], options, values) or claude_choose(info["label"], options, job, profile)
+        if choice and _try(lambda: el.select_option(label=choice, timeout=5000)):
+            report.filled.append(f"{info['label']} = {choice}")
+        elif info["required"]:
+            report.needs_you.append(f"{info['label']} (choose yourself)")
+
+    # Radio-button questions (Yes/No etc.), grouped by name.
+    groups = page.evaluate("""() => {
+      const out = {};
+      for (const r of document.querySelectorAll('input[type=radio]')) {
+        if (!r.name || !(r.offsetWidth || r.offsetHeight || r.getClientRects().length)) continue;
+        const g = out[r.name] || (out[r.name] = {question: '', options: [], ids: [], checked: false, required: false});
+        const lab = (r.id && document.querySelector(`label[for="${CSS.escape(r.id)}"]`)) || r.closest('label');
+        g.options.push(((lab && lab.innerText) || r.value || '').trim());
+        g.ids.push(r.id || '');
+        g.checked = g.checked || r.checked;
+        g.required = g.required || r.required;
+        if (!g.question) {
+          const box = r.closest('fieldset, [role=radiogroup], .application-question, [class*=question], [class*=field]');
+          const legend = box && box.querySelector('legend, label:not(:has(input)), [class*=label], h3, h4, p');
+          g.question = ((legend && legend.innerText) || (box && box.innerText.split('\\n')[0]) || r.name).trim();
+        }
+      }
+      return out;
+    }""")
+    for name, g in groups.items():
+        if g["checked"]:
+            continue
+        choice = choose_option(g["question"], g["options"], values) or \
+            claude_choose(g["question"], g["options"], job, profile)
+        if choice:
+            idx = g["options"].index(choice)
+            radio = page.locator(f'input[type=radio][name="{name}"]').nth(idx)
+            if not _try(lambda: radio.check(timeout=5000)):
+                report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
+                continue
+            report.filled.append(f"{g['question'][:60]} = {choice}")
+        else:
+            report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
+
+    # Required checkboxes are usually privacy / terms consent: that is your decision, so they stay for you.
+    boxes = page.locator("input[type=checkbox][required]")
+    for i in range(boxes.count()):
+        info = _safe_info(boxes.nth(i))
+        if info is None:          # field vanished or changed while the page loaded
+            continue
+        if info["visible"]:
+            report.needs_you.append(f"{info['label'][:60]} (tick yourself)")
+    combos = page.locator("[role=combobox]:not(input)")
+    for i in range(combos.count()):
+        el = combos.nth(i)
+        info = _safe_info(el)
+        if info is None:          # field vanished or changed while the page loaded
+            continue
+        if not info["visible"] or info["value"]:
+            continue
+        choice = _choose_in_widget(page, el, info["label"], values) if info["label"] else ""
+        if choice:
+            report.filled.append(f"{info['label'][:60]} = {choice[:40]}")
+        elif info["required"]:
+            report.needs_you.append(f"{info['label'][:60]} (choose yourself)")
+
+    # Everything still empty: your earlier answers, then the AI (only your facts), then you (asked once).
+    try:
+        from .formfill_ai import complete_form
+        complete_form(page, job, profile, report, ask=ask)
+    except Exception as exc:
+        log.warning("AI filling pass stopped: %s", str(exc).splitlines()[0][:160])
+
+    # The application agent: checks the whole form against your facts, fixes mistakes and site errors,
+    # walks through "Next" steps, and stops before the final Submit.
+    try:
+        from .apply_agent import run as agent_run
+        for line in agent_run(page, job, profile, {"cv": cv_file, "letter": letter_file}, report, ask=ask):
+            log.info("  Agent: %s", line[:140])
+    except Exception as exc:
+        log.warning("Application agent stopped: %s", str(exc).splitlines()[0][:160])
+    return page
+
+
 def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], headless: bool = False,
          inspect=None, ask=None) -> FillReport:
     from playwright.sync_api import sync_playwright
 
     url = target_url(job)
-    values = local_answers(value_map(profile, letter_plain_text(job, profile, letter_paragraphs)), job, profile)
-    drafts = draft_answers(profile, letter_paragraphs)
-    cv_file = docs.get("cv_pdf") or docs.get("cv_docx")
-    letter_file = docs.get("letter_pdf") or docs.get("letter_docx")
     report = FillReport()
 
     with sync_playwright() as pw:
@@ -634,156 +792,7 @@ def fill(job: dict, profile: dict, docs: dict, letter_paragraphs: list[str], hea
         # submits). Up to 3 clicks, following a new tab when the form opens there.
         page = open_application_form(page, report)
 
-        # File uploads
-        file_inputs = page.locator("input[type=file]")
-        for i in range(file_inputs.count()):
-            el = file_inputs.nth(i)
-            info = _safe_info(el)
-            if info is None:          # field vanished or changed while the page loaded
-                continue
-            label = info["label"].lower()
-            target = letter_file if re.search(r"cover|anschreiben|motivation", label) else cv_file
-            if re.search(r"cover|anschreiben|motivation", label) or i == 0 or re.search(r"resume|cv|lebenslauf", label):
-                if target and Path(target).exists():
-                    if not _try(lambda: el.set_input_files(target, timeout=10_000)):
-                        report.needs_you.append(f"{info['label'] or 'file upload'} (upload yourself from _UPLOAD)")
-                        continue
-                    report.uploaded.append(f"{info['label'] or 'file'} ← {Path(target).name}")
-
-        # Text fields
-        fields = page.locator("input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]):"
-                              "not([type=submit]):not([type=button]), textarea")
-        for i in range(fields.count()):
-            el = fields.nth(i)
-            info = _safe_info(el)
-            if info is None:          # field vanished or changed while the page loaded
-                continue
-            if not info["visible"] or info["value"]:
-                continue
-            key, value = match_field(info["label"], values)
-            part = name_part(info.get("hint", ""), info["label"])
-            if part and key in ("", "full_name", "first_name", "last_name"):
-                key, value = part, values.get(part, "")      # "Name*" with separate First / Last boxes
-            if key == "earliest_start_date":
-                value = start_date_for(value, info["type"], info.get("hint", ""))
-            value = fit_to_input(value, info["type"]) if value else value
-            question = "" if key else match_question(info["label"])
-            if value:
-                if not _put(el, value):
-                    report.needs_you.append(f"{info['label'] or 'a field'} (type yourself)")
-                    continue
-                try:
-                    combo = el.evaluate("e => e.getAttribute('role') === 'combobox' || !!e.getAttribute('aria-autocomplete')")
-                except Exception:
-                    combo = False
-                if combo:
-                    _try(lambda: _pick_suggestion(page, el, value))        # e.g. location fields that need a list choice
-                report.filled.append(f"{info['label']} = {value[:60]}{'…' if len(value) > 60 else ''}")
-            elif not key and not question and info["label"] and os.environ.get("ANTHROPIC_API_KEY") and \
-                    (info["type"] == "textarea" or info["label"].rstrip(" *").endswith("?")):
-                # An open question we have no saved answer for: let Claude write one from your facts.
-                answer = claude_answer(info["label"], job, profile, letter_paragraphs)
-                if answer and _put(el, answer if info["type"] == "textarea" else answer[:250]):
-                    report.drafted.append(f"{info['label']} = {answer[:70]}…")
-                elif info["required"] or answer:
-                    report.needs_you.append(info["label"] + (" (answer ready in form_answers.txt)" if answer else ""))
-            elif question and (drafts.get(question) or os.environ.get("ANTHROPIC_API_KEY")):
-                answer = claude_answer(info["label"], job, profile, letter_paragraphs) or drafts.get(question, "")
-                if answer and _put(el, answer):
-                    report.drafted.append(f"{info['label']} = {answer[:70]}…")
-            elif info["required"]:
-                report.needs_you.append(info["label"] or "(unlabelled required field)")
-
-        # Dropdowns: saved answers first, then Claude (if a key is set); sensitive ones -> "prefer not to say".
-        selects = page.locator("select")
-        for i in range(selects.count()):
-            el = selects.nth(i)
-            info = _safe_info(el)
-            if info is None:          # field vanished or changed while the page loaded
-                continue
-            if not info["visible"]:
-                continue
-            options = el.evaluate("e => [...e.options].map(o => o.text.trim())")
-            current = el.evaluate("e => e.selectedIndex >= 0 ? e.options[e.selectedIndex].text.trim() : ''")
-            if current and not PLACEHOLDER.match(current):
-                continue
-            choice = choose_option(info["label"], options, values) or claude_choose(info["label"], options, job, profile)
-            if choice and _try(lambda: el.select_option(label=choice, timeout=5000)):
-                report.filled.append(f"{info['label']} = {choice}")
-            elif info["required"]:
-                report.needs_you.append(f"{info['label']} (choose yourself)")
-
-        # Radio-button questions (Yes/No etc.), grouped by name.
-        groups = page.evaluate("""() => {
-          const out = {};
-          for (const r of document.querySelectorAll('input[type=radio]')) {
-            if (!r.name || !(r.offsetWidth || r.offsetHeight || r.getClientRects().length)) continue;
-            const g = out[r.name] || (out[r.name] = {question: '', options: [], ids: [], checked: false, required: false});
-            const lab = (r.id && document.querySelector(`label[for="${CSS.escape(r.id)}"]`)) || r.closest('label');
-            g.options.push(((lab && lab.innerText) || r.value || '').trim());
-            g.ids.push(r.id || '');
-            g.checked = g.checked || r.checked;
-            g.required = g.required || r.required;
-            if (!g.question) {
-              const box = r.closest('fieldset, [role=radiogroup], .application-question, [class*=question], [class*=field]');
-              const legend = box && box.querySelector('legend, label:not(:has(input)), [class*=label], h3, h4, p');
-              g.question = ((legend && legend.innerText) || (box && box.innerText.split('\\n')[0]) || r.name).trim();
-            }
-          }
-          return out;
-        }""")
-        for name, g in groups.items():
-            if g["checked"]:
-                continue
-            choice = choose_option(g["question"], g["options"], values) or \
-                claude_choose(g["question"], g["options"], job, profile)
-            if choice:
-                idx = g["options"].index(choice)
-                radio = page.locator(f'input[type=radio][name="{name}"]').nth(idx)
-                if not _try(lambda: radio.check(timeout=5000)):
-                    report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
-                    continue
-                report.filled.append(f"{g['question'][:60]} = {choice}")
-            else:
-                report.needs_you.append(f"{g['question'][:60]} (choose yourself)")
-
-        # Required checkboxes are usually privacy / terms consent: that is your decision, so they stay for you.
-        boxes = page.locator("input[type=checkbox][required]")
-        for i in range(boxes.count()):
-            info = _safe_info(boxes.nth(i))
-            if info is None:          # field vanished or changed while the page loaded
-                continue
-            if info["visible"]:
-                report.needs_you.append(f"{info['label'][:60]} (tick yourself)")
-        combos = page.locator("[role=combobox]:not(input)")
-        for i in range(combos.count()):
-            el = combos.nth(i)
-            info = _safe_info(el)
-            if info is None:          # field vanished or changed while the page loaded
-                continue
-            if not info["visible"] or info["value"]:
-                continue
-            choice = _choose_in_widget(page, el, info["label"], values) if info["label"] else ""
-            if choice:
-                report.filled.append(f"{info['label'][:60]} = {choice[:40]}")
-            elif info["required"]:
-                report.needs_you.append(f"{info['label'][:60]} (choose yourself)")
-
-        # Everything still empty: your earlier answers, then the AI (only your facts), then you (asked once).
-        try:
-            from .formfill_ai import complete_form
-            complete_form(page, job, profile, report, ask=ask)
-        except Exception as exc:
-            log.warning("AI filling pass stopped: %s", str(exc).splitlines()[0][:160])
-
-        # The application agent: checks the whole form against your facts, fixes mistakes and site errors,
-        # walks through "Next" steps, and stops before the final Submit.
-        try:
-            from .apply_agent import run as agent_run
-            for line in agent_run(page, job, profile, {"cv": cv_file, "letter": letter_file}, report, ask=ask):
-                log.info("  Agent: %s", line[:140])
-        except Exception as exc:
-            log.warning("Application agent stopped: %s", str(exc).splitlines()[0][:160])
+        fill_page(page, job, profile, docs, letter_paragraphs, report, ask=ask)
 
         # Mark the submit button, never click it.
         page.evaluate(BANNER_JS)

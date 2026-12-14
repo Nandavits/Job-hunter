@@ -52,6 +52,31 @@ services:
       db: {condition: service_healthy}
     restart: unless-stopped
 
+  # Jako applies by itself (opt-in per person on Profile): its own worker with a headless browser, so the job
+  # search and CVs never wait for it. Runs at 8, 13 and 18 o'clock (queued by the main worker).
+  applier:
+    build:
+      context: .
+      dockerfile: Dockerfile.applier
+    image: jobhunter-applier:latest
+    command: ["python", "-m", "jobhunter", "multi", "worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      MULTI_DATABASE_URL: postgresql+psycopg://owner:${MULTI_DB_PASSWORD:-change-me-owner}@db:5432/jobhunter
+      JOBHUNTER_DATA_DIR: /app/data/multi/shared
+      MULTI_KEY_DIR: /app/data/multi
+      MULTI_WORKER_KINDS: autoapply
+      MULTI_NO_SCHEDULE: "1"
+      MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
+      ANTHROPIC_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
+    volumes:
+      - ./jobhunter:/app/jobhunter:ro
+      - ./data/multi:/app/data/multi
+    shm_size: "512m"
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+
   # Jako, the personal assistant: always on here; the laptop link (jako-cloud-link.bat) does the laptop's part.
   jako:
     build:

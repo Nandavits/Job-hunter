@@ -33,6 +33,7 @@ users = Table(
     Column("matched_upto", Integer, default=0),          # last posting seq scored for this user
     Column("daily_tailor_limit", Integer, default=10),   # CVs + letters per day (their own AI key pays)
     Column("auto_cvs", Integer, default=3),              # CVs made by themselves for open jobs, per day
+    Column("autoapply", Boolean, default=False),         # Jako applies by itself (opt-in)
     Column("disabled", Boolean, default=False),
     Column("created_at", Float),
     Column("last_login", Float),
@@ -152,6 +153,19 @@ service_settings = Table(                                # service-wide settings
     Column("hint", String(255), default=""),
     Column("updated_at", Float),
 )
+
+apply_log = Table(                                     # every automatic application attempt (Jako)
+    "apply_log", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False),
+    Column("posting_uid", String(64), index=True),
+    Column("at", Float),
+    Column("outcome", String(16)),                       # applied, unconfirmed, blocked, skipped, error
+    Column("detail", Text, default=""),
+    Column("url", Text, default=""),
+    Column("shot_key", Text, default=""),                # screenshot of the confirmation page (proof)
+)
+
 
 mcp_tokens = Table(                                      # MCP connector addresses: only a hash of each token
     "mcp_tokens", metadata,
@@ -451,12 +465,27 @@ def _m22_clean_locations(conn: Connection) -> None:
             location=place, dedupe_key=dedupe_key(company or "", title or "", place)))
 
 
+
+def _m23_autoapply(conn: Connection) -> None:
+    """Jako applies by itself: an opt-in switch per person and a log of every attempt (own rows only)."""
+    from sqlalchemy import inspect
+    if "autoapply" not in {c["name"] for c in inspect(conn).get_columns("users")}:
+        conn.exec_driver_sql("ALTER TABLE users ADD COLUMN autoapply BOOLEAN DEFAULT FALSE")
+    apply_log.create(conn, checkfirst=True)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql("ALTER TABLE apply_log ENABLE ROW LEVEL SECURITY")
+        conn.exec_driver_sql("DROP POLICY IF EXISTS own_rows ON apply_log")
+        conn.exec_driver_sql("CREATE POLICY own_rows ON apply_log USING (user_id = current_setting('app.user_id', true)) "
+                             "WITH CHECK (user_id = current_setting('app.user_id', true))")
+        conn.exec_driver_sql(f"GRANT SELECT ON apply_log TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
               _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
-              _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors, _m22_clean_locations]
+              _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors, _m22_clean_locations, _m23_autoapply]
 
 
 def migrate(engine: Engine) -> int:
