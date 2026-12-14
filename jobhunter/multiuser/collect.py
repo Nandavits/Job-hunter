@@ -71,7 +71,7 @@ def plain_dates(value):
 
 def user_settings(profile_yaml: str, config_yaml: str) -> Settings:
     profile = plain_dates(yaml.safe_load(profile_yaml or "") or {})
-    mine = yaml.safe_load(config_yaml or "") or {}
+    mine = plain_dates(yaml.safe_load(config_yaml or "") or {})
     return Settings(config=_merge(default_config(), mine), profile=profile)
 
 
