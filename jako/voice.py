@@ -1,4 +1,4 @@
-"""Voice check: Jako acts only on its owner's voice.
+"""Voice check: Pocket acts only on its owner's voice.
 
 The owner records a few sentences once ("enrol"). From then on, every spoken command is compared with that
 voiceprint and other people's voices are ignored. Everything stays on this computer: the voiceprint is a

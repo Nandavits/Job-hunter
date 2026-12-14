@@ -1,4 +1,4 @@
-"""Start Jako: the laptop page (http://localhost:8765), the Telegram bot and the reminder clock."""
+"""Start Pocket: the laptop page (http://localhost:8765), the Telegram bot and the reminder clock."""
 from __future__ import annotations
 
 import logging

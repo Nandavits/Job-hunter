@@ -1,4 +1,4 @@
-"""Jako hears any of Nan's languages: Whisper writes it down and names the language; the voice check runs in the same call."""
+"""Pocket hears any of Nan's languages: Whisper writes it down and names the language; the voice check runs in the same call."""
 import base64
 from types import SimpleNamespace
 

@@ -1,4 +1,4 @@
-"""Jako's team. Jako is the boss; each Avenger owns one area, has its own tools and its own voice.
+"""Pocket's team. Pocket is the boss; each Avenger owns one area, has its own tools and its own voice.
 
 Laptop         laptop control (through jako/hands.py on Windows)
 Mail      email (read and send) and calendar
@@ -57,8 +57,8 @@ AGENTS = {
 JOBS = {
     "iron_man": ("WhatsApp calls and messages, and the laptop: open apps (also Store apps like WhatsApp) and websites (GitHub, LinkedIn, Gmail ...), "
                  "open, find, list and read files, volume, lock the screen, close apps. Commands and writing, moving "
-                 "or deleting files need the user's yes, which Jako handles."),
-    "black_widow": "email (Gmail: read, and send with attachments when Nan asks) and the Google Calendar (read; Jako "
+                 "or deleting files need the user's yes, which Pocket handles."),
+    "black_widow": "email (Gmail: read, and send with attachments when Nan asks) and the Google Calendar (read; Pocket "
                    "and Laptop add, change and delete events).",
     "hawkeye": "the Job Hunter: best open jobs, job details, and updating a job's status when the user says so.",
     "captain_america": "reminders, the to-do list and planning the day.",
@@ -67,10 +67,10 @@ JOBS = {
              "(low battery, battery wear and when to replace the battery, low disk space, SSD health and when to "
              "replace the drive), the busiest programs, "
              "disk space, big old files that are not used any more, and cleaning up (temporary files, Recycle Bin, "
-             "old files). Cleaning always needs the user's yes, which Jako handles."),
-    "vision": ("Jako's engineer and reviewer. Reviews what the user works on (code, data pipelines, SQL, notebooks, "
-               "documents, errors on screen). Also improves Jako itself: reads, searches and edits Jako's own code in the "
-               "job-hunter folder (jako/*.py, jako/static/index.html, the .bat files) and restarts Jako so changes "
+             "old files). Cleaning always needs the user's yes, which Pocket handles."),
+    "vision": ("Pocket's engineer and reviewer. Reviews what the user works on (code, data pipelines, SQL, notebooks, "
+               "documents, errors on screen). Also improves Pocket itself: reads, searches and edits Pocket's own code in the "
+               "job-hunter folder (jako/*.py, jako/static/index.html, the .bat files) and restarts Pocket so changes "
                "take effect. Every edit is backed up and can be undone."),
 }
 
@@ -126,7 +126,7 @@ GUI_TOOLS += [
 GUI_NAMES = [t["name"] for t in GUI_TOOLS]
 
 LAPTOP_TOOLS = GUI_TOOLS + [
-    {"name": "code_list", "description": "List the files of Jako's project (the job-hunter folder), optionally one folder like 'jako'.",
+    {"name": "code_list", "description": "List the files of Pocket's project (the job-hunter folder), optionally one folder like 'jako'.",
      "input_schema": {"type": "object", "properties": {"folder": {"type": "string"}}}},
     {"name": "code_read", "description": "Read a project file with line numbers, e.g. jako/team.py. Long files: read in "
      "parts with start (line number) and lines (up to 400).",
@@ -144,7 +144,7 @@ LAPTOP_TOOLS = GUI_TOOLS + [
          "path": {"type": "string"}, "content": {"type": "string"}}}},
     {"name": "code_undo", "description": "Undo the last code change (puts the file back as it was).",
      "input_schema": {"type": "object", "properties": {}}},
-    {"name": "restart_jako", "description": "Restart Jako so code changes take effect (about a minute). Use once, after all edits.",
+    {"name": "restart_jako", "description": "Restart Pocket so code changes take effect (about a minute). Use once, after all edits.",
      "input_schema": {"type": "object", "properties": {}}},
     {"name": "open_app", "description": "Open an app by name, e.g. notepad, chrome, excel, spotify, settings.",
      "input_schema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}},
@@ -162,7 +162,7 @@ LAPTOP_TOOLS = GUI_TOOLS + [
     {"name": "read_file", "description": "Read a text file (txt, md, csv, json, py, sql, ...).",
      "input_schema": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}}}},
     {"name": "screenshot", "description": "See the screen now (1366 pixels wide; click/scroll use these coordinates). "
-     "save=true also keeps a copy in Pictures\\Jako.",
+     "save=true also keeps a copy in Pictures\\Pocket.",
      "input_schema": {"type": "object", "properties": {"save": {"type": "boolean", "default": False}}}},
     {"name": "volume", "description": "Change the volume.",
      "input_schema": {"type": "object", "required": ["direction"], "properties": {
@@ -375,7 +375,7 @@ class Team:
         self.cfg, self.skills = cfg, skills
         self.hands = hands or HandsClient(cfg)
         self.roll_call_seconds = 20      # the whole roll call answers within this time
-        self.member_seconds = 900        # a member's job may take long (code changes, screen work): Jako answers meanwhile
+        self.member_seconds = 900        # a member's job may take long (code changes, screen work): Pocket answers meanwhile
         self.stop_gen = 0                # goes up when Nan says stop: running members end at their next step
 
     def run_many(self, client, jobs: list[tuple[str, str]], lang: str, pending: list, channel: str = "voice") -> list[str]:
@@ -473,7 +473,7 @@ class Team:
         return parts
 
     def meeting_reports(self, seconds: float = 75) -> dict:
-        """The daily team meeting: every member reports to Jako on their area (no AI, real numbers)."""
+        """The daily team meeting: every member reports to Pocket on their area (no AI, real numbers)."""
         def iron_man():
             text = self._iron_man().removeprefix("Laptop here. ")
             if self.hands.online():

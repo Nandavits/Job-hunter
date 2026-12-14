@@ -107,7 +107,7 @@
     <span id="motionbtn" class="btn" title="Pocket notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
     <span id="voicebtn" class="btn" title="Teach Pocket your voice so it listens only to you">🎙 My voice</span>
     <span id="logbtn" class="btn" title="Show the conversation">💬 Chat</span>
-    <span id="pushbtn" class="btn" title="Get Jako's reports as notifications on this phone or laptop">🔔 Notifications</span>
+    <span id="pushbtn" class="btn" title="Get Pocket's reports as notifications on this phone or laptop">🔔 Notifications</span>
     <select id="lang" title="Language Pocket listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
   </div>
 </header>
@@ -187,8 +187,8 @@
 // ================================================================== state
 const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Pocket, doesn't listen or speak
 if (DESKTOP) document.body.classList.add('desktop');
-// "Pocket …", "Hey Pocket …" (and the old name "Jako") — plus what speech recognition often hears instead
-const NAMES = 'pocket|pockett|poket|pokket|pocket's|sahaya|sahaaya|sahaiya|sahai|sahay|sahayaa|saha ya|sahaja|sahara|sahyadri|sahiya|saya|jako|jacko|jakko|jacco|yako|jaco|jakob|jacob';
+// "Pocket …", "Hey Pocket …" — plus what speech recognition often hears instead
+const NAMES = 'pocket|pockett|poket|pokket|pockets|bucket|pocked|hockett';
 const WAKE = new RegExp('(?:^|\\b(hey|hi|hello|hallo|okay|ok|o)[\\s,]+)(' + NAMES + ')\\b[\\s,.!?]*', 'i');
 const $ = id => document.getElementById(id);
 const statusEl = $('status'), whoEl = $('who'), captionEl = $('caption'), logEl = $('log'), langSel = $('lang');
@@ -484,7 +484,7 @@ async function startMic() {
     setInterval(listenLevel, 20);
   } catch (e) {}
 }
-// ---- voice memory: the last 8 seconds of microphone sound (16 kHz), only ever sent to Jako on this laptop
+// ---- voice memory: the last 8 seconds of microphone sound (16 kHz), only ever sent to Pocket on this laptop
 const VRATE = 16000, ring = new Float32Array(VRATE * 30); let ringPos = 0;
 function keepAudio(src) {
   const proc = audioCtx.createScriptProcessor(4096, 1, 1), step = audioCtx.sampleRate / VRATE, mute = audioCtx.createGain();
@@ -507,7 +507,7 @@ let voiceOn = false, enrolling = false, hearOn = false, speechStart = 0;
 const LOCALE = { en:'en-US', de:'de-DE', te:'te-IN', hi:'hi-IN', ta:'ta-IN', kn:'kn-IN', ml:'ml-IN', mr:'mr-IN', ur:'ur-PK', fr:'fr-FR', es:'es-ES' };
 (async function loadHear() { try { hearOn = (await (await fetch('/api/hear')).json()).available; } catch (e) { setTimeout(loadHear, 5000); } })();
 setInterval(async () => { try { hearOn = (await (await fetch('/api/hear')).json()).available; } catch (e) {} }, 60000);
-// what Nan just said: from the moment speech started until now (at most 30 s), checked and written down by Jako
+// what Nan just said: from the moment speech started until now (at most 30 s), checked and written down by Pocket
 async function hear(kind) {
   if (!analyser || (!hearOn && !voiceOn)) return null;
   const sec = Math.max(1.5, Math.min(30, speechStart ? (performance.now() - speechStart) / 1000 + 0.5 : 6));
@@ -651,7 +651,7 @@ async function ask(text, lang) {
     busy = false; busySince = 0; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
   } catch (e) {
     busy = false; busySince = 0;
-    if (hush) { startRec(); return; }                                   // the user said "stop" while Jako was working
+    if (hush) { startRec(); return; }                                   // the user said "stop" while Pocket was working
     await say([{ who:'jako', text: e.name === 'AbortError' ? 'Sorry, that took too long. Please ask me again.' : 'I can’t reach my brain right now. I’ll keep trying — ask me again in a moment.' }]);
   } finally { clearTimeout(slow); clearTimeout(stop); askCtl = null; }
 }
@@ -659,14 +659,14 @@ function goAwake(msg, ms) {
   awake = true; setState('listening', msg || 'Listening — what can I do for you?'); clearTimeout(awakeTimer);
   awakeTimer = setTimeout(() => { awake = false; if (!busy && !speaking) setState('listening', 'Say “Hey Pocket …” or clap twice'); }, ms || 14000);
 }
-// The browser understands the window's language almost instantly. When it is sure, Jako uses its text right away;
+// The browser understands the window's language almost instantly. When it is sure, Pocket uses its text right away;
 // when it is unsure (Nan spoke another language, or it misheard), Whisper on this laptop writes it down and says
 // which language it was. confidence 0 means the browser didn't say: then Whisper decides too.
 const SURE = 0.8;
 async function handleFinal(text, conf) {
   text = text.trim(); if (!text || enrolling) return;
   const m = text.match(WAKE);
-  if (!m && !awake) {                                                   // not for Jako: show what was heard, don't act
+  if (!m && !awake) {                                                   // not for Pocket: show what was heard, don't act
     speechStart = 0;
     if (text.split(/\s+/).length >= 4) setState('listening', 'Say “Pocket” first — I heard: “' + text.slice(0, 70) + '”');
     return;
@@ -706,7 +706,7 @@ function startRec() {
   try { rec.start(); if (!awake) setState('listening', 'Say “Hey Pocket …” or clap twice'); } catch (e) { dbg('recogniser could not start: ' + e.message); }
   if (Date.now() - lastHeardLog > 60000) { lastHeardLog = Date.now(); dbg('listening (' + rec.lang + '), mic ' + (analyser ? 'on' : 'off') + ', voice check ' + (voiceOn ? 'on' : 'off')); }
 }
-// ---- "stop": interrupt Jako while it speaks or works (say stop / enough / quiet, press Esc, or click the core)
+// ---- "stop": interrupt Pocket while it speaks or works (say stop / enough / quiet, press Esc, or click the core)
 // English, German, Telugu (aapu / aagu / chaalu, as the recogniser writes them), Hindi (ruko / bas karo)
 const STOP = /\b(stop|stopp|stopped|enough|quiet|silence|shut up|cancel|halt|wait|ruhe|hör auf|aufhören|halt stop|aapu|apu|aapandi|aagu|agu|chaalu|chalu|ruko|ruk jao|bas karo|bas)\b|ఆపు|ఆగు|చాలు|रुको|बस/i;
 let hush = false, askCtl = null, checkingStop = false;
@@ -720,7 +720,7 @@ function shutUp() {
 }
 function heardStop(t) {
   const m = t.match(STOP); if (!m) return false;
-  // Jako may hear its own voice: a stop word that Jako itself is saying only counts together with "Jako".
+  // Pocket may hear its own voice: a stop word that Pocket itself is saying only counts together with "Pocket".
   return !captionEl.textContent.toLowerCase().includes(m[0].toLowerCase()) || WAKE.test(t);
 }
 function startBargeIn() {
@@ -755,7 +755,7 @@ $('form').onsubmit = e => { e.preventDefault(); const i = $('text'); const t = i
 
 // The microphone permission belongs to localhost; 127.0.0.1 counts as another site, so move there.
 if (!DESKTOP && location.hostname === '127.0.0.1') location.replace(location.href.replace('//127.0.0.1', '//localhost'));
-// Only one Jako window listens: when a new one opens, the older ones go quiet (no double answers).
+// Only one Pocket window listens: when a new one opens, the older ones go quiet (no double answers).
 let quiet = false;
 if (!DESKTOP && 'BroadcastChannel' in window) {
   const ch = new BroadcastChannel('jako-window'), me = Date.now() + Math.random();
@@ -767,7 +767,7 @@ if (!DESKTOP && 'BroadcastChannel' in window) {
   };
   ch.postMessage({ hello: true, id: me });
 }
-if (DESKTOP) {                                                          // mirror the Jako window
+if (DESKTOP) {                                                          // mirror the Pocket window
   setState('idle', 'Say “Pocket …” — or clap twice');
   setInterval(async () => {
     try { const st = await (await fetch('/api/state')).json();
@@ -808,4 +808,4 @@ setInterval(async () => {
 </body>
 </html>
 
-<!-- sahaya 2026-12-06c -->
+<!-- pocket 2026-12-14 -->

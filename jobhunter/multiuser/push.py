@@ -1,4 +1,4 @@
-"""Push notifications to the Sahaya app on the phone / laptop (Web Push, free, no WhatsApp or Telegram needed).
+"""Push notifications to the Pocket app on the phone / laptop (Web Push, free, no WhatsApp or Telegram needed).
 
 The app (an installable web page) asks the browser for permission and registers a "subscription": an address at
 the browser maker's push service (Google, Apple, Mozilla). We keep it sealed with the person's other secrets and

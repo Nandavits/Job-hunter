@@ -106,7 +106,7 @@ def test_iron_man_has_the_whatsapp_tools():
 
 
 def test_natural_yes_answers():
-    ok = lambda t: bool(YES.match(t)) and len(t.split()) <= 8        # noqa: E731 - same rule as Jako's gate
+    ok = lambda t: bool(YES.match(t)) and len(t.split()) <= 8        # noqa: E731 - same rule as Pocket's gate
     for t in ["yes", "yes close it", "Yes, do it", "ok do it", "sure go ahead", "ja mach das", "go ahead"]:
         assert ok(t), t
     for t in ["no", "yes but don't close it", "please", "not now", "ok no wait",
@@ -142,7 +142,7 @@ def test_saving_a_contact_never_goes_to_the_ai(tmp_path):
     from jako.brain import Brain, save_contact_request
     from jako.config import JakoConfig
     from jako.memory import Memory
-    assert save_contact_request("Jako, save Mahir's WhatsApp number plus 49 170 1234567") == ("Mahir", "+49 170 1234567")
+    assert save_contact_request("Pocket, save Mahir's WhatsApp number plus 49 170 1234567") == ("Mahir", "+49 170 1234567")
     assert save_contact_request("save my mom's number +91 98765 43210") == ("mom", "+91 98765 43210")
     assert save_contact_request("save number +49 170 1234567 as Mahir Khan") == ("Mahir Khan", "+49 170 1234567")
     assert save_contact_request("save the file to my desktop") is None

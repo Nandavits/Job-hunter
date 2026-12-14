@@ -1,15 +1,15 @@
-"""Jako's hands: a small helper that runs directly on Windows (not in Docker) so Laptop can use the laptop.
+"""Pocket's hands: a small helper that runs directly on Windows (not in Docker) so Laptop can use the laptop.
 
 Safety rules, enforced here and not by the AI:
-- Only takes jobs from Jako on this computer, using the secret JAKO_HANDS_TOKEN.
+- Only takes jobs from Pocket on this computer, using the secret JAKO_HANDS_TOKEN.
 - Safe actions run at once: open an app, website or document, find/list/read files, screenshot, volume,
   system info, lock the screen.
 - Everything that changes something (run a command, write/move/delete a file, close an app, open a program file)
-  only creates a *pending* action with a code. It runs after you say "yes" to Jako; the AI itself cannot confirm.
+  only creates a *pending* action with a code. It runs after you say "yes" to Pocket; the AI itself cannot confirm.
 - Files: only inside your user folder, never secret folders (.ssh, browser profiles, password files, .env ...).
 - Deleting moves to the Recycle Bin, so it can be undone.
 
-It talks to Jako by asking http://127.0.0.1:8765 for jobs (Docker can't connect into the laptop, so the
+It talks to Pocket by asking http://127.0.0.1:8765 for jobs (Docker can't connect into the laptop, so the
 helper calls out instead; nothing on the laptop listens on the network).
 Start: start-jako.bat or jako-laptop-link.bat does it for you (python -m jako.hands).
 """
@@ -208,7 +208,7 @@ def open_url(url: str) -> str:
 
 # ---------------------------------------------------------------- Google Calendar: add / change / delete events
 def _calendar_account() -> str:
-    """The Google account of the connected calendar (from Jako's profile), so the right account opens."""
+    """The Google account of the connected calendar (from Pocket's profile), so the right account opens."""
     import json
     import urllib.parse
     try:
@@ -316,7 +316,7 @@ def read_file(path: str) -> str:
     return p.read_text(encoding="utf-8", errors="replace")[:20000]
 
 
-SCREEN_W = 1366                                            # Jako sees and points in this many pixels across
+SCREEN_W = 1366                                            # Pocket sees and points in this many pixels across
 
 
 def _dpi_aware() -> None:
@@ -348,7 +348,7 @@ def screenshot(save: bool = False) -> dict:
     img, small, _ = _grab()
     text = f"The screen now ({small.width}x{small.height}; use these coordinates for clicks)."
     if save:
-        folder = HOME / "Pictures" / "Jako"
+        folder = HOME / "Pictures" / "Pocket"
         folder.mkdir(parents=True, exist_ok=True)
         saved = folder / time.strftime("screen_%Y%m%d_%H%M%S.png")
         img.save(saved)
@@ -655,7 +655,7 @@ def _do_close_app(name: str) -> str:
     exe = name.strip().lower().removesuffix(".exe")
     if not re.fullmatch(r"[\w .-]{1,60}", exe):
         raise Refused("That doesn't look like an app name.")
-    if exe in ("msedge", "chrome"):                       # close the browser, but never Jako's own window
+    if exe in ("msedge", "chrome"):                       # close the browser, but never Pocket's own window
         import psutil
         closed = 0
         for proc in psutil.process_iter(["name", "cmdline"]):
@@ -666,7 +666,7 @@ def _do_close_app(name: str) -> str:
                     closed += 1
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
-        return f"Closed {exe} ({closed} processes). Jako's own window stays open." if closed else f"{exe} wasn't running."
+        return f"Closed {exe} ({closed} processes). Pocket's own window stays open." if closed else f"{exe} wasn't running."
     out = subprocess.run(["taskkill", "/IM", f"{exe}.exe"], capture_output=True, text=True, timeout=20, creationflags=NO_WINDOW)  # nosec
     return out.stdout.strip() or out.stderr.strip() or f"Closed {exe}."
 
@@ -846,7 +846,7 @@ def whatsapp_call(contact: str, video: bool = False) -> str:
         return str(exc)
 
 
-# ---------------------------------------------------------------- Jako's own code (Eyes, the engineer)
+# ---------------------------------------------------------------- Pocket's own code (Eyes, the engineer)
 PROJECT = ROOT
 CODE_SKIP = {".git", ".venv", ".venv-hands", "data", "logs", "output", "node_modules", "__pycache__", ".pytest_cache"}
 CODE_BACKUPS = ROOT / "data" / "code-backups"
@@ -956,7 +956,7 @@ def code_edit(path: str, old: str, new: str) -> str:
         return f"Not changed, because the edit would break {path}: {problem}"
     _backup(p)
     _save(p, changed)
-    return f"Edited {path} (backup kept; say 'undo' to put it back). Restart Jako if the change should take effect."
+    return f"Edited {path} (backup kept; say 'undo' to put it back). Restart Pocket if the change should take effect."
 
 
 def code_write(path: str, content: str) -> str:
@@ -989,11 +989,11 @@ def code_undo() -> str:
 
 
 def restart_jako() -> str:
-    """Restart Jako (and this helper) so code changes take effect. Runs on its own; Jako is back in about a minute."""
+    """Restart Pocket (and this helper) so code changes take effect. Runs on its own; Pocket is back in about a minute."""
     import subprocess as sp
     sp.Popen(["cmd", "/c", "start", "", "/min", str(ROOT / "restart-jako.bat")], cwd=str(ROOT),  # nosec - fixed file
              creationflags=getattr(sp, "CREATE_NO_WINDOW", 0))
-    return "Restarting Jako now. I'll be back in about a minute."
+    return "Restarting Pocket now. I'll be back in about a minute."
 
 
 RISKY = {"run_command": _do_run_command, "write_file": _do_write_file, "move": _do_move,
@@ -1096,7 +1096,7 @@ CLOUD_LINK = ROOT / "data" / "jako-cloud.json"         # {"url": "https://jako..
 
 
 def cloud_link(path=None) -> tuple[str, str] | None:
-    """(server address, token) when this laptop works for Jako on the server; only https addresses count."""
+    """(server address, token) when this laptop works for Pocket on the server; only https addresses count."""
     import json
     try:
         data = json.loads((path or CLOUD_LINK).read_text(encoding="utf-8"))
@@ -1122,7 +1122,7 @@ def create_app(token: str, hands: Hands | None = None):
     if len(token) < 16:
         raise SystemExit("JAKO_HANDS_TOKEN is missing or too short in .env. start-jako.bat creates one.")
     hands = hands or Hands()
-    app = FastAPI(title="Jako hands", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Pocket hands", docs_url=None, redoc_url=None, openapi_url=None)
 
     def check(x_jako_token: str | None):
         if not x_jako_token or not secrets.compare_digest(x_jako_token, token):
@@ -1175,7 +1175,7 @@ def window_url(base: str) -> str:
 
 
 def open_jako_window(base: str, minimized: bool = True) -> bool:
-    """Open Jako's own window (fixed browser command, our own address)."""
+    """Open Pocket's own window (fixed browser command, our own address)."""
     for raw in BROWSERS:
         exe = os.path.expandvars(raw)
         if os.path.isfile(exe):
@@ -1188,7 +1188,7 @@ def open_jako_window(base: str, minimized: bool = True) -> bool:
 
 
 def watch_window(base: str, check=None, opener=None, healthy=None) -> str:
-    """If Jako runs but its window was closed, open it again (minimised), unless Jako was stopped on purpose."""
+    """If Pocket runs but its window was closed, open it again (minimised), unless Pocket was stopped on purpose."""
     if PAUSE_FLAG.exists():
         return "stopped"
     if (check or jako_window_open)():
@@ -1201,7 +1201,7 @@ def watch_window(base: str, check=None, opener=None, healthy=None) -> str:
 def _jako_healthy(base: str) -> bool:
     import urllib.request
     try:
-        with urllib.request.urlopen(f"{base}/api/health", timeout=3):  # nosec B310 - local Jako address
+        with urllib.request.urlopen(f"{base}/api/health", timeout=3):  # nosec B310 - local Pocket address
             return True
     except Exception:
         return False
@@ -1216,7 +1216,7 @@ def _com_init() -> None:
 
 
 def serve_once(hands: Hands, base: str, token: str, computer: str, opener=None, pool=None) -> bool:
-    """Ask Jako for one job, do it, send the result back. Returns True if there was a job.
+    """Ask Pocket for one job, do it, send the result back. Returns True if there was a job.
     With a pool, the job runs in a worker thread so the helper keeps answering while a slow job (a WhatsApp call,
     a big search) is still running."""
     import json
@@ -1224,8 +1224,8 @@ def serve_once(hands: Hands, base: str, token: str, computer: str, opener=None, 
     import urllib.request
     opener = opener or urllib.request.urlopen
     req = urllib.request.Request(f"{base}/api/hands/poll?computer={urllib.parse.quote(computer)}",
-                                 headers={"X-Jako-Token": token})
-    with opener(req, timeout=40) as r:  # nosec B310 - fixed local Jako address
+                                 headers={"X-Pocket-Token": token})
+    with opener(req, timeout=40) as r:  # nosec B310 - fixed local Pocket address
         job = json.loads(r.read() or b"{}")
     if not job.get("id"):
         return False
@@ -1253,11 +1253,11 @@ def _run_job(hands: Hands, job: dict, base: str, token: str, computer: str, open
         result = {"error": f"Unknown job {kind}"}
     body = json.dumps({"id": job["id"], "result": result}).encode()
     post = urllib.request.Request(f"{base}/api/hands/result", data=body, method="POST",
-                                  headers={"X-Jako-Token": token, "Content-Type": "application/json"})
+                                  headers={"X-Pocket-Token": token, "Content-Type": "application/json"})
     try:
         with opener(post, timeout=30):  # nosec B310
             pass
-    except Exception as exc:                                # Jako restarting: the answer is lost, the helper lives on
+    except Exception as exc:                                # Pocket restarting: the answer is lost, the helper lives on
         print(time.strftime("%H:%M:%S"), f"could not send a result: {exc}", flush=True)
 
 
@@ -1272,7 +1272,7 @@ def main() -> None:
         raise SystemExit("JAKO_HANDS_TOKEN is missing or too short in .env. start-jako.bat creates one.")
     base = os.environ.get("JAKO_URL", "http://127.0.0.1:8765").rstrip("/")
     cloud = cloud_link()
-    if cloud:                                            # Jako runs on the server: talk to it over HTTPS
+    if cloud:                                            # Pocket runs on the server: talk to it over HTTPS
         base, token = cloud
     hands, computer, quiet = Hands(), platform.node(), 0
 
@@ -1284,11 +1284,11 @@ def main() -> None:
                 print(time.strftime("%H:%M:%S"), f"performance sample failed: {exc}", flush=True)
             time.sleep(600)
     def watchdog():
-        time.sleep(90)                                   # give Jako time to start after sign-in
+        time.sleep(90)                                   # give Pocket time to start after sign-in
         while True:
             try:
                 if watch_window(base) == "reopened":
-                    print(time.strftime("%H:%M:%S"), "Jako window was closed - opened it again (minimised)", flush=True)
+                    print(time.strftime("%H:%M:%S"), "Pocket window was closed - opened it again (minimised)", flush=True)
             except Exception as exc:
                 print(time.strftime("%H:%M:%S"), f"window check failed: {exc}", flush=True)
             time.sleep(60)
@@ -1296,7 +1296,7 @@ def main() -> None:
     threading.Thread(target=sampler, daemon=True).start()
     if sys.platform == "win32":
         threading.Thread(target=watchdog, daemon=True).start()
-    print(time.strftime("%H:%M:%S"), f"Jako laptop link started on {computer}, talking to {base}", flush=True)
+    print(time.strftime("%H:%M:%S"), f"Pocket laptop link started on {computer}, talking to {base}", flush=True)
     if sys.platform == "win32":
         try:                                                    # move an old plain contacts list into the encrypted file
             from .whatsapp import load_contacts
@@ -1311,9 +1311,9 @@ def main() -> None:
         try:
             serve_once(hands, base, token, computer, pool=pool)
             quiet = 0
-        except Exception as exc:                        # Jako not up yet, or restarting: try again soon
+        except Exception as exc:                        # Pocket not up yet, or restarting: try again soon
             if quiet == 0:
-                print(time.strftime("%H:%M:%S"), f"waiting for Jako: {exc}", flush=True)
+                print(time.strftime("%H:%M:%S"), f"waiting for Pocket: {exc}", flush=True)
             quiet += 1
             time.sleep(5)
 

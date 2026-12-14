@@ -1,4 +1,4 @@
-"""Jako on the server: only the owner gets in (via Job Hunter), and Hawkeye uses the server job list."""
+"""Pocket on the server: only the owner gets in (via Job Hunter), and Hawkeye uses the server job list."""
 import json
 import time
 from types import SimpleNamespace
@@ -112,7 +112,7 @@ def test_job_hunter_hands_the_owner_over_to_jako(tmp_path, monkeypatch):
     c = TestClient(jh_app(engine=engine, files=LocalFiles(tmp_path / "f"), box=SecretBox()))
     c.headers["origin"] = "http://testserver"
     sign_up(c, tmp_path, "boss@example.com")
-    assert c.get("/jako", follow_redirects=False).status_code == 404   # normal users: no Jako
+    assert c.get("/jako", follow_redirects=False).status_code == 404   # normal users: no Pocket
     with engine.begin() as conn:
         conn.execute(schema.users.update().values(role="admin"))
     r = c.get("/jako", follow_redirects=False)
@@ -163,8 +163,8 @@ def test_sahaya_installs_as_an_app_and_sends_push_notifications(db, tmp_path, mo
         raw = " ".join(v for (v,) in conn.execute(select(schema.secrets_table.c.value)))
     assert "fcm.googleapis.com" not in raw
     from jobhunter.multiuser import autoapply
-    assert "app" in autoapply.notify(db, SecretBox(), "uboss", "Jako: applied 2, needs you 1.")
-    assert pushed[-1][1]["body"].startswith("Jako: applied 2")
+    assert "app" in autoapply.notify(db, SecretBox(), "uboss", "Pocket: applied 2, needs you 1.")
+    assert pushed[-1][1]["body"].startswith("Pocket: applied 2")
 
 
 def test_a_removed_device_is_forgotten(db):

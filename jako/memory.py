@@ -1,4 +1,4 @@
-"""Jako's memory: reminders, to-dos, facts about you and recent conversation, in one SQLite file."""
+"""Pocket's memory: reminders, to-dos, facts about you and recent conversation, in one SQLite file."""
 from __future__ import annotations
 
 import json
@@ -76,7 +76,7 @@ class Memory:
         self._q("update todos set done = 1 where id = ?", (tid,))
         return bool(before)
 
-    # facts Jako should remember about you
+    # facts Pocket should remember about you
     def remember(self, text: str) -> None:
         self._q("insert or ignore into facts (text, created_at) values (?, ?)", (text.strip(), _now()))
 

@@ -1,4 +1,4 @@
-"""Jako's long memory (RAG), the fast lane for conversations, and answering in the language Nan spoke."""
+"""Pocket's long memory (RAG), the fast lane for conversations, and answering in the language Nan spoke."""
 from types import SimpleNamespace
 
 import pytest

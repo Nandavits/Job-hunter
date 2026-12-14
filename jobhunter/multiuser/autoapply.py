@@ -1,8 +1,8 @@
-"""Jako applies by itself (the backup for Muse): open job -> full ad -> fit check -> tailored CV -> form -> Submit.
+"""Pocket applies by itself (the backup for Muse): open job -> full ad -> fit check -> tailored CV -> form -> Submit.
 
 Runs on the server in its own worker (a headless browser), three times a day, only for people who switched it on
 (Profile -> "Apply automatically"). Every attempt is written to apply_log and reported by email and on the
-"Applications by Jako" page.
+"Applications by Pocket" page.
 
 Hard rules, in code (whatever a page or the AI says):
   * only jobs that pass the AI fit check from the FULL ad (required skills, years, German level);
@@ -785,13 +785,13 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
     summary["logins"] = sorted(asked_logins)
     if mail and user.get("email") and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
         try:
-            mail(user["email"], f"Jako applied to {counts['applied']} job(s)",
+            mail(user["email"], f"Pocket applied to {counts['applied']} job(s)",
                  report_text(summary, os.environ.get("MULTI_PUBLIC_URL", "")))
         except Exception as exc:
             log.warning("Apply report not emailed: %s", exc)
     if submit and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
         notify(engine, box, user_id, short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", "")))
-    log.info("Jako apply run for %s: %s", user_id, counts)
+    log.info("Pocket apply run for %s: %s", user_id, counts)
     return counts
 
 
@@ -857,12 +857,12 @@ def telegram(engine, box, user_id: str, text: str, http=None) -> bool:
 
 
 def notify(engine, box, user_id: str, text: str) -> list[str]:
-    """The Sahaya app (push), Telegram and/or WhatsApp, whichever is set up. Returns where it went."""
+    """The Pocket app (push), Telegram and/or WhatsApp, whichever is set up. Returns where it went."""
     sent = []
     try:
         from . import push
         base = os.environ.get("MULTI_PUBLIC_URL", "").rstrip("/")
-        if push.send(engine, box, user_id, "Jako", text, f"{base}/applications" if base else "/"):
+        if push.send(engine, box, user_id, "Pocket", text, f"{base}/applications" if base else "/"):
             sent.append("app")
     except Exception as exc:
         log.warning("App notification not sent: %s", exc)
@@ -874,7 +874,7 @@ def notify(engine, box, user_id: str, text: str) -> list[str]:
 
 
 def short_report(counts: dict, logins: list[str], base_url: str = "") -> str:
-    text = (f"Jako: applied {counts.get('applied', 0)}"
+    text = (f"Pocket: applied {counts.get('applied', 0)}"
             + (f", sent without confirmation {counts['unconfirmed']}" if counts.get("unconfirmed") else "")
             + f", needs you {counts.get('blocked', 0)}, skipped {counts.get('skipped', 0)}.")
     if logins:
@@ -885,11 +885,11 @@ def short_report(counts: dict, logins: list[str], base_url: str = "") -> str:
 
 
 def report_text(summary: dict, base_url: str = "") -> str:
-    lines = ["Hello,", "", "this is Jako's report from the last application run.", ""]
+    lines = ["Hello,", "", "this is Pocket's report from the last application run.", ""]
     if summary.get("logins"):
-        lines += ["Jako needs a login for: " + ", ".join(summary["logins"]),
+        lines += ["Pocket needs a login for: " + ", ".join(summary["logins"]),
                   f"Add it once on the Logins page{(': ' + base_url.rstrip('/') + '/logins') if base_url else ''} "
-                  "and Jako signs in by itself from then on.", ""]
+                  "and Pocket signs in by itself from then on.", ""]
     titles = {"applied": "Applied (confirmed by the site)", "unconfirmed": "Sent, but the site showed no confirmation",
               "blocked": "Blocked: needs you", "error": "Did not work (tried again next run)",
               "skipped": "Skipped by the fit check"}
@@ -901,7 +901,7 @@ def report_text(summary: dict, base_url: str = "") -> str:
         for name, detail in items[:40]:
             lines.append(f"  - {name}" + (f": {detail}" if key != "applied" else ""))
         lines.append("")
-    lines += ["All attempts, with a screenshot of each confirmation: Job Hunter -> Applications by Jako.", "", "Jako"]
+    lines += ["All attempts, with a screenshot of each confirmation: Job Hunter -> Applications by Pocket.", "", "Pocket"]
     return "\n".join(lines)
 
 

@@ -1,7 +1,7 @@
-"""Logins Jako may use when a careers site or LinkedIn asks for a sign-in (asked once per site, kept encrypted).
+"""Logins Pocket may use when a careers site or LinkedIn asks for a sign-in (asked once per site, kept encrypted).
 
-The person types the email/username and password on Job Hunter's "Logins for Jako" page (HTTPS); they are sealed
-with the server's key (like the AI key) and never shown again. Jako opens them only inside the apply worker to sign
+The person types the email/username and password on Job Hunter's "Logins for Pocket" page (HTTPS); they are sealed
+with the server's key (like the AI key) and never shown again. Pocket opens them only inside the apply worker to sign
 in on that site. A verification code, a CAPTCHA or "new device" check still goes to the person.
 """
 from __future__ import annotations
@@ -78,7 +78,7 @@ def saved(conn, box, user_id: str) -> list[dict]:
 
 
 def needed(conn, user_id: str, have: set[str]) -> list[dict]:
-    """Sites Jako was stopped at for want of a login (newest first), without the ones saved since."""
+    """Sites Pocket was stopped at for want of a login (newest first), without the ones saved since."""
     rows = conn.execute(select(apply_log.c.detail, apply_log.c.at).where(and_(
         apply_log.c.user_id == user_id, apply_log.c.detail.like(NEEDS + "%"))).order_by(apply_log.c.at.desc())).all()
     out, seen = [], set()

@@ -1,4 +1,4 @@
-"""The daily team meeting: members report to Jako, Jako tells the user when asked."""
+"""The daily team meeting: members report to Pocket, Pocket tells the user when asked."""
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -41,7 +41,7 @@ def brain_with(setup, *answers):
 
 
 def test_phrases():
-    assert meeting.intent("Jako, call a team meeting now") == "run"
+    assert meeting.intent("Pocket, call a team meeting now") == "run"
     assert meeting.intent("start the stand-up") == "run"
     assert meeting.intent("what did the team report today") == "latest"
     assert meeting.intent("what's going on in my laptop") == "latest"
@@ -65,7 +65,7 @@ def test_jako_holds_the_meeting_and_tells_the_summary_when_asked(setup):
     assert len(parts) == 1 and parts[0]["who"] == "jako"
     assert "battery is worn to 53%" in parts[0]["text"]
     prompt = b.client.calls[0]["messages"][0]["content"]
-    assert "Health" in prompt and "53%" in prompt                     # Jako summarised the members' reports
+    assert "Health" in prompt and "53%" in prompt                     # Pocket summarised the members' reports
     # asking again uses the saved meeting: no new AI call
     again = b.talk("what did the team say in the meeting", channel="voice")
     assert "today's team meeting" in again[0]["text"] and len(b.client.calls) == 1
@@ -90,7 +90,7 @@ def test_meeting_runs_by_itself_every_day_but_stays_quiet(setup, monkeypatch):
     evening = datetime(2026, 11, 20, 18, 5, tzinfo=cfg.tz)
     S.tick(b, tg, now=evening)
     assert b.meetings.latest()["summary"] == "Daily summary."
-    assert b.mem.take_outbox() == []                                # not announced: Jako tells when asked
+    assert b.mem.take_outbox() == []                                # not announced: Pocket tells when asked
     S.tick(b, tg, now=evening.replace(minute=30))                    # only once a day
     assert len(b.client.calls) == 1
 

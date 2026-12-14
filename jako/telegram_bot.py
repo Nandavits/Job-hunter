@@ -1,4 +1,4 @@
-"""Jako on your phone: a private Telegram chat. Only your own chat id is answered."""
+"""Pocket on your phone: a private Telegram chat. Only your own chat id is answered."""
 from __future__ import annotations
 
 import logging
@@ -51,8 +51,8 @@ class Telegram:
     def handle(self, message: dict) -> None:
         chat_id = str(message["chat"]["id"])
         if not self.cfg.telegram_chat_id:
-            self.send(f"Hi! I'm Jako. To make me answer only you, tell Jako on your laptop:\n\n"
-                      f"\"Jako, my Telegram chat id is {chat_id}\"", chat_id)
+            self.send(f"Hi! I'm Pocket. To make me answer only you, tell Pocket on your laptop:\n\n"
+                      f"\"Pocket, my Telegram chat id is {chat_id}\"", chat_id)
             return
         if chat_id != str(self.cfg.telegram_chat_id):
             log.warning("Ignored a message from an unknown chat %s", chat_id)
@@ -69,7 +69,7 @@ class Telegram:
         if not text:
             return
         if text in ("/start", "/help"):
-            self.send("Hi, I'm Jako, with my team: Laptop (laptop), Mail (email & calendar), Jobs (jobs), "
+            self.send("Hi, I'm Pocket, with my team: Laptop (laptop), Mail (email & calendar), Jobs (jobs), "
                       "Planner (reminders & to-dos) and Web (web & weather). Ask me anything, e.g. "
                       "'what's my day?', 'open my CV folder on the laptop', 'my top jobs'.\n"
                       "/team = everyone reports, /briefing = morning summary, /new = fresh start.")

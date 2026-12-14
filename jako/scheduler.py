@@ -100,7 +100,7 @@ def tick(brain: Brain, telegram: Telegram, now: datetime | None = None) -> list[
     meet_stamp = cfg.data_dir / "jako_last_meeting.txt"
     last_meet = meet_stamp.read_text().strip() if meet_stamp.is_file() else ""
     if now.strftime("%H:%M") >= cfg.meeting_time and last_meet != today and hasattr(brain, "meetings"):
-        meet_stamp.write_text(today)                      # the daily team meeting (quietly: Jako tells when asked)
+        meet_stamp.write_text(today)                      # the daily team meeting (quietly: Pocket tells when asked)
         try:
             from .meeting import hold
             m = hold(brain)

@@ -1,13 +1,13 @@
 """WhatsApp on the Windows laptop: send a message, or start a voice or video call.
 
 How it works (fast and reliable, no hunting for buttons):
-- Jako keeps Nan's WhatsApp contacts (name, number) in data/whatsapp-contacts.csv on the laptop. They are added
-  by saying e.g. "Jako, save Mahir's WhatsApp number +49 170 1234567" (or by editing that file).
+- Pocket keeps Nan's WhatsApp contacts (name, number) in data/whatsapp-contacts.csv on the laptop. They are added
+  by saying e.g. "Pocket, save Mahir's WhatsApp number +49 170 1234567" (or by editing that file).
 - A message opens the exact chat with  whatsapp://send?phone=<number>&text=<message>  and presses Enter.
 - A call opens the chat the same way and presses WhatsApp's own shortcut: Ctrl+Shift+C (voice), Ctrl+Shift+V (video).
 
 Safety: a name must match exactly one saved contact, and keys are only pressed while WhatsApp is the active
-window. Otherwise nothing is sent and Jako says what's wrong.
+window. Otherwise nothing is sent and Pocket says what's wrong.
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def _protect(data: bytes) -> bytes:
         _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
     buf = ctypes.create_string_buffer(data, len(data))
     src, out = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), BLOB()
-    if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(src), "Jako WhatsApp contacts", None, None, None, 0, ctypes.byref(out)):
+    if not ctypes.windll.crypt32.CryptProtectData(ctypes.byref(src), "Pocket WhatsApp contacts", None, None, None, 0, ctypes.byref(out)):
         raise WhatsAppError("Windows couldn't encrypt the contacts.")
     try:
         return ctypes.string_at(out.pbData, out.cbData)

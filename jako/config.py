@@ -1,4 +1,4 @@
-"""Jako's settings: everything comes from .env (keys) with safe defaults."""
+"""Pocket's settings: everything comes from .env (keys) with safe defaults."""
 from __future__ import annotations
 
 import os
@@ -46,7 +46,7 @@ class JakoConfig:
     hands_url: str = "http://host.docker.internal:8766"
     hands_token: str = ""
     cloud: bool = False               # running on the server (jako/cloud.py): sign-in required, server job list
-    owner_email: str = ""             # the Job Hunter account Jako belongs to (cloud)
+    owner_email: str = ""             # the Job Hunter account Pocket belongs to (cloud)
     jobhunter_url: str = ""           # where the sign-in comes from (cloud)
 
     @property
@@ -59,7 +59,7 @@ def load() -> JakoConfig:
     env = os.environ.get
     data_dir = Path(env("JOBHUNTER_DATA_DIR") or ROOT / "data")
     data_dir.mkdir(parents=True, exist_ok=True)
-    # data/jako-profile.json (no secrets) wins over .env: the owner's name and which brain Jako and the team use
+    # data/jako-profile.json (no secrets) wins over .env: the owner's name and which brain Pocket and the team use
     try:
         import json
         profile = json.loads((data_dir / "jako-profile.json").read_text(encoding="utf-8"))

@@ -1,4 +1,4 @@
-"""Job Hunter as an MCP server: Claude (or any MCP client, e.g. Muse or Jako) can read and work on YOUR job list.
+"""Job Hunter as an MCP server: Claude (or any MCP client, e.g. Muse or Pocket) can read and work on YOUR job list.
 
 Each person makes a private connector address on their Profile page: https://<server>/mcp/<token>. Only a hash
 of the token is stored; the address works until it is revoked, and it only ever sees that person's own list.

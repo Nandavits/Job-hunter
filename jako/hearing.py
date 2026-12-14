@@ -1,8 +1,8 @@
-"""Jako's ears: turns what Nan said into text and tells which language it was (English, German, Telugu, Hindi...).
+"""Pocket's ears: turns what Nan said into text and tells which language it was (English, German, Telugu, Hindi...).
 
 Uses Whisper (faster-whisper, runs on this computer, nothing is sent anywhere, no audio is kept). The browser's own
-speech recognition only understands the one language picked in the window, so Jako uses it just to notice
-"Hey Jako"; the actual command is transcribed here.
+speech recognition only understands the one language picked in the window, so Pocket uses it just to notice
+"Hey Pocket"; the actual command is transcribed here.
 
 Settings (.env, optional):
   JAKO_STT_MODEL   base (default, fast) | small (better for Telugu/Hindi, slower, ~1 GB memory) | tiny

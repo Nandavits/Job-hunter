@@ -1,8 +1,8 @@
-"""The daily team meeting: every member reports to Jako, Jako writes the boss summary.
+"""The daily team meeting: every member reports to Pocket, Pocket writes the boss summary.
 
-Runs by itself every day (JAKO_MEETING_TIME, default 18:00) and whenever the user asks for one. Jako does not
-announce it: the user asks ("Jako, what did the team report today?") and Jako tells them. The full minutes are
-kept in Jako's memory and as a small text file per day in data/team-meetings/.
+Runs by itself every day (JAKO_MEETING_TIME, default 18:00) and whenever the user asks for one. Pocket does not
+announce it: the user asks ("Pocket, what did the team report today?") and Pocket tells them. The full minutes are
+kept in Pocket's memory and as a small text file per day in data/team-meetings/.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ create table if not exists meetings (
 );
 """
 
-SUMMARY_PROMPT = """You are Jako, the boss of {owner}'s assistant team. Your team just held the daily team meeting and
+SUMMARY_PROMPT = """You are Pocket, the boss of {owner}'s assistant team. Your team just held the daily team meeting and
 each member reported to you (below). Tell {owner} what matters, in {lang}, as you would speak it: 3 to 5 short
 sentences, no lists, no markdown. Start with anything that needs action or attention (warnings, problems, things due),
 then the good news. Use numbers from the reports. Don't invent anything that isn't in the reports.
@@ -86,7 +86,7 @@ def summarize(client, model: str, owner: str, reports: dict, lang: str = "Englis
 
 
 def hold(brain, lang: str = "English") -> dict:
-    """Run the meeting now: every member reports, Jako summarises, the minutes are saved."""
+    """Run the meeting now: every member reports, Pocket summarises, the minutes are saved."""
     with _running:
         cfg = brain.cfg
         reports = brain.team.meeting_reports()
@@ -102,13 +102,13 @@ def _write_minutes(data_dir, day: str, reports: dict, summary: str) -> None:
     from .team import AGENTS
     folder = data_dir / "team-meetings"
     folder.mkdir(parents=True, exist_ok=True)
-    lines = [f"# Team meeting {day} ({datetime.now():%H:%M})", "", "## Jako's summary", summary, "", "## Reports"]
+    lines = [f"# Team meeting {day} ({datetime.now():%H:%M})", "", "## Pocket's summary", summary, "", "## Reports"]
     lines += [f"- {AGENTS[a]['emoji']} **{AGENTS[a]['name']}**: {r}" for a, r in reports.items()]
     (folder / f"{day}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def answer(brain, kind: str, lang: str = "English") -> list[dict]:
-    """What Jako says when the user asks about the meeting."""
+    """What Pocket says when the user asks about the meeting."""
     cfg = brain.cfg
     today = datetime.now(cfg.tz).date().isoformat()
     m = brain.meetings.latest()

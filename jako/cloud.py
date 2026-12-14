@@ -1,4 +1,4 @@
-"""Jako on the server (JAKO_CLOUD=1): always on, reachable from the phone and the laptop.
+"""Pocket on the server (JAKO_CLOUD=1): always on, reachable from the phone and the laptop.
 
 - Secrets: the owner's own AI key and Gmail app password come from their Job Hunter account (stored
   encrypted there); nothing is copied into files.
@@ -60,7 +60,7 @@ def load_owner_secrets(cfg, engine=None) -> None:
             if m.get("address", "").lower() == cfg.owner_email:   # only the owner's own mailbox
                 cfg.gmail_address, cfg.gmail_password = m["address"], m["password"]
         cfg.jobs_owner_id = uid
-    except Exception as exc:                                     # Jako still starts and says what is missing
+    except Exception as exc:                                     # Pocket still starts and says what is missing
         log.warning("Could not load the owner's key/Gmail from Job Hunter: %s", type(exc).__name__)
 
 
@@ -82,7 +82,7 @@ class ServerJobs:
             q = q.where(m.status != "skipped")
         with self.engine.connect() as conn:
             rows = [dict(r) for r in conn.execute(q.order_by(m.score.desc()).limit(limit)).mappings()]
-        for r in rows:                                   # the AI check's notes help Jako explain a job
+        for r in rows:                                   # the AI check's notes help Pocket explain a job
             if r.get("ai_summary"):
                 r["description"] = f"[Fit check] {r['ai_summary']}\n\n{r.get('description') or ''}"
         return rows

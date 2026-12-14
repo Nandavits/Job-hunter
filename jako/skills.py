@@ -1,5 +1,5 @@
-"""Jako's skills: each is a tool Claude can call. All read-only except your own reminders, to-dos,
-facts and marking a job as applied. Jako never sends email, never deletes mail and never applies to jobs."""
+"""Pocket's skills: each is a tool Claude can call. All read-only except your own reminders, to-dos,
+facts and marking a job as applied. Pocket never sends email, never deletes mail and never applies to jobs."""
 from __future__ import annotations
 
 import email
@@ -56,7 +56,7 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {
          "query": {"type": "string", "description": "Gmail search words, optional"},
          "unread_only": {"type": "boolean", "default": True}, "limit": {"type": "integer", "default": 8}}}},
-    {"name": "save_setting", "description": "Save one of Jako's settings on this laptop (data/jako-profile.json): "
+    {"name": "save_setting", "description": "Save one of Pocket's settings on this laptop (data/jako-profile.json): "
      "owner_name (what to call Nan), calendar_ics_url (Google Calendar's secret iCal address), telegram_token (from "
      "BotFather), telegram_chat_id. Telegram settings need restart_jako afterwards.",
      "input_schema": {"type": "object", "required": ["name", "value"], "properties": {
@@ -227,7 +227,7 @@ class Skills:
         f.write_text(json.dumps(profile, indent=2), encoding="utf-8")
         setattr(self.cfg, allowed[name], value)                   # the calendar works straight away
         shown = value if name in ("owner_name", "telegram_chat_id") else "saved (hidden)"
-        tail = " Restart Jako (restart_jako) so Telegram starts." if name.startswith("telegram") else ""
+        tail = " Restart Pocket (restart_jako) so Telegram starts." if name.startswith("telegram") else ""
         return f"Setting {name}: {shown}.{tail}"
 
     def _attachment_path(self, raw: str):

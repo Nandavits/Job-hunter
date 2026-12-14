@@ -1,10 +1,10 @@
-"""Jako's long memory (RAG): finds what matters for the question in everything Jako has talked about and knows.
+"""Pocket's long memory (RAG): finds what matters for the question in everything Pocket has talked about and knows.
 
 Indexed, all on this computer with the small local embedding model Job Hunter already uses (no API, no cost):
   - every past conversation turn (Nan's message + the answer), from all channels
-  - the facts Jako was told to remember
+  - the facts Pocket was told to remember
   - Nan's profile (CV facts) and any notes put in  data/jako-knowledge/  (.md or .txt)
-Before answering, the few most relevant pieces go into the question, so Jako remembers things said weeks ago,
+Before answering, the few most relevant pieces go into the question, so Pocket remembers things said weeks ago,
 not just the last 12 messages.
 """
 from __future__ import annotations
@@ -141,7 +141,7 @@ class Recall:
 
     # ------------------------------------------------------------------ looking things up
     def lookup(self, question: str, k: int = 4, skip_recent: set | None = None, budget: float = 1.5) -> list[str]:
-        """Never makes Sahaya wait: if memory is busy (re-indexing after a start) or slow, answer without it."""
+        """Never makes Pocket wait: if memory is busy (re-indexing after a start) or slow, answer without it."""
         if not self.ready or not (question or "").strip():
             return []
         box: dict = {}

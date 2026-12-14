@@ -1,7 +1,7 @@
 {
   "name": "Pocket – your helper",
   "short_name": "Pocket",
-  "description": "Pocket (Jako): your personal helper and job applications.",
+  "description": "Pocket (Pocket): your personal helper and job applications.",
   "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",

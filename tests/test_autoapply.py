@@ -1,4 +1,4 @@
-"""Jako's automatic applications, with a real (headless) browser against local job pages."""
+"""Pocket's automatic applications, with a real (headless) browser against local job pages."""
 import functools
 import http.server
 import threading
@@ -117,7 +117,7 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
     assert shot and files.get(shot)[:4] == b"\x89PNG"                               # proof of the confirmation page
     assert result["applied"] == 1 and result["blocked"] == 4 and result["skipped"] == 1
     assert mails and "Applied (confirmed by the site) (1)" in mails[0][2] and "talent pool" in mails[0][2]
-    assert "Jako needs a login for: 127.0.0.1, linkedin.com" in mails[0][2]
+    assert "Pocket needs a login for: 127.0.0.1, linkedin.com" in mails[0][2]
     again = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
                                     lookup=lambda row: None)
     assert sum(again.values()) == 0                                                  # nothing is tried twice
@@ -310,12 +310,12 @@ def test_logins_page_asks_once_and_never_shows_the_password(env):
     c.headers["origin"] = "http://testserver"
     c.post("/login", data={"email": "asha@example.com", "password": "correct horse 42"})
     pg = c.get("/logins").text
-    assert "Jako needs these" in pg and "jobs.acme.com" in pg and "stopped 2 application(s)" in pg
+    assert "Pocket needs these" in pg and "jobs.acme.com" in pg and "stopped 2 application(s)" in pg
     r = c.post("/logins", data={"site": "jobs.acme.com", "username": "asha@example.com", "password": "Very$ecret1"},
                follow_redirects=False)
     assert r.status_code == 303
     pg = c.get("/logins").text
-    assert "Jako needs these" not in pg and "as…@example.com" in pg and "Very$ecret1" not in pg
+    assert "Pocket needs these" not in pg and "as…@example.com" in pg and "Very$ecret1" not in pg
     c.post("/logins/delete", data={"site": "jobs.acme.com"})
     assert "None yet" in c.get("/logins").text
 
@@ -381,7 +381,7 @@ def test_telegram_setup_finds_the_chat_and_reports(env, monkeypatch):
     assert "Connected" in __import__("urllib.parse").parse.unquote(r.headers["location"])
     assert calls[-1][2]["chat_id"] == "4242" and token in calls[-1][1]
     assert "✅ connected" in c.get("/account").text and token not in c.get("/account").text
-    assert autoapply.notify(engine, box, a, "Jako: applied 2") == ["telegram"]
+    assert autoapply.notify(engine, box, a, "Pocket: applied 2") == ["telegram"]
 
 
 def test_a_grey_send_button_reports_the_missing_answers(env, site, browser, quiet_ai, monkeypatch):

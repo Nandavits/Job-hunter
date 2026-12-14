@@ -100,7 +100,7 @@ def test_hulk_warns_out_loud_and_does_not_repeat_too_often(brain):
     assert S.hardware_alerts(brain, tg, clock=1000 + 60) == []                   # checks only every 30 minutes
     again = S.hardware_alerts(brain, tg, clock=1000 + 35 * 60)                  # low battery again after 30 min,
     assert again == ["Battery is low, 15%. Please plug in the charger."]       # battery wear only weekly
-    outbox = json.dumps(brain.mem.__dict__, default=str)                        # spoken on the Jako screen too
+    outbox = json.dumps(brain.mem.__dict__, default=str)                        # spoken on the Pocket screen too
     assert brain.team.hands.calls == 2
 
 

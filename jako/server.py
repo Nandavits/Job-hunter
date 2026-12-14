@@ -1,4 +1,4 @@
-"""Jako's laptop page and API. Only reachable from this computer (Docker maps it to 127.0.0.1)."""
+"""Pocket's laptop page and API. Only reachable from this computer (Docker maps it to 127.0.0.1)."""
 from __future__ import annotations
 
 import threading
@@ -42,7 +42,7 @@ log = logging.getLogger("jako.server")
 
 
 def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None = None) -> FastAPI:
-    app = FastAPI(title="Jako", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Pocket", docs_url=None, redoc_url=None)
     cfg = getattr(brain, "cfg", None)
     if getattr(cfg, "cloud", False):                  # on the server: only the owner, signed in via Job Hunter
         from .cloud import protect
@@ -76,7 +76,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
                 out["error"] = str(exc)
         return out
 
-    # ---- voice check: Jako acts only on its owner's voice
+    # ---- voice check: Pocket acts only on its owner's voice
     @app.get("/api/voice")
     def voice_status():
         return voice.status()
@@ -176,7 +176,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
 
     @app.post("/api/state")
     def set_state(body: dict = Body(...)):
-        """The Jako window reports who is speaking, so the live desktop can glow in that colour."""
+        """The Pocket window reports who is speaking, so the live desktop can glow in that colour."""
         who = str(body.get("who", "jako"))
         live.update(who=who if who in voices() else "jako", state=str(body.get("state", "idle"))[:20],
                     text=str(body.get("text", ""))[:300], at=time.time())
@@ -208,7 +208,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
         return {"ok": True}
 
     @app.get("/three.min.js")
-    def three():                                   # the 3D library for Sahaya's face, served locally (works offline)
+    def three():                                   # the 3D library for Pocket's face, served locally (works offline)
         return FileResponse(STATIC / "three.min.js", media_type="application/javascript",
                             headers={"Cache-Control": "max-age=604800"})
 
@@ -267,7 +267,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
             subscribe(owner[0], owner[1], owner[2], body.get("subscription") or {}, str(body.get("device", ""))[:32])
         except ValueError as exc:
             raise HTTPException(400, str(exc))
-        n = send(owner[0], owner[1], owner[2], "Pocket", "Notifications are on. Jako's reports will come here.", "/")
+        n = send(owner[0], owner[1], owner[2], "Pocket", "Notifications are on. Pocket's reports will come here.", "/")
         return {"ok": True, "sent": n}
 
     return app

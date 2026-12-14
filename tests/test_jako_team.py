@@ -1,4 +1,4 @@
-"""Jako's team: delegation, roll call, the yes/no gate for laptop changes, and the laptop safety rules."""
+"""Pocket's team: delegation, roll call, the yes/no gate for laptop changes, and the laptop safety rules."""
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +27,7 @@ def block(**kw):
 
 
 class Script:
-    """Fake Claude that plays back answers in order, for Jako and the team together."""
+    """Fake Claude that plays back answers in order, for Pocket and the team together."""
     def __init__(self, *answers):
         self.answers, self.calls = list(answers), []
         self.messages = self
@@ -74,10 +74,10 @@ def make(cfg, mem, client, hands=None):
 
 
 def test_jako_gives_task_to_iron_man_who_reports_in_own_voice(cfg, mem):
-    client = Script(use("ask_team", member="iron_man", task="Open Notepad"),   # Jako delegates
+    client = Script(use("ask_team", member="iron_man", task="Open Notepad"),   # Pocket delegates
                     use("open_app", name="notepad"),                            # Laptop uses his tool
                     say("Notepad is open."),                                    # Laptop reports
-                    say(""))                                                    # Jako adds nothing
+                    say(""))                                                    # Pocket adds nothing
     hands = FakeHands()
     parts = make(cfg, mem, client, hands).talk("open notepad", channel="voice")
     assert parts == [{"who": "iron_man", "text": "Notepad is open."}]
@@ -135,7 +135,7 @@ def test_roll_call_everyone_reports(cfg, mem):
     skills.weather_now = lambda: "It's 4 degrees and light rain in Berlin."
     mem.add_todo("send CV to SEIA")
     brain = Brain(cfg, mem, skills=skills, client=Script(), team=Team(cfg, skills, hands=FakeHands()))
-    parts = brain.talk("Hello Jako, wake up!")
+    parts = brain.talk("Hello Pocket, wake up!")
     who = [p["who"] for p in parts]
     assert who == ["jako", "iron_man", "black_widow", "hawkeye", "captain_america", "thor", "hulk", "vision", "jako"]
     text = {p["who"]: p["text"] for p in parts}
@@ -214,8 +214,8 @@ def test_hands_api_needs_the_token(home):
     client = TestClient(H.create_app("k" * 32))
     assert client.post("/do", json={"action": "list_folder", "args": {}}).status_code == 401
     assert client.post("/do", json={"action": "list_folder", "args": {}},
-                       headers={"X-Jako-Token": "wrong"}).status_code == 401
-    ok = client.post("/do", json={"action": "list_folder", "args": {}}, headers={"X-Jako-Token": "k" * 32})
+                       headers={"X-Pocket-Token": "wrong"}).status_code == 401
+    ok = client.post("/do", json={"action": "list_folder", "args": {}}, headers={"X-Pocket-Token": "k" * 32})
     assert "Documents" in ok.json()["text"]
     with pytest.raises(SystemExit):
         H.create_app("short")
@@ -238,7 +238,7 @@ def test_hands_starts_without_a_console(home, monkeypatch, tmp_path):
 
 
 def test_laptop_link_end_to_end(home, cfg, mem):
-    """Jako (server) <- helper polls -> reads a real file -> Laptop gets the text. Also: wrong token is refused."""
+    """Pocket (server) <- helper polls -> reads a real file -> Laptop gets the text. Also: wrong token is refused."""
     import socket
     import threading
     import urllib.error

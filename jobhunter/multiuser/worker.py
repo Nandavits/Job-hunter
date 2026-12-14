@@ -188,7 +188,7 @@ class Worker:
                     if os.environ.get("MULTI_NO_SCHEDULE") != "1":      # load tests: no real job search
                         schedule_due(self.engine)
                         from . import autoapply
-                        if autoapply.apply_due():               # 8, 13 and 18 o'clock: Jako applies
+                        if autoapply.apply_due():               # 8, 13 and 18 o'clock: Pocket applies
                             autoapply.schedule_autoapply(self.engine)
                     queue.requeue_stale(self.engine)
                     if checks_health:

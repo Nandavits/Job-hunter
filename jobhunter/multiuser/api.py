@@ -211,9 +211,9 @@ def page(title: str, body: str, user: dict | None = None) -> str:
     if user:
         admin = '<a href="/admin">Admin</a>' if user["role"] == "admin" else ""
         if user["role"] == "admin" and os.environ.get("JAKO_PUBLIC_URL"):
-            admin += '<a href="/jako">Jako</a>'
+            admin += '<a href="/jako">Pocket</a>'
         nav = (f'<header><a class="logo" href="/"><i>JH</i>Job Hunter</a><nav><a href="/">My jobs</a>'
-               f'<a href="/stats">Stats</a><a href="/applications">Applied by Jako</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
+               f'<a href="/stats">Stats</a><a href="/applications">Applied by Pocket</a><a href="/account">Profile &amp; key</a>{admin}</nav><span class="who">{esc(user["email"])}</span>'
                f'<form method="post" action="/logout"><button class="btn g sm">Sign out</button></form></header>')
     return (f"<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>{esc(title)} – Job Hunter</title>{STYLE}<script src='/app.js' defer></script></head>"
@@ -960,18 +960,18 @@ def create_app(engine=None, files=None, box=None, http=None):
           <form method="post" action="/account/mailbox"><input name="address" type="email" required
           placeholder="you@gmail.com" autocomplete="off"><input name="password" type="password" required
           autocomplete="off" placeholder="16-letter app password"><button>Save and check</button></form>"""}</div>
-          <div class="card"><h3>Jako applies for me</h3>
-          <p class="muted">At 8, 13 and 18 o'clock Jako takes your open jobs (newest first), reads the full ad, runs the
+          <div class="card"><h3>Pocket applies for me</h3>
+          <p class="muted">At 8, 13 and 18 o'clock Pocket takes your open jobs (newest first), reads the full ad, runs the
           fit check, makes the tailored CV and letter only for jobs that fit, fills the form and sends it. It only ticks
           "process my data for this application"; never newsletters or talent pools. A CAPTCHA, a sign-in or a question
           it cannot answer from your facts: it stops and lists the job for you. Report by email and on
-          <a href="/applications">Applied by Jako</a>. Uses your AI key (about 10-30 cents per application).</p>
+          <a href="/applications">Applied by Pocket</a>. Uses your AI key (about 10-30 cents per application).</p>
           <form method="post" action="/account/autoapply" style="display:flex;gap:8px;align-items:center">
           <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
           <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
           <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
           <div class="card"><h3>Telegram reports</h3>
-          <p class="muted">A short message after each of Jako's runs. 1) In Telegram, open @BotFather, send /newbot and
+          <p class="muted">A short message after each of Pocket's runs. 1) In Telegram, open @BotFather, send /newbot and
           follow it; it gives you a token. 2) Paste the token here and save. 3) Send your new bot "hi", then click
           'Find my chat'. {'✅ ' + esc(tg_hint) + '.' if tg_hint == 'connected' else ('Waiting for your "hi".' if tg_hint else 'Not set up.')}</p>
           <form method="post" action="/account/telegram" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -979,14 +979,14 @@ def create_app(engine=None, files=None, box=None, http=None):
           <button class="btn sm">Save bot</button></form>
           {'<form method="post" action="/account/telegram/find"><button class="btn g sm">Find my chat</button></form>' if tg_hint and tg_hint != 'connected' else ''}</div>
           <div class="card"><h3>WhatsApp reports (CallMeBot)</h3>
-          <p class="muted">A short message after each of Jako's runs. Set up once: save the bot number from callmebot.com
+          <p class="muted">A short message after each of Pocket's runs. Set up once: save the bot number from callmebot.com
           in your phone, send it "I allow callmebot to send me messages", then enter your number and the key it replies
           with. {'✅ Set up for ' + esc(wa_hint) + '.' if wa_hint else 'Not set up.'}</p>
           <form method="post" action="/account/whatsapp" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input name="phone" placeholder="+49151…" style="margin:0;max-width:170px" autocomplete="off">
           <input name="apikey" placeholder="CallMeBot key" type="password" autocomplete="new-password" style="margin:0;max-width:160px">
           <button class="btn sm">Save and test</button></form>
-          <p><a href="/logins">Logins for Jako</a> · <a href="/applications">Applied by Jako</a></p></div>
+          <p><a href="/logins">Logins for Pocket</a> · <a href="/applications">Applied by Pocket</a></p></div>
           {mydocs.card(files, uid, esc)}
           {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
@@ -1174,7 +1174,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         for r in rows:
             if r.at >= today:
                 count[r.outcome] = count.get(r.outcome, 0) + 1
-        head = (f'<div class="card"><h2>Applied by Jako</h2><p class="muted">Jako applies by itself at 8, 13 and 18 '
+        head = (f'<div class="card"><h2>Applied by Pocket</h2><p class="muted">Pocket applies by itself at 8, 13 and 18 '
                 f'o\'clock to open jobs that pass the fit check, with the tailored CV and letter. It stops and lists the job '
                 f'here when a site needs you: a CAPTCHA, a sign-in, a question it cannot answer from your facts, or a '
                 f'consent box other than "process my data for this application". '
@@ -1195,7 +1195,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             for r in rows)
         table = (f'<div class="card"><table><tr><th>When</th><th>Job</th><th>Result</th><th>Details</th><th></th></tr>'
                  f'{body}</table></div>' if rows else '<div class="card"><p>No applications yet.</p></div>')
-        return page("Applied by Jako", head + table, user)
+        return page("Applied by Pocket", head + table, user)
 
     @app.get("/applications/proof/{entry}")
     def application_proof(request: Request, entry: int):
@@ -1234,15 +1234,15 @@ def create_app(engine=None, files=None, box=None, http=None):
                             f'<form method="post" action="/logins/delete" style="margin:0"><input type="hidden" '
                             f'name="site" value="{esc(h["site"])}"><button class="btn g sm">Remove</button></form>'
                             f'</td></tr>' for h in have)
-        body = (f'<div class="card"><h2>Logins for Jako</h2><p class="muted">When a careers site or LinkedIn asks Jako '
+        body = (f'<div class="card"><h2>Logins for Pocket</h2><p class="muted">When a careers site or LinkedIn asks Pocket '
                 f'to sign in, it asks you here once. Your password is stored encrypted, never shown again, and only '
-                f'used by Jako to sign in on that site. Jako remembers the session, so it rarely signs in again. A '
+                f'used by Pocket to sign in on that site. Pocket remembers the session, so it rarely signs in again. A '
                 f'verification code or CAPTCHA still comes to you: then sign in once yourself on that site.</p></div>'
-                + (f'<div class="card"><h3>Jako needs these</h3>{need_html}</div>' if need else "")
+                + (f'<div class="card"><h3>Pocket needs these</h3>{need_html}</div>' if need else "")
                 + f'<div class="card"><h3>Saved</h3>'
                 + (f'<table><tr><th>Site</th><th>Login</th><th></th></tr>{have_html}</table>' if have else '<p>None yet.</p>')
                 + f'<h3>Add a login</h3>{form()}</div>')
-        return page("Logins for Jako", body, user)
+        return page("Logins for Pocket", body, user)
 
     @app.post("/logins")
     def save_login(request: Request, site: str = Form(...), username: str = Form(...), password: str = Form(...)):
@@ -1255,7 +1255,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         except ValueError as exc:
             return RedirectResponse("/logins?err=" + quote(str(exc)), status_code=303)
         log_event(user["id"], f"login saved for {sitelogins.site_of(site)}", request)
-        return RedirectResponse("/logins?msg=" + quote(f"Saved. Jako signs in on {sitelogins.site_of(site)} by itself "
+        return RedirectResponse("/logins?msg=" + quote(f"Saved. Pocket signs in on {sitelogins.site_of(site)} by itself "
                                                        f"from the next run."), status_code=303)
 
     @app.post("/logins/delete")
@@ -1284,7 +1284,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                       value=box.seal(json.dumps({"phone": phone, "apikey": apikey.strip()})),
                                                       hint=phone[:4] + "…" + phone[-2:]))
         from .autoapply import whatsapp
-        ok = whatsapp(engine, box, user["id"], "Jako: WhatsApp reports are set up. You'll get a short report after "
+        ok = whatsapp(engine, box, user["id"], "Pocket: WhatsApp reports are set up. You'll get a short report after "
                                                "every application run.")
         return RedirectResponse("/account?" + ("msg=" + quote("Saved. A test message is on its way to your WhatsApp.")
                                                if ok else "err=" + quote("Saved, but the test message failed: check "
@@ -1333,7 +1333,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             conn.execute(update(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
                                                           secrets_table.c.name == "telegram"))
                          .values(value=box.seal(json.dumps({**cfg, "chat": chat})), hint="connected", updated_at=now()))
-        ok = telegram(engine, box, user["id"], "Jako: Telegram reports are set up. You'll get a short report after "
+        ok = telegram(engine, box, user["id"], "Pocket: Telegram reports are set up. You'll get a short report after "
                                                "every application run.")
         return RedirectResponse("/account?" + ("msg=" + quote("Connected. A test message is in your Telegram.") if ok
                                                else "err=" + quote("Chat found, but the test message failed.")),
@@ -1360,7 +1360,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             conn.execute(update(users).where(users.c.id == user["id"]).values(autoapply=enabled))
         log_event(user["id"], f"automatic applying {'on' if enabled else 'off'}", request)
         return RedirectResponse("/account?msg=" + quote(
-            "Jako now applies by itself at 8, 13 and 18 o'clock." if enabled else "Jako no longer applies by itself."),
+            "Pocket now applies by itself at 8, 13 and 18 o'clock." if enabled else "Pocket no longer applies by itself."),
             status_code=303)
 
     @app.get("/account/photo")
@@ -1580,14 +1580,14 @@ def create_app(engine=None, files=None, box=None, http=None):
     # ------------------------------------------------------------------ admin (no access to users' data)
     @app.get("/jako")
     def open_jako(request: Request):
-        """Hand the owner over to Jako (own server address) with a 2-minute signed ticket."""
+        """Hand the owner over to Pocket (own server address) with a 2-minute signed ticket."""
         user = current(request)
         jako = os.environ.get("JAKO_PUBLIC_URL", "").rstrip("/")
         if not user:
             return go_login()
         if user["role"] != "admin" or not jako:
             return PlainTextResponse("not found", status_code=404)
-        log_event(user["id"], "opened Jako", request)
+        log_event(user["id"], "opened Pocket", request)
         return RedirectResponse(f"{jako}/login?t={quote(sign({'u': user['id']}, 'jako-ticket', 120))}", status_code=303)
 
     @app.get("/admin", response_class=HTMLResponse)

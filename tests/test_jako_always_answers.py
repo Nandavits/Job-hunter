@@ -1,4 +1,4 @@
-"""Jako always answers: long jobs continue in the background; the laptop helper never blocks; Eyes edits code."""
+"""Pocket always answers: long jobs continue in the background; the laptop helper never blocks; Eyes edits code."""
 import json
 import threading
 import time
@@ -30,18 +30,18 @@ def test_slow_jobs_continue_and_jako_keeps_answering(brain, monkeypatch):
     def talk(text, channel="voice"):
         if "fix" in text:
             gate.wait(5)
-            return [{"who": "vision", "text": "I fixed the call button and restarted Jako."}]
+            return [{"who": "vision", "text": "I fixed the call button and restarted Pocket."}]
         return [{"who": "jako", "text": "Hi!"}]
     monkeypatch.setattr(brain, "talk", talk)
     t0 = time.time()
     first = brain.talk_soon("fix the whatsapp call", wait=0.3)
     assert time.time() - t0 < 2 and "I'm on it" in first[0]["text"]
     assert brain.talk_soon("hello", wait=2) == [{"who": "jako", "text": "Hi!"}]          # still answering
-    doing = brain.talk_soon("Jako, what are you doing?", wait=2)
+    doing = brain.talk_soon("Pocket, what are you doing?", wait=2)
     assert "fix the whatsapp call" in doing[0]["text"]
     gate.set()
     time.sleep(0.5)
-    assert brain.mem.take_outbox() == ["[vision] I fixed the call button and restarted Jako."]
+    assert brain.mem.take_outbox() == ["[vision] I fixed the call button and restarted Pocket."]
     assert "Nothing is running" in brain.talk_soon("are you busy", wait=2)[0]["text"]
 
 
@@ -138,7 +138,7 @@ def test_closing_edge_keeps_jakos_window(monkeypatch):
             self.done = True
     browser, jako = P("msedge.exe", ["msedge.exe"]), P("msedge.exe", ["msedge.exe", "--user-data-dir=C:\\\\job-hunter\\\\data\\\\jako-window"])
     monkeypatch.setattr(psutil, "process_iter", lambda attrs: [browser, jako])
-    assert "Jako's own window stays open" in H._do_close_app("msedge")
+    assert "Pocket's own window stays open" in H._do_close_app("msedge")
     assert browser.done and not jako.done
 
 
@@ -153,7 +153,7 @@ def test_stop_ends_background_work(brain, monkeypatch):
         return [{"who": "jako", "text": "half done"}]
     monkeypatch.setattr(brain, "talk", talk)
     brain.talk_soon("fill in the form on the website", wait=0.2)
-    assert brain.talk_soon("Jako, stop", wait=2)[0]["text"] == "Stopped 1 job."
+    assert brain.talk_soon("Pocket, stop", wait=2)[0]["text"] == "Stopped 1 job."
     gate.set()
     time.sleep(0.4)
     assert seen["stopped"] and brain.mem.take_outbox() == []              # nothing half-finished is announced

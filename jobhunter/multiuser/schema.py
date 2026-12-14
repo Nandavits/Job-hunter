@@ -33,7 +33,7 @@ users = Table(
     Column("matched_upto", Integer, default=0),          # last posting seq scored for this user
     Column("daily_tailor_limit", Integer, default=10),   # CVs + letters per day (their own AI key pays)
     Column("auto_cvs", Integer, default=3),              # CVs made by themselves for open jobs, per day
-    Column("autoapply", Boolean, default=False),         # Jako applies by itself (opt-in)
+    Column("autoapply", Boolean, default=False),         # Pocket applies by itself (opt-in)
     Column("disabled", Boolean, default=False),
     Column("created_at", Float),
     Column("last_login", Float),
@@ -154,7 +154,7 @@ service_settings = Table(                                # service-wide settings
     Column("updated_at", Float),
 )
 
-apply_log = Table(                                     # every automatic application attempt (Jako)
+apply_log = Table(                                     # every automatic application attempt (Pocket)
     "apply_log", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False),
@@ -467,7 +467,7 @@ def _m22_clean_locations(conn: Connection) -> None:
 
 
 def _m23_autoapply(conn: Connection) -> None:
-    """Jako applies by itself: an opt-in switch per person and a log of every attempt (own rows only)."""
+    """Pocket applies by itself: an opt-in switch per person and a log of every attempt (own rows only)."""
     from sqlalchemy import inspect
     if "autoapply" not in {c["name"] for c in inspect(conn).get_columns("users")}:
         conn.exec_driver_sql("ALTER TABLE users ADD COLUMN autoapply BOOLEAN DEFAULT FALSE")
