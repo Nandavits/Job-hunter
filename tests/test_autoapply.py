@@ -340,3 +340,56 @@ def test_whatsapp_report_through_callmebot(env):
     assert autoapply.whatsapp(engine, box, a, text, http=Http) is True
     assert sent[0][1]["phone"] == "+4915112" and "applied 3" in sent[0][1]["text"] and \
         "linkedin.com" in sent[0][1]["text"] and "https://jh.example/applications" in sent[0][1]["text"]
+
+
+def test_telegram_setup_finds_the_chat_and_reports(env, monkeypatch):
+    from fastapi.testclient import TestClient
+    from jobhunter.multiuser import autoapply
+    from jobhunter.multiuser.api import create_app
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    calls = []
+
+    class Resp:
+        def __init__(self, data):
+            self.data, self.status_code = data, 200
+
+        def json(self):
+            return self.data
+
+    class Http:
+        @staticmethod
+        def get(url, params=None, timeout=0):
+            calls.append(("get", url))
+            return Resp({"ok": True, "result": [{"message": {"chat": {"id": 4242, "type": "private"}, "text": "hi"}}]})
+
+        @staticmethod
+        def post(url, data=None, timeout=0):
+            calls.append(("post", url, data))
+            return Resp({"ok": True})
+    import requests
+    monkeypatch.setattr(requests, "get", Http.get)
+    monkeypatch.setattr(requests, "post", Http.post)
+    c = TestClient(create_app(engine=engine, files=files, box=box))
+    c.headers["origin"] = "http://testserver"
+    c.post("/login", data={"email": "asha@example.com", "password": "correct horse 42"})
+    assert "err=" in c.post("/account/telegram", data={"token": "nonsense"}, follow_redirects=False).headers["location"]
+    token = "123456789:" + "A" * 35
+    c.post("/account/telegram", data={"token": token})
+    assert "Find my chat" in c.get("/account").text
+    r = c.post("/account/telegram/find", follow_redirects=False)
+    assert "Connected" in __import__("urllib.parse").parse.unquote(r.headers["location"])
+    assert calls[-1][2]["chat_id"] == "4242" and token in calls[-1][1]
+    assert "✅ connected" in c.get("/account").text and token not in c.get("/account").text
+    assert autoapply.notify(engine, box, a, "Jako: applied 2") == ["telegram"]
+
+
+def test_a_grey_send_button_reports_the_missing_answers(env, site, browser, quiet_ai, monkeypatch):
+    from jobhunter.multiuser import autoapply, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(2, "job_personio.html")])   # (the fake AI fails "Acme 1…")
+    r = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                lookup=lambda row: None)
+    detail = list(outcomes(engine, a).values())[0][1]
+    assert r["blocked"] == 1 and detail.startswith("needs your answer:") and "Expected salary" in detail, (r, detail)

@@ -911,6 +911,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
             wa_hint = conn.execute(select(secrets_table.c.hint).where(and_(
                 secrets_table.c.user_id == uid, secrets_table.c.name == "callmebot"))).scalar() or ""
+            tg_hint = conn.execute(select(secrets_table.c.hint).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name == "telegram"))).scalar() or ""
         has_photo = files.exists(photo_key(uid))
         profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
         config_text = prof["config_yaml"] if prof else ""
@@ -968,6 +970,14 @@ def create_app(engine=None, files=None, box=None, http=None):
           <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
           <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
           <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
+          <div class="card"><h3>Telegram reports</h3>
+          <p class="muted">A short message after each of Jako's runs. 1) In Telegram, open @BotFather, send /newbot and
+          follow it; it gives you a token. 2) Paste the token here and save. 3) Send your new bot "hi", then click
+          'Find my chat'. {'✅ ' + esc(tg_hint) + '.' if tg_hint == 'connected' else ('Waiting for your "hi".' if tg_hint else 'Not set up.')}</p>
+          <form method="post" action="/account/telegram" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input name="token" type="password" placeholder="bot token from @BotFather" autocomplete="new-password" style="margin:0;max-width:300px">
+          <button class="btn sm">Save bot</button></form>
+          {'<form method="post" action="/account/telegram/find"><button class="btn g sm">Find my chat</button></form>' if tg_hint and tg_hint != 'connected' else ''}</div>
           <div class="card"><h3>WhatsApp reports (CallMeBot)</h3>
           <p class="muted">A short message after each of Jako's runs. Set up once: save the bot number from callmebot.com
           in your phone, send it "I allow callmebot to send me messages", then enter your number and the key it replies
@@ -1279,6 +1289,54 @@ def create_app(engine=None, files=None, box=None, http=None):
         return RedirectResponse("/account?" + ("msg=" + quote("Saved. A test message is on its way to your WhatsApp.")
                                                if ok else "err=" + quote("Saved, but the test message failed: check "
                                                                          "the number and the CallMeBot key.")),
+                                status_code=303)
+
+    @app.post("/account/telegram")
+    def save_telegram(request: Request, token: str = Form("")):
+        """Step 1: the bot token from @BotFather (kept sealed). Step 2: /account/telegram/find."""
+        user = current(request)
+        if not user:
+            return go_login()
+        token = token.strip()
+        if not re.fullmatch(r"\d{6,12}:[\w-]{30,50}", token):
+            return RedirectResponse("/account?err=" + quote("That doesn't look like a bot token from @BotFather "
+                                                            "(numbers, a colon, then letters)."), status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "telegram")))
+            conn.execute(insert(secrets_table).values(user_id=user["id"], name="telegram", updated_at=now(),
+                                                      value=box.seal(json.dumps({"token": token, "chat": ""})),
+                                                      hint="waiting for your hi"))
+        return RedirectResponse("/account?msg=" + quote("Bot saved. Now send your bot \"hi\" in Telegram, then "
+                                                        "click 'Find my chat'."), status_code=303)
+
+    @app.post("/account/telegram/find")
+    def find_telegram(request: Request):
+        from .autoapply import telegram, telegram_find_chat
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            sealed = conn.execute(select(secrets_table.c.value).where(and_(
+                secrets_table.c.user_id == user["id"], secrets_table.c.name == "telegram"))).scalar()
+        if not sealed:
+            return RedirectResponse("/account?err=" + quote("Save the bot token first."), status_code=303)
+        cfg = json.loads(box.open(sealed))
+        try:
+            chat = telegram_find_chat(cfg["token"])
+        except Exception:
+            chat = ""
+        if not chat:
+            return RedirectResponse("/account?err=" + quote("No message found yet: send your bot \"hi\" in Telegram, "
+                                                            "wait a few seconds, then try again."), status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(update(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "telegram"))
+                         .values(value=box.seal(json.dumps({**cfg, "chat": chat})), hint="connected", updated_at=now()))
+        ok = telegram(engine, box, user["id"], "Jako: Telegram reports are set up. You'll get a short report after "
+                                               "every application run.")
+        return RedirectResponse("/account?" + ("msg=" + quote("Connected. A test message is in your Telegram.") if ok
+                                               else "err=" + quote("Chat found, but the test message failed.")),
                                 status_code=303)
 
     @app.post("/applications/test")

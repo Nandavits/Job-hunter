@@ -39,7 +39,8 @@ PAUSE_SECONDS = (20, 45)                                             # between a
 
 JOB_BOARDS = re.compile(r"linkedin\.com|indeed\.|stepstone\.|xing\.com|glassdoor\.|naukri\.com|instahyre\.com|"
                         r"monster\.|jobware\.|germantechjobs\.|talentportal\.|spmailtechnolo\.com|"
-                        r"hirist\.|foundit\.|shine\.com|jooble\.|adzuna\.|englishjobs\.de|arbeitsagentur\.de", re.I)
+                        r"hirist\.|foundit\.|shine\.com|jooble\.|adzuna\.|englishjobs\.de|arbeitsagentur\.de|kimeta\.|"
+                        r"jobs\.de/|meinestadt\.|stellenanzeigen\.de|jobvector\.|absolventa\.", re.I)
 CONFIRM = re.compile(
     r"thank(s| you)\b[^.\n]{0,60}(appl|interest|submission|bewerb)|application (has been |was |is )?(received|submitted|"
     r"sent|complete)|we('ve| have) received your application|successfully (applied|submitted)|"
@@ -200,25 +201,40 @@ def tick_privacy_consent(page) -> tuple[list[str], list[str]]:
     return ticked, left
 
 
+REQUIRED_MARK = re.compile(r"\*|\((required|pflicht\w*|erforderlich)\)|\brequired\b|pflichtfeld", re.I)
+PLACEHOLDER_VALUE = re.compile(r"^\s*(select|choose|please|bitte|--|—|-|\.\.\.)", re.I)
+
+
 def empty_required(page) -> list[str]:
-    """Required fields still empty (checkboxes are handled by tick_privacy_consent)."""
+    """Required fields still empty: marked required in the page, or with '*' / '(required)' in the label (Personio
+    and many others only mark it there). Checkboxes are handled by tick_privacy_consent."""
     from ..apply_agent import snapshot
     try:
         snap = snapshot(page)
     except Exception:
         return []
-    return [f.get("label", "")[:80] or "(a required field)" for f in snap.get("fields", [])
-            if f.get("required") and not f.get("value") and f["kind"] not in ("checkbox",)]
+    out = []
+    for f in snap.get("fields", []):
+        if f["kind"] == "checkbox":
+            continue
+        label = f.get("label", "")
+        required = f.get("required") or REQUIRED_MARK.search(label)
+        value = (f.get("value") or "").strip()
+        empty = not value or (f["kind"] == "select" and PLACEHOLDER_VALUE.match(value))
+        if required and empty:
+            out.append(re.sub(r"\s*\*?\s*\((required|pflicht\w*)\)|\*", "", label, flags=re.I).strip()[:80]
+                       or "(a required field)")
+    return out
 
 
-def find_submit(page):
-    """The form's final send button (visible, enabled), or None."""
+def find_submit(page, enabled: bool = True):
+    """The form's final send button (visible; enabled unless enabled=False), or None."""
     candidates = page.locator("button, input[type=submit], [role=button]")
     best = None
     for i in range(min(candidates.count(), 80)):
         el = candidates.nth(i)
         try:
-            if not el.is_visible() or not el.is_enabled():
+            if not el.is_visible() or (enabled and not el.is_enabled()):
                 continue
             tag = el.evaluate("e => e.tagName")
             text = (el.inner_text(timeout=1500) if tag != "INPUT" else el.get_attribute("value")) or \
@@ -272,6 +288,10 @@ def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = 
         return {"outcome": "blocked", "detail": why, "page": page}
     button = find_submit(page)
     if button is None:
+        if find_submit(page, enabled=False) is not None:          # greyed out: the form is not complete
+            missing = empty_required(page)
+            return {"outcome": "blocked", "detail": "needs your answer: " + (" | ".join(missing[:5]) or
+                    "the form is not complete (its send button stays grey)"), "page": page}
         return {"outcome": "blocked", "detail": "could not find the form's send button", "page": page}
     if not submit:
         return {"outcome": "ready", "detail": "filled, not sent (test)", "page": page}
@@ -557,7 +577,9 @@ def fits(engine, user_id: str, posting_uid: str) -> tuple[bool, str]:
     if row.status not in OPEN:
         return False, f"fit check: {row.excluded_reason or row.status}"
     if "All required skills: yes" not in (row.ai_summary or ""):
-        return False, "fit check did not confirm all required skills" if row.ai_summary else "fit check not done"
+        return False, ("fit check did not confirm all required skills" if row.ai_summary else
+                       "fit check not done: the full ad could not be read (too short on the page, or the AI check "
+                       "did not answer)")
     return True, ""
 
 
@@ -768,7 +790,7 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
         except Exception as exc:
             log.warning("Apply report not emailed: %s", exc)
     if submit and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
-        whatsapp(engine, box, user_id, short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", "")))
+        notify(engine, box, user_id, short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", "")))
     log.info("Jako apply run for %s: %s", user_id, counts)
     return counts
 
@@ -790,6 +812,58 @@ def whatsapp(engine, box, user_id: str, text: str, http=None) -> bool:
     except Exception as exc:
         log.warning("WhatsApp report not sent: %s", exc)
         return False
+
+
+TELEGRAM = "https://api.telegram.org/bot{token}/{method}"
+
+
+def _telegram_cfg(engine, box, user_id: str) -> dict | None:
+    with engine.connect() as conn:
+        sealed = conn.execute(select(secrets_table.c.value).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == "telegram"))).scalar()
+    try:
+        return json.loads(box.open(sealed)) if sealed else None
+    except Exception:
+        return None
+
+
+def telegram_find_chat(token: str, http=None) -> str:
+    """The chat id of whoever last wrote to this bot ('' if nobody yet). The person sends their bot "hi" first."""
+    if http is None:
+        import requests as http
+    r = http.get(TELEGRAM.format(token=token, method="getUpdates"), params={"timeout": 0}, timeout=20)
+    data = r.json() if hasattr(r, "json") else {}
+    for upd in reversed(data.get("result") or []):
+        chat = ((upd.get("message") or upd.get("edited_message") or {}).get("chat") or {})
+        if chat.get("type") == "private" and chat.get("id"):
+            return str(chat["id"])
+    return ""
+
+
+def telegram(engine, box, user_id: str, text: str, http=None) -> bool:
+    """A message from the person's own Telegram bot to their own chat (set up on Profile)."""
+    cfg = _telegram_cfg(engine, box, user_id)
+    if not cfg or not cfg.get("chat"):
+        return False
+    try:
+        if http is None:
+            import requests as http
+        r = http.post(TELEGRAM.format(token=cfg["token"], method="sendMessage"),
+                      data={"chat_id": cfg["chat"], "text": text[:4000], "disable_web_page_preview": "true"}, timeout=30)
+        return getattr(r, "status_code", 0) == 200
+    except Exception as exc:
+        log.warning("Telegram report not sent: %s", exc)
+        return False
+
+
+def notify(engine, box, user_id: str, text: str) -> list[str]:
+    """Telegram and/or WhatsApp, whichever is set up. Returns where it went."""
+    sent = []
+    if telegram(engine, box, user_id, text):
+        sent.append("telegram")
+    if whatsapp(engine, box, user_id, text):
+        sent.append("whatsapp")
+    return sent
 
 
 def short_report(counts: dict, logins: list[str], base_url: str = "") -> str:
