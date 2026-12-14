@@ -776,3 +776,15 @@
 
 **Suggested:**
 - Avature reader – Bain & Company Germany (careers.bain.com: Senior/Lead Data Science Germany, AI Engineer, Full-Stack Data Scientist) runs on Avature ("FolderDetail" pages); the same reader would cover BNP Paribas Germany (suggested earlier).
+
+## 2026-12-14 (second run)
+
+**Searched:** defence start-ups (STARK, Tytan, Alpine Eagle); captive car banks and auto finance (Toyota Kreditbank/KINTO, Hyundai Capital Bank, Mobilize Financial Services, VW Financial Services, Opel/Stellantis); credit insurers (Coface, Atradius); Mittelstand/industrial names no list had (Pepperl+Fuchs, Stiebel Eltron, Wabtec, Nagel-Group, Ernsting's family, Budnikowsky); market-research institutes and data consultancies (infas, Toluna, Cassini, ecdb); Workday/SmartRecruiters/Ashby/EU-Greenhouse/EU-Lever/Teamtailor/Recruitee/Personio site searches for data analysts, product analysts and BI working students (mostly aggregators or covered companies); niche data job boards (getdataengineeringjobs, dataaxy) and Reddit/blog "which sites" posts (only known boards).
+
+**Added to boards.json (3):** Workday – Pepperl+Fuchs (pepperlfuchs.wd103 / PepperlFuchs, Mannheim Senior Data Analyst roles); SAP career site – Toyota Kreditbank / KINTO Europe (jobs.toyota-bank-portal.de, Cologne Technical Data Analyst and BI working student); Personio – Hyundai Capital Bank Europe ("hcbe", Frankfurt). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** STARK (EU Greenhouse "skdse" now has a Munich Data Analyst, Personio "stark" has data interns – both already via Arbeitnow), Tytan (Recruitee, project-analyst roles only), Wabtec, ecdb, hey contact heroes (already via Arbeitnow), Coface (SmartRecruiters "Coface" – German roles are sales/factoring, data roles abroad), VW Financial Services (volkswagen-group.com already in big companies), REPA Deutschland (junior data analyst ad expired, apply by email), Mobilize Financial Services (ATS not found), Kia Connect (HireHive, not supported), Ernsting's family (TYPO3 career site, job market software not found), Leisure One (join.com), aijobs.net (redirects to foorilla.com).
+
+**Suggested:**
+- Atradius (careers.atradius.com, Cologne) – credit insurer; working students (IT, collections) and quantitative/data analyst roles; own career site with /apply/<title>/<code> pages, software not identified.
+- getdataengineeringjobs.com – global data-engineering aggregator with location filter and weekly email digest; Germany share unknown, probably mostly duplicates.

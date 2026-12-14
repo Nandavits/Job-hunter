@@ -2820,6 +2820,29 @@
       "region": "eu",
       "found": "2026-12-14",
       "why": "Berlin conversational-commerce SaaS start-up; Business Intelligence Working Student (Berlin) open on the EU Greenhouse board (job page opened) – earlier runs skipped it for having no data roles"
+    },
+    {
+      "name": "Pepperl+Fuchs (Mannheim)",
+      "ats": "workday",
+      "host": "pepperlfuchs.wd103.myworkdayjobs.com",
+      "tenant": "pepperlfuchs",
+      "site": "PepperlFuchs",
+      "found": "2026-12-14",
+      "why": "Industrial-sensor maker HQ Mannheim; Senior Data Analyst / Senior Analyst Data Analytics Commercial Systems, controlling working students; career portal links to this Workday site"
+    },
+    {
+      "name": "Toyota Kreditbank / KINTO Europe (Cologne)",
+      "ats": "successfactors",
+      "host": "jobs.toyota-bank-portal.de",
+      "found": "2026-12-14",
+      "why": "Toyota Financial Services Germany and KINTO Europe in Cologne; Technical Data Analyst, Working Student IT/Business Intelligence, KINTO One performance working student; SuccessFactors career site (rmkcdn assets, /job/<title>/<id> pages)"
+    },
+    {
+      "name": "Hyundai Capital Bank Europe (Frankfurt)",
+      "ats": "personio",
+      "slug": "hcbe",
+      "found": "2026-12-14",
+      "why": "Captive car bank in Frankfurt; working students in risk steering/sales support and analyst roles; Personio board hcbe.jobs.personio.com"
     }
   ]
 }
