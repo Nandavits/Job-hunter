@@ -136,6 +136,20 @@ def photo_path(profile: dict) -> Path | None:
     return None
 
 
+def photo_settings(profile: dict) -> tuple[float, float]:
+    """(width in cm, zoom) of the CV photo. profile.yaml, under personal:
+         cv_photo: {width_cm: 2.5, zoom: 0.78}
+    width_cm 2.0-3.5 (default 2.8); zoom 0.6-1.0 (1 = the whole photo; 0.78 = closer on head and shoulders)."""
+    me = (profile.get("personal") or {}) if isinstance(profile, dict) else {}
+    cfg = me.get("cv_photo") or profile.get("cv_photo") or {}
+    try:
+        width = min(3.5, max(2.0, float(cfg.get("width_cm", PHOTO_CM))))
+        zoom = min(1.0, max(0.6, float(cfg.get("zoom", 1.0))))
+    except (TypeError, ValueError, AttributeError):
+        width, zoom = PHOTO_CM, 1.0
+    return width, zoom
+
+
 def photo_too_small(photo: Path) -> bool:
     """Under ~300 pixels wide the photo looks blurry in print (it is shown 2.8 cm wide)."""
     try:
@@ -146,19 +160,24 @@ def photo_too_small(photo: Path) -> bool:
         return False
 
 
-def _sharp_photo(photo: Path) -> Path:
+def _sharp_photo(photo: Path, zoom: float = 1.0) -> Path:
     """Crop to the usual CV shape (3.5 x 4.5), scale to print quality (600 dpi) and save it sharp.
-    Without Pillow the photo is used as it is."""
+    zoom < 1 keeps the middle-top part (head and shoulders) first. Without Pillow the photo is used as it is."""
     try:
         from PIL import Image, ImageFilter, ImageOps
     except ImportError:
         return photo
-    out = photo.with_name(f".cv-{photo.stem}.jpg")
+    out = photo.with_name(f".cv-{photo.stem}{'' if zoom >= 1 else f'-z{round(zoom * 100)}'}.jpg")
     if out.exists() and out.stat().st_mtime >= photo.stat().st_mtime:
         return out
     try:
         with Image.open(photo) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
+            if zoom < 1:                                         # closer: the face, not the jacket
+                w, h = im.size
+                cw, ch = round(w * zoom), round(h * zoom)
+                left, top = round((w - cw) * 0.5), round((h - ch) * 0.3)
+                im = im.crop((left, top, left + cw, top + ch))
             target = (660, 850)                                  # 2.8 cm x 3.6 cm at 600 dpi
             im = ImageOps.fit(im, target, Image.LANCZOS, centering=(0.5, 0.35)) \
                 if im.size[0] >= target[0] else ImageOps.fit(im, (im.size[0], round(im.size[0] * 45 / 35)),
@@ -224,11 +243,12 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
     me = profile["personal"]
     name = f"{me['first_name']} {me['last_name']}"
     photo = photo_path(profile)
+    photo_cm, zoom = photo_settings(profile)
     cell = None
     if photo:                                   # name and contact on the left, photo on the right
         table = w.doc.add_table(rows=1, cols=2)
         table.autofit = False
-        widths = (Cm(21.0 - 2 * 1.41 - PHOTO_CM - 0.3), Cm(PHOTO_CM + 0.3))
+        widths = (Cm(21.0 - 2 * 1.41 - photo_cm - 0.3), Cm(photo_cm + 0.3))
         for col, width in zip(table.columns, widths):
             col.width = width
             for c in col.cells:
@@ -246,7 +266,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
         cell._tc.remove(cell.paragraphs[0]._p)          # the empty paragraph every new cell starts with
         pic = pic_cell.paragraphs[0]
         pic.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        pic.add_run().add_picture(str(_sharp_photo(photo)), width=Cm(PHOTO_CM))
+        pic.add_run().add_picture(str(_sharp_photo(photo, zoom)), width=Cm(photo_cm))
         w.target = w.doc
 
     lang = getattr(t, "language", "en") if getattr(t, "language", "en") in HEADINGS else "en"
