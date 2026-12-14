@@ -94,6 +94,40 @@
   body.desktop #left { left:auto; right:24px; } body.desktop #right { display:none; }
   body.desktop header { justify-content:flex-end; }
   @media (prefers-reduced-motion: reduce) { #fallback { animation:none; } }
+
+  /* Chat screen (phone and laptop): like WhatsApp. Messages in bubbles, newest at the bottom, typing bar with a mic. */
+  #menubtn { display:none; }
+  body.chat #stage, body.chat #fallback, body.chat .panel, body.chat #center, body.chat #logbtn { display:none !important; }
+  body.chat header { background:var(--card); backdrop-filter:blur(14px); border-bottom:1px solid var(--line); padding:10px 14px;
+                     padding-top:calc(10px + env(safe-area-inset-top)); }
+  body.chat .logo { width:38px; height:38px; border-radius:50%; font-size:18px; }
+  body.chat .brand b { font-size:18px; }
+  body.chat #menubtn { display:block; font-size:18px; padding:6px 13px; }
+  body.chat .tools { display:none; position:absolute; top:calc(62px + env(safe-area-inset-top)); right:12px; flex-direction:column; align-items:stretch;
+                     background:var(--card); padding:10px; border-radius:16px; border:1px solid var(--line); box-shadow:var(--shadow); backdrop-filter:blur(16px); }
+  body.chat .tools.open { display:flex; }
+  body.chat .tools .btn, body.chat .tools select { box-shadow:none; text-align:left; }
+  body.chat #log { display:flex; flex-direction:column; gap:6px; top:calc(62px + env(safe-area-inset-top)); bottom:calc(70px + env(safe-area-inset-bottom));
+                   left:50%; right:auto; transform:translateX(-50%); width:min(820px, 100vw); background:transparent; border:none;
+                   box-shadow:none; backdrop-filter:none; border-radius:0; padding:14px 12px; z-index:3; }
+  body.chat .msg { max-width:min(80%, 560px); font-size:15px; border-radius:14px; padding:7px 11px 5px; box-shadow:0 1px 1.5px rgba(0,0,0,.12); flex:none; }
+  body.chat .me { background:#d9fdd3; border-bottom-right-radius:4px; }
+  body.chat .bot { background:#fff; border-left:none; border-bottom-left-radius:4px; }
+  body.chat.night .me { background:#005c4b; } body.chat.night .bot { background:#202c33; }
+  .meta { display:flex; justify-content:flex-end; align-items:center; gap:8px; font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; }
+  .meta button { border:none; background:none; cursor:pointer; font-size:13px; padding:0 2px; opacity:.65; color:inherit; }
+  .meta button:hover { opacity:1; }
+  .typing { color:var(--muted); font-style:italic; }
+  .typing i { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:50%; background:var(--muted); animation:blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay:.2s; } .typing i:nth-child(3) { animation-delay:.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity:.25; } 40% { opacity:1; } }
+  body.chat form { bottom:0; width:min(820px, 100vw); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); align-items:center; }
+  body.chat input { box-shadow:none; background:var(--card); }
+  .round { width:48px; height:48px; flex:none; border-radius:50%; border:none; background:#ff8a5b; color:#fff; cursor:pointer;
+           display:grid; place-items:center; box-shadow:var(--shadow); padding:0; }
+  .round svg { width:22px; height:22px; fill:#fff; }
+  .round.rec { background:#e53935; animation:pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(229,57,53,.18); } }
 </style>
 </head>
 <body>
@@ -101,8 +135,10 @@
 <div id="fallback"></div>
 
 <header>
-  <div class="brand"><div class="logo">P</div><div><b>Pocket</b><span id="sub">Your helper · starting</span></div></div>
-  <div class="tools">
+  <div class="brand"><div class="logo">P</div><div><b>Pocket</b><span id="sub">online</span></div></div>
+  <span id="menubtn" class="btn" title="Settings">⋮</span>
+  <div class="tools" id="tools">
+    <span id="listenbtn" class="btn" title="Pocket listens for “Hey Pocket …” without tapping the mic">👂 “Hey Pocket”</span>
     <span id="clapbtn" class="btn on" title="Clap twice to wake Pocket">👏 Clap ×2</span>
     <span id="motionbtn" class="btn" title="Pocket notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
     <span id="voicebtn" class="btn" title="Teach Pocket your voice so it listens only to you">🎙 My voice</span>
@@ -132,7 +168,7 @@
 
 <div id="center"><div id="who">Pocket</div><div id="status">Starting…</div><div id="caption"></div></div>
 <div id="log"></div>
-<form id="form"><input id="text" placeholder="Type to Pocket — or say “Hey Pocket …” — or clap twice" autocomplete="off"><button class="send">Send</button></form>
+<form id="form"><input id="text" placeholder="Message" autocomplete="off"><button type="button" id="go" class="round" title="Hold a voice message: tap, speak, Pocket sends it"></button></form>
 <div id="enrol"><div class="card">
   <h3>🎙 Teach Pocket your voice</h3>
   <div id="enrol-msg"><small>Pocket will then answer only you. Read 3 short sentences out loud in your normal voice.<br>Your voice stays on this laptop.</small></div>
@@ -186,7 +222,8 @@
 <script>
 // ================================================================== state
 const DESKTOP = location.pathname.startsWith('/desktop');   // live desktop: shows Pocket, doesn't listen or speak
-if (DESKTOP) document.body.classList.add('desktop');
+if (DESKTOP) document.body.classList.add('desktop'); else document.body.classList.add('chat');
+const CHAT = !DESKTOP;
 // "Pocket …", "Hey Pocket …" — plus what speech recognition often hears instead
 const NAMES = 'pocket|pockett|poket|pokket|pockets|bucket|pocked|hockett';
 const WAKE = new RegExp('(?:^|\\b(hey|hi|hello|hallo|okay|ok|o)[\\s,]+)(' + NAMES + ')\\b[\\s,.!?]*', 'i');
@@ -221,6 +258,19 @@ $('motionbtn').onclick = () => { motionOn = !motionOn; $('motionbtn').classList.
                                  try { localStorage.setItem('sahaya-motion', motionOn ? 'on' : 'off'); } catch (e) {}
                                  motionOn ? startMotion() : stopMotion(); };
 $('logbtn').onclick = () => { logEl.classList.toggle('open'); $('logbtn').classList.toggle('on'); };
+$('menubtn').onclick = e => { e.stopPropagation(); $('tools').classList.toggle('open'); };
+document.addEventListener('click', e => { if (!$('tools').contains(e.target)) $('tools').classList.remove('open'); });
+// "Hey Pocket" hands-free listening: on by default on a laptop, off on a phone (there the mic button is enough).
+let handsFree = !matchMedia('(pointer: coarse)').matches;
+try { const v = localStorage.getItem('pocket-listen'); if (v) handsFree = v === 'on'; } catch (e) {}
+$('listenbtn').classList.toggle('on', handsFree);
+$('listenbtn').onclick = async () => {
+  handsFree = !handsFree; $('listenbtn').classList.toggle('on', handsFree);
+  try { localStorage.setItem('pocket-listen', handsFree ? 'on' : 'off'); } catch (e) {}
+  if (handsFree) { running = true; await startMic(); startRec(); } else { running = false; stopRec(); setState('idle'); }
+};
+// voiceReply: Pocket answers out loud only when you spoke to it. Typed messages get a silent reply, like a chat.
+let voiceReply = false, dictating = false;
 
 (function loadTeam() {                                       // keep asking until Pocket has started
   fetch('/api/team').then(r => r.json()).then(t => {
@@ -273,16 +323,45 @@ function setState(s, text, who) {
   const a = TEAM[current] || TEAM.jako;
   whoEl.textContent = (a.emoji ? a.emoji + ' ' : '') + a.name;
   document.documentElement.style.setProperty('--accent', a.color || '#ff8a5b');
-  $('sub').textContent = 'Your helper · ' + ({ idle:'resting', listening: awake ? 'listening to you' : 'ready',
-                                              thinking:'thinking', speaking:'talking' }[s] || 'ready');
+  $('sub').textContent = CHAT ? ({ listening: awake ? 'listening to you…' : 'online', thinking:'typing…', speaking:'talking…' }[s] || 'online')
+                             : 'Your helper · ' + ({ idle:'resting', listening: awake ? 'listening to you' : 'ready',
+                                                    thinking:'thinking', speaking:'talking' }[s] || 'ready');
   if (window.robot) robot.mood(s, a.color);
   drawMembers();
 }
-function add(cls, text, who) {
+const CHAT_KEY = 'pocket-chat';
+function add(cls, text, who, at, restoring) {
+  hideTyping();
+  at = at || Date.now();
   const d = document.createElement('div'); d.className = 'msg ' + cls;
-  if (who) { const a = TEAM[who] || TEAM.jako; d.style.setProperty('--who', a.color);
+  if (who && who !== 'jako') { const a = TEAM[who] || FRIENDLY[who] || TEAM.jako; d.style.setProperty('--who', a.color);
              const n = document.createElement('span'); n.className = 'name'; n.textContent = (a.emoji || '') + ' ' + a.name; d.appendChild(n); }
-  d.appendChild(document.createTextNode(text.replace(/\n\s*---+\s*\n/, '\n\n'))); logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  const shown = text.replace(/\n\s*---+\s*\n/, '\n\n');
+  d.appendChild(document.createTextNode(shown));
+  const meta = document.createElement('div'); meta.className = 'meta';
+  if (cls === 'bot') { const b = document.createElement('button'); b.type = 'button'; b.title = 'Read this out loud'; b.textContent = '🔊';
+                       b.onclick = () => { if (speaking) { speechSynthesis.cancel(); speaking = false; return; } speak(shown, who); };
+                       meta.appendChild(b); }
+  const tm = document.createElement('span'); tm.textContent = new Date(at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+  meta.appendChild(tm); d.appendChild(meta);
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+  if (!restoring && !DESKTOP) try {                                       // keep the last 200 messages on this device
+    const h = JSON.parse(localStorage.getItem(CHAT_KEY) || '[]'); h.push({ c: cls, t: text, w: who || '', at });
+    localStorage.setItem(CHAT_KEY, JSON.stringify(h.slice(-200)));
+  } catch (e) {}
+}
+let typingEl = null;
+function showTyping() { hideTyping(); typingEl = document.createElement('div'); typingEl.className = 'msg bot typing';
+                        typingEl.innerHTML = 'Pocket is typing <i></i><i></i><i></i>'; logEl.appendChild(typingEl); logEl.scrollTop = logEl.scrollHeight; }
+function hideTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+// What Pocket says out loud: only the short answer (the first one or two sentences), never lists, links or code.
+function spokenPart(text) {
+  let t = text.split(/\n\s*---+\s*\n/)[0].replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/[*_#`>|]/g, '');
+  t = t.split(/\n\s*\n|\n\s*[-•\d]+[.)]?\s/)[0].replace(/\s+/g, ' ').trim();
+  const s = t.match(/[^.!?।]+[.!?।]*/g) || [t];
+  let out = s[0] || '';
+  if (s[1] && (out + s[1]).length < 220) out += s[1];
+  return out.trim();
 }
 
 // ================================================================== Pocket, the little 3D helper
@@ -369,7 +448,7 @@ const robot = (function () {
   addEventListener('pointermove', e => { if (!motionSeen()) { target.x = (e.clientX / innerWidth - 0.5) * 2; target.y = (e.clientY / innerHeight - 0.5) * 2; } });
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden || (asleep && drewAsleep)) return;              // resting: nothing is drawn (almost no CPU)
+    if (document.hidden || CHAT || (asleep && drewAsleep)) return;      // chat screen: the robot isn't shown, so it isn't drawn              // resting: nothing is drawn (almost no CPU)
     const fps = DESKTOP || (mood === 'idle' && !speaking) ? 10 : 30;
     if (now - last < 1000 / fps) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -464,7 +543,7 @@ for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, activ
 addEventListener('pointermove', (() => { let n = 0; return () => { if (++n % 20 === 0) active(); }; })(), { passive: true });
 function welcomeBack() {
   mGreeted = Date.now(); robot.wave(2500);
-  if (!running || busy || speaking || quiet) return;
+  if (CHAT || !running || busy || speaking || quiet) return;
   const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 18 ? 'Welcome back' : 'Good evening';
   say([{ who: 'jako', text: hi + ', Nan! I’m here if you need anything.' }]);
 }
@@ -626,23 +705,22 @@ async function speak(text, who, lang) {
 }
 $('unlock').onclick = () => { $('unlock').style.display = 'none'; if (audioCtx) audioCtx.resume();
                               speechSynthesis.speak(new SpeechSynthesisUtterance('')); };
-async function say(parts, lang) {
-  speechSynthesis.cancel(); hush = false;
+async function say(parts, lang, talk) {
+  hideTyping(); speechSynthesis.cancel(); hush = false;
+  const voice = talk === undefined ? voiceReply : talk; voiceReply = false;
   for (const p of parts) { if (hush) break; add('bot', p.text, p.who);
-                           const spoken = p.text.split(/\n\s*---+\s*\n/)[0].replace(/```[\s\S]*?```/g, ' (see the window) ');
-                           if (spoken !== p.text) { logEl.classList.add('open'); $('logbtn').classList.add('on'); }
-                           await speak(spoken, p.who, p.lang || lang); }
+                           if (voice && !DESKTOP) await speak(spokenPart(p.text), p.who, p.lang || lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
-  if (running && !hush) goAwake('Your turn — just talk, no need to say “Pocket”.', 12000);   // follow-up questions
-  else setState(running ? 'listening' : 'idle', !running ? 'Paused' : 'Stopped. Say “Hey Pocket …” when you need me.');
+  if (voice && running && !hush) goAwake('Your turn — just talk, no need to say “Pocket”.', 12000);   // follow-up questions
+  else setState(running ? 'listening' : 'idle', running ? 'Say “Hey Pocket …” when you need me.' : '');
   startRec(); refreshHud();
 }
 
 // ================================================================== talking
-async function ask(text, lang) {
+async function ask(text, lang, spoken = true) {
   if (!text.trim() || busy) return;
-  active();
-  busy = true; busySince = Date.now(); add('me', text); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
+  active(); voiceReply = spoken;
+  busy = true; busySince = Date.now(); add('me', text); showTyping(); captionEl.textContent = '“' + text + '”'; setState('thinking', 'Working on it…');
   const ctl = new AbortController(); askCtl = ctl; hush = false; startBargeIn();
   const slow = setTimeout(() => setState('thinking', 'Still working on it — the team is checking…'), 12000);
   const stop = setTimeout(() => ctl.abort(), 90000);
@@ -650,8 +728,8 @@ async function ask(text, lang) {
     const data = await (await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, lang: lang || null }), signal: ctl.signal })).json();
     busy = false; busySince = 0; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
   } catch (e) {
-    busy = false; busySince = 0;
-    if (hush) { startRec(); return; }                                   // the user said "stop" while Pocket was working
+    busy = false; busySince = 0; hideTyping();
+    if (hush) { startRec(); return; }                                  // the user said "stop" while Pocket was working
     await say([{ who:'jako', text: e.name === 'AbortError' ? 'Sorry, that took too long. Please ask me again.' : 'I can’t reach my brain right now. I’ll keep trying — ask me again in a moment.' }]);
   } finally { clearTimeout(slow); clearTimeout(stop); askCtl = null; }
 }
@@ -691,7 +769,7 @@ async function handleFinal(text, conf) {
 function dbg(msg) { if (!DESKTOP) fetch('/api/log', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ msg }) }).catch(() => {}); }
 let lastHeardLog = 0;
 function startRec() {
-  if (quiet || !running || speaking || busy) return;
+  if (quiet || !running || !handsFree || speaking || busy || dictating) return;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { setState('idle', 'Voice needs Edge or Chrome. You can still type below.'); return; }
   stopRec(); rec = new SR(); rec.lang = langSel.value; rec.continuous = true; rec.interimResults = true;
@@ -751,7 +829,38 @@ $('stage').onclick = e => {
   if (running) { running = false; stopRec(); setState('idle', 'Paused — click the core to listen again.'); }
   else { running = true; startMic(); startRec(); startMotion(); }
 };
-$('form').onsubmit = e => { e.preventDefault(); const i = $('text'); const t = i.value; i.value = ''; ask(t); };
+// The round button at the end of the typing bar: a mic while the box is empty, a send arrow once you type.
+const MIC_SVG = '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+const SEND_SVG = '<svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
+function drawGo() { const typed = $('text').value.trim() && !dictating; $('go').innerHTML = typed ? SEND_SVG : MIC_SVG;
+                    $('go').title = typed ? 'Send' : (dictating ? 'Stop and send' : 'Tap and speak'); }
+$('text').addEventListener('input', drawGo); drawGo();
+function sendTyped() { const i = $('text'); const t = i.value; i.value = ''; drawGo(); if (t.trim()) ask(t, null, false); }
+$('form').onsubmit = e => { e.preventDefault(); sendTyped(); };
+let dictRec = null;
+function stopDictation() { if (dictRec) try { dictRec.stop(); } catch (e) {} }
+$('go').onclick = async () => {
+  if (dictating) { stopDictation(); return; }
+  if ($('text').value.trim()) { sendTyped(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { add('bot', 'Voice needs Chrome or Edge on this device. You can still type.', 'jako'); return; }
+  if (speaking || busy) shutUp();
+  if (audioCtx) audioCtx.resume();
+  stopRec(); dictating = true; $('go').classList.add('rec'); drawGo();
+  const input = $('text'), before = input.value; let finalText = '';
+  dictRec = new SR(); dictRec.lang = langSel.value; dictRec.continuous = false; dictRec.interimResults = true;
+  input.placeholder = 'Listening… speak now';
+  dictRec.onresult = e => { let interim = ''; finalText = '';
+    for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) finalText += t; else interim += t; }
+    input.value = (before + ' ' + finalText + interim).trim(); };
+  dictRec.onerror = e => { if (e.error === 'not-allowed') add('bot', 'Please allow the microphone for Pocket (icon in the address bar), then tap the mic again.', 'jako'); };
+  dictRec.onend = () => {
+    dictating = false; dictRec = null; $('go').classList.remove('rec'); input.placeholder = 'Message';
+    const t = input.value.trim(); input.value = ''; drawGo();
+    if (t) ask(t, langSel.value.slice(0, 2), true); else startRec();
+  };
+  try { dictRec.start(); } catch (e) { dictating = false; $('go').classList.remove('rec'); drawGo(); }
+};
 
 // The microphone permission belongs to localhost; 127.0.0.1 counts as another site, so move there.
 if (!DESKTOP && location.hostname === '127.0.0.1') location.replace(location.href.replace('//127.0.0.1', '//localhost'));
@@ -782,13 +891,14 @@ if (DESKTOP) {                                                          // mirro
 (async () => {                                                          // start by itself if the mic was allowed before
   let granted = false;
   try { granted = (await navigator.permissions.query({ name:'microphone' })).state === 'granted'; } catch (e) {}
-  if (granted) { running = true; await startMic(); startRec(); startMotion(); setTimeout(() => robot.wave(2500), 800); }
-  else setState('idle', 'Click Pocket once and allow the microphone. After that Pocket starts by itself.');
+  if (granted && handsFree) { running = true; await startMic(); startRec(); startMotion(); setTimeout(() => robot.wave(2500), 800); }
+  else setState('idle', '');
 })();
 if (!DESKTOP) setInterval(async () => {
   if (quiet || busy || speaking) return;
   try { const items = (await (await fetch('/api/outbox')).json()).items || [];
-        if (items.length) { if (resting) wakeUp(); } if (items.length) await say(items.map(t => typeof t === 'string' ? { who:'jako', text:t } : t)); } catch (e) {}
+        if (items.length) { if (resting) wakeUp(); chime();                     // reports arrive as messages, not read aloud
+                            await say(items.map(t => typeof t === 'string' ? { who:'jako', text:t } : t), null, false); } } catch (e) {}
 }, 15000);
 speechSynthesis && speechSynthesis.getVoices();
 if (!DESKTOP) setInterval(() => {
@@ -799,6 +909,10 @@ if (!DESKTOP) setInterval(() => {
   if (speaking && speechSynthesis.speaking) speechSynthesis.resume();                   // Edge pauses long speech
 }, 5000);
 drawMembers();
+if (!DESKTOP) try {                                          // the earlier conversation on this device
+  for (const m of JSON.parse(localStorage.getItem(CHAT_KEY) || '[]')) add(m.c, m.t, m.w || null, m.at, true);
+} catch (e) {}
+if (!DESKTOP && !logEl.children.length) add('bot', 'Hi Nan, I’m Pocket. Type a message, or tap the mic and speak.', 'jako', null, true);
 let pageVersion = null;                                     // reload by itself after an update
 setInterval(async () => {
   try { const v = (await (await fetch('/api/version')).json()).version;
