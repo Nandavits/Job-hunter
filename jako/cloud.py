@@ -134,6 +134,29 @@ class ServerJobs:
         return (f"Automatic applying is {'ON' if on else 'OFF'}{' (a run is going now)' if busy else ''}. "
                 f"Today: {sent} sent, {need} need you, {sum(n.values()) - sent - need} skipped or other.")
 
+    def form_questions(self) -> str:
+        from jobhunter.multiuser import formanswers
+        from jobhunter.multiuser.files import make_files
+        return formanswers.listing(make_files(), self.user_id)
+
+    def answer_form_question(self, question: str, answer: str, forget: bool = False) -> str:
+        """Saved by Job Hunter's own worker (it owns the files): ready within a minute."""
+        from jobhunter.multiuser import formanswers, queue
+        from jobhunter.multiuser.files import make_files
+        question, answer = (question or "").strip(), (answer or "").strip()
+        if not question or (not answer and not forget):
+            return "I need the question and the answer."
+        known = formanswers.load(make_files(), self.user_id)
+        k = formanswers.find(known, question)
+        shown = known[k]["question"] if k else question
+        with self.engine.begin() as conn:
+            queue.enqueue(conn, "formanswer", {"question": shown, "answer": answer, "forget": bool(forget)},
+                          self.user_id, priority=1, max_attempts=3)
+        if forget:
+            return f"Removing the saved answer to: {shown}."
+        return (f"Saved for every form: {shown} → {answer}." + ("" if k else " (a new question)") +
+                " Jobs that waited for it are tried again in the next run.")
+
 
 # ------------------------------------------------------------------ sign-in
 def session_cookie(user_id: str) -> str:

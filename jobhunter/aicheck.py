@@ -15,6 +15,8 @@ Without an API key Job Hunter keeps using the keyword check.
 """
 from __future__ import annotations
 
+import re
+
 import hashlib
 import json
 import logging
@@ -187,6 +189,37 @@ def _parse(msg) -> dict | None:
     return data
 
 
+# Everyday work tools and ways of working that a graduate picks up in the first weeks: when an ad lists them as
+# required and the candidate lacks them, the job is NOT skipped for that (shown as "to learn"). Add your own with
+# search: learnable_tools: [...]; switch off with  learnable_tools: []  plus  learnable_defaults: false.
+LEARNABLE = ["jira", "confluence", "git", "github", "gitlab", "bitbucket", "slack", "microsoft teams", "ms teams",
+             "notion", "trello", "asana", "miro", "sharepoint", "ms office", "microsoft office", "office 365",
+             "microsoft 365", "m365", "outlook", "powerpoint", "word", "google workspace", "google sheets",
+             "google docs", "postman", "swagger", "jupyter", "jupyter notebooks", "vs code", "visual studio code",
+             "agile", "scrum", "kanban", "agile methods", "agile methodologies", "jira/confluence", "atlassian",
+             "atlassian tools", "version control", "lucidchart", "draw.io", "visio"]
+FILLER = re.compile(r"\b(experience|experienced|with|and|or|in|of|the|a|an|knowledge|familiarity|familiar|tools?|"
+                    r"like|such|as|e\.?g\.?|using|use|working|work|basic|good|solid|similar|etc|methods?|"
+                    r"methodolog(?:y|ies)|environments?|practices?|skills?|platforms?|suite|software|proficiency|"
+                    r"understanding|frameworks?|kenntnisse|erfahrung|mit|und|oder|im|in der|umgang)\b|[^\w\s]", re.I)
+
+
+def learnable(skill: str, search: dict | None = None) -> bool:
+    """True when the requirement is only everyday tools / ways of working (Jira, Confluence, Git, Scrum ...)."""
+    search = search or {}
+    words = [w.lower() for w in (search.get("learnable_tools") or [])]
+    if search.get("learnable_defaults", True):
+        words += LEARNABLE
+    if not words:
+        return False
+    text = (skill or "").lower()
+    for w in sorted(set(words), key=len, reverse=True):          # longest first: "microsoft teams" before "teams"
+        text = re.sub(rf"(?<![\w]){re.escape(w)}(?![\w])", " ", text)
+    if text == (skill or "").lower():
+        return False                                               # none of them in it
+    return not FILLER.sub(" ", text).strip()
+
+
 def verdict(result: dict, search: dict) -> dict:
     """{'skip': reason or '', 'score': 0-100, 'have': [...], 'missing': [...], 'optional_missing': [...]}."""
     reqs = result.get("requirements") or []
@@ -194,6 +227,8 @@ def verdict(result: dict, search: dict) -> dict:
     optional = [r for r in reqs if not r.get("required")]
     have = [r["skill"] for r in reqs if r.get("candidate_has")]
     missing = [r["skill"] for r in required if not r.get("candidate_has")]
+    to_learn = [m for m in missing if learnable(m, search)]       # Jira, Confluence ...: picked up on the job
+    missing = [m for m in missing if m not in to_learn]
     optional_missing = [r["skill"] for r in optional if not r.get("candidate_has")]
     years = result.get("min_years")
     max_years = search.get("max_years_experience")
@@ -210,7 +245,8 @@ def verdict(result: dict, search: dict) -> dict:
         skip = f"AI check: needs German {result.get('german_level')}"
     elif years is not None and max_years is not None and years > max_years:
         skip = f"AI check: asks for {years}+ years experience"
-    req_part = 70 * (sum(1 for r in required if r.get("candidate_has")) / len(required)) if required else 50
+    req_part = 70 * ((sum(1 for r in required if r.get("candidate_has")) + 0.5 * len(to_learn)) / len(required)) \
+        if required else 50
     opt_part = 10 * (sum(1 for r in optional if r.get("candidate_has")) / len(optional)) if optional else 7
     years_part = 10 if years is None or max_years is None or years <= max_years else 0
     my_german = str(search.get("german_level", "A2")).upper()
@@ -221,7 +257,7 @@ def verdict(result: dict, search: dict) -> dict:
         from .filters import GERMAN_CAP
         score = min(score, GERMAN_CAP.get(asked, 75))
     return {"skip": skip, "score": max(0, min(100, score)), "have": have, "missing": missing,
-            "optional_missing": optional_missing, "german": asked if german_gap else "",
+            "optional_missing": optional_missing, "to_learn": to_learn, "german": asked if german_gap else "",
             "years": years}
 
 
@@ -229,6 +265,8 @@ def summary(result: dict, search: dict) -> str:
     v = verdict(result, search)
     parts = [f"You have: {', '.join(v['have'][:8]) or 'none of the required skills'}"]
     parts.append(f"MISSING REQUIRED: {', '.join(v['missing'][:6])}" if v["missing"] else "All required skills: yes")
+    if v.get("to_learn"):
+        parts.append(f"Tools to learn on the job: {', '.join(v['to_learn'][:5])}")
     if v["optional_missing"]:
         parts.append(f"Nice to have, missing: {', '.join(v['optional_missing'][:5])}")
     if v["german"]:

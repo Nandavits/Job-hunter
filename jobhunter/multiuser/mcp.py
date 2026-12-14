@@ -29,7 +29,14 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "make_cv for a tailored CV + cover letter, cv_files to download the tailored CV + letter of a job "
                 "(list_jobs with status 'prepared' lists jobs whose CV is ready), list_documents for certificates, "
                 "contracts or payslips that an application form asks for, add_application for jobs applied to "
-                "elsewhere, and stats for numbers. Job ids are the short ids shown in lists.")
+                "elsewhere, and stats for numbers. Job ids are the short ids shown in lists. "
+                "NO DUPLICATES: Pocket (the user's own assistant) also applies from this list. Right before "
+                "applying to a job, call job_details: if it says 'already applied' or 'Pocket is applying to this "
+                "now', do not apply. Right after sending an application, call set_status applied (or "
+                "add_application for a job not in the list) so Pocket never applies to it again. "
+                "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
+                "something new that only the user can answer, ask the user and save it with save_form_answer so "
+                "it is never asked again.")
 
 TOOLS = [
     {"name": "list_jobs", "description": "List jobs in the user's Job Hunter list, best or newest first.",
@@ -81,6 +88,15 @@ TOOLS = [
          "status": {"type": "string", "enum": ["applied", "interview", "offer", "rejected"], "default": "applied"},
          "applied_on": {"type": "string", "description": "YYYY-MM-DD, default today"},
          "location": {"type": "string"}, "notes": {"type": "string"}}}},
+    {"name": "form_answers", "description": "The user's saved answers to application-form questions (notice "
+                                            "period, salary, start date, how did you hear about us, ...) and the "
+                                            "questions still waiting for an answer. Use them when filling a form.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "save_form_answer", "description": "Save the user's answer to an application-form question (only what "
+                                                "the user told you), so Pocket and you never ask it again. "
+                                                "question: the form's wording, or the number of a waiting question.",
+     "inputSchema": {"type": "object", "required": ["question", "answer"], "properties": {
+         "question": {"type": "string"}, "answer": {"type": "string"}}}},
     {"name": "stats", "description": "The user's numbers: open, applied, interviews, rejected, skipped, new jobs "
                                      "today and this week, and where they came from.",
      "inputSchema": {"type": "object", "properties": {}}},
@@ -236,6 +252,17 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
         if "/mcp/docs/" in "\n".join(lines):
             lines.append("Download with the same Authorization header as this connector.")
         return "\n".join(lines), False
+    if name in ("form_answers", "save_form_answer"):
+        from . import formanswers
+        store = _FILES["store"]
+        if store is None:
+            return "Saved answers are not available right now.", True
+        if name == "form_answers":
+            return formanswers.listing(store, uid), False
+        q, a = str(args.get("question") or "").strip(), str(args.get("answer") or "").strip()
+        if not q or not a:
+            return "question and answer are needed.", True
+        return formanswers.answer(store, uid, q, a), False
     with as_user(engine, uid) as conn:
         if name == "list_jobs":
             return _list(conn, uid, args), False
@@ -266,6 +293,11 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                    "notes": str(args.get("notes") or "")[:1000]}
             if not row["company"] or not row["title"]:
                 return "company and title are needed.", True
+            if row["status"] == "applied":
+                from .autoapply import applied_before
+                dup = applied_before(conn, uid, row["title"], row["company"])
+                if dup:
+                    return f"Already in the list: {dup}. Nothing added (no duplicate).", False
         else:
             row = None
         if row is None:
@@ -273,9 +305,17 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
             if name in ("job_details", "set_status", "make_cv", "cv_files", "save_ad_text") and not r:
                 return f"No job with id {args.get('job_id')!r} in your list. Use list_jobs or search_jobs for ids.", True
             if name == "job_details":
+                from .autoapply import applied_before, applying_now
                 d = dict(r)
                 ad = (d.get("description") or "").strip()
-                return (_line(d) + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
+                warn = ""
+                if applying_now(conn, uid, d["posting_uid"]):
+                    warn = "\n⚠️ Pocket is applying to this now: do NOT apply."
+                else:
+                    dup = applied_before(conn, uid, d["title"], d["company"], d["posting_uid"])
+                    if dup:
+                        warn = f"\n⚠️ Do NOT apply: {dup}."
+                return (_line(d) + warn + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
                         + (f"\nWhy skipped: {d['excluded_reason']}" if d['status'] == "skipped" and d.get("excluded_reason") else "")
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"

@@ -56,6 +56,15 @@ TOOLS = [
      "applying, apply now, turn it on); 'stop' = switch it off; 'status' = on/off and today's numbers.",
      "input_schema": {"type": "object", "required": ["action"], "properties": {
          "action": {"type": "string", "enum": ["start", "stop", "status"]}}}},
+    {"name": "form_questions", "description": "Questions from job-application forms that wait for Nan's answer, "
+     "and his saved answers (kept in Job Hunter, used by Pocket and Muse for every form). Use it when Nan asks what "
+     "you need, what is waiting, or about his saved answers.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "answer_form_question", "description": "Save Nan's answer to an application-form question so it is "
+     "never asked again (only what Nan told you; never guess). question: the waiting question's wording or its "
+     "number from form_questions. forget=true removes a saved answer.",
+     "input_schema": {"type": "object", "required": ["question"], "properties": {
+         "question": {"type": "string"}, "answer": {"type": "string"}, "forget": {"type": "boolean"}}}},
     {"name": "read_email", "description": "Read-only: recent or unread Gmail messages (sender, subject, short "
      "text), optionally filtered by a Gmail search like 'from:amazon' or 'interview'.",
      "input_schema": {"type": "object", "properties": {
@@ -215,6 +224,16 @@ class Skills:
             return ("Automatic applying runs on the server Pocket (open Pocket from Job Hunter); "
                     "this laptop Pocket can't switch it.")
         return store.autoapply(action)
+
+    def form_questions(self) -> str:
+        store = self._store()
+        return store.form_questions() if hasattr(store, "form_questions") else \
+            "Form questions are kept in Job Hunter on the server; open the server Pocket."
+
+    def answer_form_question(self, question: str, answer: str = "", forget: bool = False) -> str:
+        store = self._store()
+        return store.answer_form_question(question, answer, forget) if hasattr(store, "answer_form_question") else \
+            "Form answers are kept in Job Hunter on the server; open the server Pocket."
 
     # ----------------------------------------------------------------- email (read-only)
     def save_setting(self, name: str, value: str) -> str:

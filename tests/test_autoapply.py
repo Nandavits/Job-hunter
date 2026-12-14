@@ -408,3 +408,123 @@ def test_a_grey_send_button_reports_the_missing_answers(env, site, browser, quie
                                 lookup=lambda row: None)
     detail = list(outcomes(engine, a).values())[0][1]
     assert r["blocked"] == 1 and detail.startswith("needs your answer:") and "Expected salary" in detail, (r, detail)
+
+
+# ------------------------------------------------------------------ one record for Pocket and Muse
+def test_no_duplicate_when_you_or_muse_already_applied(env, site, browser, quiet_ai, monkeypatch):
+    """A repost of a role you (or Muse) already applied to is skipped; Muse is told not to apply while Pocket works."""
+    from jobhunter.multiuser import autoapply, mcp, tailoring
+    from jobhunter.multiuser.schema import as_user
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(2, "job_ok.html")])
+    muse = job(9, title="Junior Data Engineer (m/w/d)")
+    muse.company = "Acme 2 GmbH"                                  # same role, another board, recorded by Muse
+    save_postings(engine, [muse], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == muse.uid)
+                     .values(status="applied", applied_at="2026-12-10"))
+    result = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                     lookup=lambda row: None)
+    got = outcomes(engine, a)
+    assert got[jobs[0].uid][0] == "skipped" and "already applied" in got[jobs[0].uid][1]
+    assert result["applied"] == 0
+    user = {"id": a, "daily_tailor_limit": 10}
+    text, err = mcp.call_tool(engine, as_user, user, "job_details", {"job_id": jobs[0].uid[:10]})
+    assert not err and "Do NOT apply" in text
+    autoapply._mark_working(engine, a, jobs[0].uid)                # Pocket is filling the form right now
+    with engine.connect() as conn:
+        assert autoapply.applying_now(conn, a, jobs[0].uid)
+    text, _ = mcp.call_tool(engine, as_user, user, "job_details", {"job_id": jobs[0].uid[:10]})
+    assert "Pocket is applying to this now" in text
+    autoapply._done_working(engine, a, jobs[0].uid)
+    text, err = mcp.call_tool(engine, as_user, user, "add_application", {"company": "Acme 2", "title": "Data Engineer"})
+    assert not err and "no duplicate" in text                       # Muse can't record it twice
+    assert "working" not in autoapply.counts_today(engine, a)
+
+
+def test_form_answers_are_kept_once_and_waiting_jobs_are_retried(env):
+    import time as _t
+    from jobhunter.multiuser import autoapply, formanswers, mcp
+    from jobhunter.multiuser.schema import as_user
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    run = {"notice period": {"question": "Notice period *", "answer": "", "options": [], "jobs": ["Acme 1 - BI"]},
+           "how did you hear about us": {"question": "How did you hear about us?", "answer": "",
+                                         "options": ["LinkedIn", "Website", "Friend"], "jobs": []}}
+    import json as _json
+    formanswers.merge_run(files, a, _json.dumps(run).encode())
+    assert [e["question"] for e in formanswers.pending(files, a)] == ["Notice period *", "How did you hear about us?"]
+    assert "Saved" in formanswers.answer(files, a, "2", "linkedin")            # by number; the site's own wording
+    assert formanswers.load(files, a)["how did you hear about us"]["answer"] == "LinkedIn"
+    run["notice period"]["jobs"] = ["Beta - Analyst"]                         # a run that ended later: mine stays
+    formanswers.answer(files, a, "notice period", "1 month")
+    formanswers.merge_run(files, a, _json.dumps(run).encode())
+    e = formanswers.load(files, a)["notice period"]
+    assert e["answer"] == "1 month" and "Beta - Analyst" in e["jobs"] and not formanswers.pending(files, a)
+    # a job that stopped only for a question is tried again once the answer is saved after that stop
+    save_postings(engine, [job(5)], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.apply_log.insert().values(user_id=a, posting_uid=job(5).uid, at=_t.time() - 60,
+                                                      outcome="blocked", detail="needs your answer: Notice period",
+                                                      url="", shot_key=""))
+    assert job(5).uid not in [r["posting_uid"] for r in autoapply.candidates(engine, a, answered_at=0)]
+    assert job(5).uid in [r["posting_uid"] for r in autoapply.candidates(engine, a,
+                                                                         answered_at=formanswers.last_answered(files, a))]
+    mcp._FILES["store"] = files                                                # Muse sees and saves the same answers
+    user = {"id": a}
+    text, _ = mcp.call_tool(engine, as_user, user, "form_answers", {})
+    assert "Notice period" in text and "1 month" in text
+    text, err = mcp.call_tool(engine, as_user, user, "save_form_answer", {"question": "Earliest start date",
+                                                                        "answer": "1 February 2027"})
+    assert not err and formanswers.load(files, a)["earliest start date"]["answer"] == "1 February 2027"
+
+
+def test_questions_page_is_only_for_pocket_owner(env):
+    from fastapi.testclient import TestClient
+    from jobhunter.multiuser import formanswers
+    from jobhunter.multiuser.api import create_app
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    formanswers.merge_run(files, a, b'{"salary": {"question": "Salary expectation", "answer": "", "options": [], "jobs": []}}')
+    app = create_app(engine=engine, files=files, box=box)
+    c = TestClient(app)
+    c.headers["origin"] = "http://testserver"
+    c.post("/login", data={"email": "asha@example.com", "password": "correct horse 42"})
+    assert "Salary expectation" in c.get("/questions").text
+    c.post("/questions", data={"question": "Salary expectation", "answer": "50.000 EUR"})
+    assert formanswers.load(files, a)["salary"]["answer"] == "50.000 EUR"
+    add_user(engine, "other@example.com")
+    c2 = TestClient(app)
+    c2.headers["origin"] = "http://testserver"
+    c2.post("/login", data={"email": "other@example.com", "password": "correct horse 42"})
+    assert c2.get("/questions", follow_redirects=False).status_code == 303
+
+
+def test_replies_update_the_job_and_notify(env):
+    from jobhunter.multiuser import replies
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    save_postings(engine, [job(3)], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == job(3).uid)
+                     .values(status="applied", applied_at="2026-12-01"))
+
+    def fake_checker(store, address, password, cfg, seen_file, skip_senders=()):
+        j = next(x for x in store.list() if x["company"] == "Acme 3")
+        from jobhunter.inbox import apply_reply
+        seen_file.write_text('{"version": 0, "ids": ["<m1>"]}')
+        return [f"Acme 3: {apply_reply(store, j, 'interview', 'Invitation to an interview', '2026-12-14')}"]
+
+    told = []
+    out = replies.check(engine, box, a, "me@gmail.com", "pw", {}, checker=fake_checker, tell=told.append)
+    with engine.connect() as conn:
+        st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.posting_uid == job(3).uid)).scalar()
+    assert st == "interview" and out and told and "Interview invite" in told[0] and "Acme 3" in told[0]
+    assert b"<m1>" in replies._seen_load(engine, box, a)                 # read emails are remembered (sealed)

@@ -1460,7 +1460,7 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     assert init["result"]["serverInfo"]["name"] == "job-hunter" and "tools" in init["result"]["capabilities"]
     assert c.post(path, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     names = {t["name"] for t in rpc("tools/list")["result"]["tools"]}
-    assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "cv_files",
+    assert names == {"list_jobs", "search_jobs", "job_details", "set_status", "make_cv", "cv_files", "form_answers", "save_form_answer",
                      "list_documents", "save_ad_text", "add_application", "stats"}
 
     def tool(name, **args):

@@ -76,7 +76,7 @@ JOBS = {
 
 TOOLS_BY_AGENT = {
     "black_widow": ["read_email", "send_email", "calendar"],
-    "hawkeye": ["jobs_overview", "job_details", "mark_job", "auto_apply"],
+    "hawkeye": ["jobs_overview", "job_details", "mark_job", "auto_apply", "form_questions", "answer_form_question"],
     "captain_america": ["add_reminder", "list_reminders", "cancel_reminder", "add_todo", "list_todos",
                         "complete_todo"],
     "thor": ["get_weather"],

@@ -73,10 +73,19 @@ class Worker:
             "adtext": lambda t: save_ad_text(self.engine, self.box, t["user_id"], t["payload"]["posting"],
                                              t["payload"]["text"]),
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
+            "formanswer": lambda t: self.save_form_answer(t["user_id"], t["payload"]),
             "import": lambda t: run_import(self.engine, t["user_id"], t["payload"]["rows"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),
             **(handlers or {}),
         }
+
+    def save_form_answer(self, user_id: str, payload: dict) -> dict:
+        """Pocket's chat saves an answer through the queue (this worker owns the files)."""
+        from . import formanswers
+        if payload.get("forget"):
+            return {"note": formanswers.forget(self.files, user_id, str(payload.get("question") or ""))}
+        return {"note": formanswers.answer(self.files, user_id, str(payload.get("question") or ""),
+                                           str(payload.get("answer") or ""))}
 
     def run_one(self) -> bool:
         """Do one task if there is one. Returns whether a task was done."""

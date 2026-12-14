@@ -87,7 +87,7 @@ def region_of_job(job, regions: list[str]) -> str:
 
 def active_users(conn) -> list[dict]:
     """Users whose jobs are searched: verified, not disabled, with a profile."""
-    q = (select(users.c.id, users.c.region, users.c.matched_upto, profiles.c.profile_yaml, profiles.c.config_yaml)
+    q = (select(users.c.id, users.c.role, users.c.region, users.c.matched_upto, profiles.c.profile_yaml, profiles.c.config_yaml)
          .join(profiles, profiles.c.user_id == users.c.id)
          .where(and_(users.c.email_verified.is_(True), users.c.disabled.is_(False),
                      func.length(func.coalesce(profiles.c.profile_yaml, "")) > 20)))
@@ -265,12 +265,16 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
 MAILBOX = "mailbox"          # user_secrets name: {"address", "password"} of a Gmail account with job alerts
 
 
-def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=None) -> dict:
+def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=None, replies="default") -> dict:
     """Job-alert emails (LinkedIn, StepStone, Indeed, ...) from each user's OWN Gmail, read-only with an app
     password. One broken mailbox never stops the search. Returns {user_id: number of jobs}."""
     import json
     from ..collectors import fill_missing_descriptions
     from ..collectors.base import make_session
+    if replies == "default":                                 # real mailboxes only: a test's fake reader gets none
+        replies = None
+        if fetch is None:
+            from .replies import check as replies
     if fetch is None:
         from ..collectors.email_alerts import fetch
     out = {}
@@ -291,6 +295,11 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
                     jobs += fetch(cfg, mailbox["address"], mailbox["password"])
                 except Exception as exc:                    # one broken mailbox never stops the others
                     log.warning("A mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
+                if p.get("role") == "admin" and replies is not None:   # Pocket: interview invites and rejections
+                    try:
+                        replies(engine, box, p["id"], mailbox["address"], mailbox["password"], cfg)
+                    except Exception as exc:
+                        log.warning("Replies in a mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
             session = session or make_session()
             fill_missing_descriptions(session, jobs, limit=25)   # alert emails hold no ad text: read the job page
             regions = regions_of(p["region"])

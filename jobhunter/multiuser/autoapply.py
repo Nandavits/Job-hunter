@@ -463,12 +463,21 @@ def _log(engine, user_id: str, posting_uid: str, outcome: str, detail: str, url:
                                               detail=detail[:1000], url=(url or "")[:1000], shot_key=shot_key))
 
 
-def candidates(engine, user_id: str, limit: int = 200) -> list[dict]:
-    """Open jobs, newest first, that were not tried before (an error may be tried again once)."""
+NEEDS_ANSWER = "needs your answer"
+
+
+def candidates(engine, user_id: str, limit: int = 200, answered_at: float = 0) -> list[dict]:
+    """Open jobs, newest first, that were not tried before (an error may be tried again once). A job that stopped
+    only for a question is tried again (up to 3 times) when an answer was saved after that stop (`answered_at`)."""
     with engine.connect() as conn:
         tried = {}
-        for uid, outcome in conn.execute(select(apply_log.c.posting_uid, apply_log.c.outcome)
-                                         .where(apply_log.c.user_id == user_id)):
+        for uid, outcome, detail, at in conn.execute(select(apply_log.c.posting_uid, apply_log.c.outcome,
+                                                            apply_log.c.detail, apply_log.c.at)
+                                                     .where(apply_log.c.user_id == user_id)):
+            if outcome == WORKING:
+                continue
+            if outcome == "blocked" and (detail or "").startswith(NEEDS_ANSWER) and at < answered_at:
+                outcome = "waited"                        # answered since: may be tried again
             tried.setdefault(uid, []).append(outcome)
         m, p = matches.c, postings.c
         rows = conn.execute(select(m.posting_uid, m.status, m.cv_key, m.letter_key, m.ai_summary, m.score,
@@ -479,7 +488,8 @@ def candidates(engine, user_id: str, limit: int = 200) -> list[dict]:
     out = []
     for r in rows:
         past = tried.get(r["posting_uid"], [])
-        if any(o != "error" and not o.startswith("test") for o in past) or past.count("error") >= 2:
+        if any(o not in ("error", "waited") and not o.startswith("test") for o in past) or past.count("error") >= 2 \
+                or past.count("waited") >= 3:
             continue
         out.append(dict(r))
     return out
@@ -529,6 +539,61 @@ def same_job(a: str, b: str) -> float:
     if na == nb:
         return 1.0
     return difflib.SequenceMatcher(None, na, nb).ratio()
+
+
+DONE = ("applied", "interview", "offer", "rejected")
+COMPANY_FORM = re.compile(r"\b(gmbh|ag|se|kg|kgaa|mbh|co|inc|ltd|llc|plc|bv|nv|sa|sarl|group|gruppe|holding|"
+                          r"deutschland|germany|europe|international|& co)\b|[^a-z0-9äöüß ]", re.I)
+WORKING = "working"                       # apply_log outcome while Pocket is on a job (removed when it is done)
+WORKING_FOR = 45 * 60                     # an older 'working' mark (a crashed run) no longer counts
+
+
+def norm_company(name: str) -> str:
+    return re.sub(r"\s+", " ", COMPANY_FORM.sub(" ", (name or "").lower())).strip()
+
+
+def applied_before(conn, user_id: str, title: str, company: str, posting_uid: str = "", days: int = 180) -> str:
+    """'' or why this job counts as already applied: this posting, or the same role at the same company (a repost,
+    another job board, or recorded by Muse / by hand) - applied, interviewing, offered or rejected in `days`."""
+    m, p = matches.c, postings.c
+    if posting_uid:
+        st = conn.execute(select(m.status).where(and_(m.user_id == user_id, m.posting_uid == posting_uid))).scalar()
+        if st in DONE:
+            return f"already {st} (this job)"
+    want = norm_company(company)
+    if not want:
+        return ""
+    since = date.fromordinal(date.today().toordinal() - days).isoformat()
+    rows = conn.execute(select(p.title, p.company, m.status, m.applied_at, m.posting_uid)
+                        .join(postings, p.uid == m.posting_uid)
+                        .where(and_(m.user_id == user_id, m.status.in_(DONE), m.posting_uid != (posting_uid or "-"),
+                                    func.coalesce(m.applied_at, "9999") >= since))).all()
+    for r in rows:
+        theirs = norm_company(r.company)
+        if theirs and (theirs == want or (min(len(theirs), len(want)) >= 4 and (theirs in want or want in theirs))) \
+                and same_job(r.title, title) >= 0.85:
+            return f"already {r.status}{' on ' + r.applied_at if r.applied_at else ''}: {r.title} – {r.company}"
+    return ""
+
+
+def applying_now(conn, user_id: str, posting_uid: str) -> bool:
+    """Is Pocket filling in this job's form right now? (Muse must not apply at the same time.)"""
+    return conn.execute(select(apply_log.c.id).where(and_(
+        apply_log.c.user_id == user_id, apply_log.c.posting_uid == posting_uid, apply_log.c.outcome == WORKING,
+        apply_log.c.at >= now() - WORKING_FOR))).first() is not None
+
+
+def _mark_working(engine, user_id: str, posting_uid: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(insert(apply_log).values(user_id=user_id, posting_uid=posting_uid, at=now(), outcome=WORKING,
+                                              detail="Pocket is applying now", url="", shot_key=""))
+
+
+def _done_working(engine, user_id: str, posting_uid: str) -> None:
+    from sqlalchemy import delete
+    with engine.begin() as conn:
+        conn.execute(delete(apply_log).where(and_(apply_log.c.user_id == user_id, apply_log.c.posting_uid == posting_uid,
+                                                  apply_log.c.outcome == WORKING)))
 
 
 def company_page(session, title: str, company: str, location: str = "", known: dict | None = None) -> dict | None:
@@ -656,7 +721,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
             (tmp / "form-answers.json").write_bytes(files.get(answers_key))
         try:
             with user_context(api_key, tmp):
-                jobs = candidates(engine, user_id)
+                from . import formanswers
+                jobs = candidates(engine, user_id, answered_at=formanswers.last_answered(files, user_id))
                 for n, row in enumerate(jobs):
                     if max_jobs is not None and n >= max_jobs:
                         break
@@ -665,6 +731,12 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                     if submit and not still_on(engine, user_id):           # Nan said "stop": end after this job
                         break
                     name = f"{row['title']} – {row['company']}"
+                    with engine.connect() as conn:                # applied by you, Muse or Pocket since the list was made?
+                        dup = applied_before(conn, user_id, row["title"], row["company"], row["posting_uid"])
+                    if dup:
+                        _log(engine, user_id, row["posting_uid"], "skipped", dup, row.get("url") or "", test=not submit)
+                        summary["skipped"].append((name, dup))
+                        continue
                     url = resolve(row.get("apply_url") or row.get("url") or "")
                     if not url or JOB_BOARDS.search(url):
                         found = None
@@ -686,6 +758,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                             save_ad_text(engine, box, user_id, row["posting_uid"], found["description"], client=client)
                             row["description"] = found["description"]
                     page = context.new_page()
+                    if submit:
+                        _mark_working(engine, user_id, row["posting_uid"])   # Job Hunter shows: Pocket is applying now
                     try:
                         if row.get("linkedin"):
                             why = ensure_linkedin(context, page, sitelogins.get(engine, box, user_id, "linkedin.com"))
@@ -737,7 +811,13 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         folder = tmp / row["posting_uid"]
                         folder.mkdir(exist_ok=True)
                         docs = _docs(files, row, folder)
-                        # 3) the form
+                        # 3) the form - one last look: did you or Muse apply in the meantime?
+                        with engine.connect() as conn:
+                            dup = applied_before(conn, user_id, row["title"], row["company"], row["posting_uid"])
+                        if dup:
+                            _log(engine, user_id, row["posting_uid"], "skipped", dup, url, test=not submit)
+                            summary["skipped"].append((name, dup))
+                            continue
                         apply_fn = linkedin_apply if row.get("linkedin") else apply_on_page
                         result = apply_fn(page, {**row, "url": url}, profile, docs, submit=submit, login=login)
                         shot_key = ""
@@ -767,6 +847,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         _log(engine, user_id, row["posting_uid"], "error", detail, url, test=not submit)
                         summary["error"].append((name, detail))
                     finally:
+                        if submit:
+                            _done_working(engine, user_id, row["posting_uid"])
                         try:
                             for extra in context.pages:
                                 extra.close()
@@ -778,8 +860,9 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                 context.close()
             except Exception as exc:
                 log.warning("Could not keep the browser session: %s", exc)
-            if (tmp / "form-answers.json").exists():
-                files.put(answers_key, (tmp / "form-answers.json").read_bytes())
+            if (tmp / "form-answers.json").exists():          # merge: answers you gave during the run stay
+                from . import formanswers
+                formanswers.merge_run(files, user_id, (tmp / "form-answers.json").read_bytes())
             if own_pw is not None:
                 browser.close()
                 own_pw.stop()
@@ -792,7 +875,13 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
         except Exception as exc:
             log.warning("Apply report not emailed: %s", exc)
     if submit and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
-        notify(engine, box, user_id, short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", "")))
+        from . import formanswers
+        waiting = len(formanswers.pending(files, user_id))
+        text = short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", ""))
+        if waiting:
+            text += (f"\n{waiting} question(s) from application forms wait for your answer: open Pocket and say "
+                     "'what do you need', or see Job Hunter → Questions. Answered once, used for every form.")
+        notify(engine, box, user_id, text)
     log.info("Pocket apply run for %s: %s", user_id, counts)
     return counts
 
@@ -956,7 +1045,7 @@ def counts_today(engine, user_id: str) -> dict:
     start = time.mktime(date.today().timetuple())
     with engine.connect() as conn:
         rows = conn.execute(select(apply_log.c.outcome, func.count()).where(and_(
-            apply_log.c.user_id == user_id, apply_log.c.at >= start)).group_by(apply_log.c.outcome)).all()
+            apply_log.c.user_id == user_id, apply_log.c.at >= start, apply_log.c.outcome != WORKING)).group_by(apply_log.c.outcome)).all()
     return {o: n for o, n in rows}
 
 

@@ -250,3 +250,17 @@ def test_cookie_banner_is_not_ad_text():
             "Cookies Datenschutz Impressum AGB Facebook LinkedIn Xing")
     assert Job(source="s", external_id="2", title="Data Analyst", company="C", location="Berlin", url="u",
                description=real).description
+
+
+def test_everyday_tools_do_not_block_a_job():
+    from jobhunter.aicheck import learnable, summary, verdict
+    assert learnable("Experience with Jira and Confluence") and learnable("Agile/Scrum methods") and learnable("Git")
+    assert not learnable("Python") and not learnable("Experience with Jira and Python") and not learnable("Power BI")
+    r = {"requirements": [{"skill": "Python", "required": True, "candidate_has": True},
+                          {"skill": "Jira", "required": True, "candidate_has": False}], "min_years": 1,
+         "german_level": "none"}
+    search = {"max_years_experience": 2}
+    v = verdict(r, search)
+    assert not v["skip"] and v["to_learn"] == ["Jira"]
+    assert "All required skills: yes" in summary(r, search) and "to learn on the job: Jira" in summary(r, search)
+    assert verdict(r, {**search, "learnable_defaults": False})["skip"]            # can be switched off

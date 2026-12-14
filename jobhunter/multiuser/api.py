@@ -962,7 +962,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           <input name="phone" placeholder="+49151…" style="margin:0;max-width:170px" autocomplete="off">
           <input name="apikey" placeholder="CallMeBot key" type="password" autocomplete="new-password" style="margin:0;max-width:160px">
           <button class="btn sm">Save and test</button></form>
-          <p><a href="/logins">Logins for Pocket</a> · <a href="/applications">Applied by Pocket</a></p></div>"""
+          <p><a href="/questions">Questions from forms</a> · <a href="/logins">Logins for Pocket</a> · <a href="/applications">Applied by Pocket</a></p></div>"""
         return page("Profile & key", f"""{''.join(top)}
           <div class="card"><h3>Your AI key</h3><p class="muted">Your own Claude or Gemini key writes your CVs and
           letters (you pay your provider directly). It is stored encrypted and never shown again.
@@ -1177,9 +1177,12 @@ def create_app(engine=None, files=None, box=None, http=None):
         if not pocket_user(user):
             return RedirectResponse("/", status_code=303)
         rows = autoapply.recent(engine, as_user, user["id"])
+        from . import formanswers
+        waiting = len(formanswers.pending(files, user["id"]))
         names = {"applied": ("✅ Applied", "ok"), "unconfirmed": ("📨 Sent, no confirmation", "warn"),
                  "blocked": ("✋ Needs you", "warn"), "skipped": ("⏭ Skipped (fit check)", ""),
-                 "error": ("⚠ Did not work", "warn"), "test": ("🧪 Test: ready to send", "")}
+                 "error": ("⚠ Did not work", "warn"), "test": ("🧪 Test: ready to send", ""),
+                 "working": ("⏳ Applying now", "")}
         today = time.mktime(date.today().timetuple())
         count = {}
         for r in rows:
@@ -1192,6 +1195,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                 f'{"It is <b>on</b>." if user.get("autoapply") else "It is <b>off</b>: switch it on on the Profile page."}'
                 f'</p><p>Today: <b>{count.get("applied", 0)}</b> applied · {count.get("unconfirmed", 0)} sent without '
                 f'confirmation · {count.get("blocked", 0)} need you · {count.get("skipped", 0)} skipped</p>'
+                f'<p><a href="/questions">Questions from forms</a>{" (" + str(waiting) + " waiting)" if waiting else ""} · '
+                f'<a href="/logins">Logins for Pocket</a></p>'
                 f'<form method="post" action="/applications/test"><button class="btn g sm">Test run: fill up to 10 '
                 f'forms but do not send them</button></form></div>')
         for k, (label, cls) in list(names.items()):
@@ -1207,6 +1212,60 @@ def create_app(engine=None, files=None, box=None, http=None):
         table = (f'<div class="card"><table><tr><th>When</th><th>Job</th><th>Result</th><th>Details</th><th></th></tr>'
                  f'{body}</table></div>' if rows else '<div class="card"><p>No applications yet.</p></div>')
         return page("Applied by Pocket", head + table, user)
+
+    @app.get("/questions", response_class=HTMLResponse)
+    def questions_page(request: Request, msg: str = ""):
+        from . import formanswers
+        user = current(request)
+        if not user:
+            return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
+        uid = user["id"]
+
+        def row(e, waiting):
+            opts = e.get("options") or []
+            field = (f'<select name="answer" style="margin:0;max-width:320px"><option value=""></option>' +
+                     "".join(f'<option {"selected" if o == e.get("answer") else ""}>{esc(o)}</option>' for o in opts) +
+                     '</select>') if opts else \
+                    f'<input name="answer" value="{esc(e.get("answer") or "")}" style="margin:0;max-width:420px" autocomplete="off">'
+            asked = f'<div class="muted" style="font-size:12px">Asked by {esc(", ".join(e.get("jobs") or []))}</div>' if e.get("jobs") else ""
+            return (f'<form method="post" action="/questions" style="border-top:1px solid #2a2a2e;padding:10px 0">'
+                    f'<div><b>{esc(e["question"])}</b></div>{asked}'
+                    f'<input type="hidden" name="question" value="{esc(e["question"])}">'
+                    f'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">{field}'
+                    f'<button class="btn sm">{"Save answer" if waiting else "Update"}</button>'
+                    f'<button class="btn g sm" name="forget" value="1">Remove</button></div></form>')
+        wait, done = formanswers.pending(files, uid), formanswers.answered(files, uid)
+        body = (f'<div class="card"><h2>Questions from application forms</h2><p class="muted">When a form asks something '
+                f'that is not in your profile, Pocket saves the question here and leaves the job for later. Answer it once '
+                f'(here, or tell Pocket in the chat): Pocket and Muse use the answer for every form, and the jobs that '
+                f'waited are tried again in the next run. Only write true answers.</p>'
+                + (f'<p class="ok">{esc(msg)}</p>' if msg else "") + '</div>'
+                f'<div class="card"><h3>Waiting for you ({len(wait)})</h3>'
+                + ("".join(row(e, True) for e in wait) or "<p>Nothing waiting.</p>") + '</div>'
+                f'<div class="card"><h3>Your saved answers ({len(done)})</h3>'
+                + ("".join(row(e, False) for e in done) or "<p>None yet.</p>") +
+                '<form method="post" action="/questions" style="border-top:1px solid #2a2a2e;padding:10px 0">'
+                '<div><b>Add an answer before a form asks</b></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">'
+                '<input name="question" placeholder="Question, e.g. Notice period" style="margin:0;max-width:300px" required>'
+                '<input name="answer" placeholder="Your answer" style="margin:0;max-width:300px" required>'
+                '<button class="btn sm">Add</button></div></form></div>')
+        return page("Questions", body, user)
+
+    @app.post("/questions")
+    def save_question(request: Request, question: str = Form(""), answer: str = Form(""), forget: str = Form("")):
+        from . import formanswers
+        user = current(request)
+        if not user:
+            return go_login()
+        if not pocket_user(user):
+            return RedirectResponse("/", status_code=303)
+        if not question.strip():
+            return RedirectResponse("/questions", status_code=303)
+        msg = (formanswers.forget(files, user["id"], question) if forget else
+               formanswers.answer(files, user["id"], question, answer))
+        return RedirectResponse("/questions?msg=" + quote(msg[:200]), status_code=303)
 
     @app.get("/applications/proof/{entry}")
     def application_proof(request: Request, entry: int):
