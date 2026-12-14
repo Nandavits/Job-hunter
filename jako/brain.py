@@ -127,7 +127,7 @@ OWN_TOOLS = [t for t in TOOLS if t["name"] in ("remember", "forget")] + [DELEGAT
 JAKO_TOOLS = TOOLS + [DELEGATE_TOOL, MEETING_TOOL] + LAPTOP_TOOLS + [WEB_SEARCH]
 LAPTOP_NAMES = {t["name"] for t in LAPTOP_TOOLS}
 
-ROLL_CALL = re.compile(r"^\W*(?:(?:hello|hi|hey|hallo|ok(?:ay)?)\W+)?(?:jako\W+)?(?:wake up|roll call|team status|"
+ROLL_CALL = re.compile(r"^\W*(?:(?:hello|hi|hey|hallo|ok(?:ay)?)\W+)?(?:pocket\W+)?(?:wake up|roll call|team status|"
                        r"status report|avengers,? assemble|everyone report|team,? report|who is (?:awake|there))\W*$",
                        re.I)
 TEAM_STATUS = re.compile(r"\b(?:team|avengers|everyone|everybody)\b.*\b(?:status|report|update)\b|"
@@ -144,7 +144,7 @@ def save_contact_request(text: str) -> tuple[str, str] | None:
     """'save Mahir's WhatsApp number plus 49 170 1234567' -> ('Mahir', '+49 170 1234567'). Handled on the laptop:
     the number never goes to the AI."""
     t = re.sub(r"\bplus\s*(?=\d)", "+", text.strip(), flags=re.I)
-    t = re.sub(r"^\W*(?:hey |hi |ok )?jako\W+", "", t, flags=re.I)
+    t = re.sub(r"^\W*(?:hey |hi |ok )?pocket\W+", "", t, flags=re.I)
     m = SAVE_CONTACT.search(t)
     if not m:
         return None
@@ -153,7 +153,7 @@ def save_contact_request(text: str) -> tuple[str, str] | None:
     return (name, m.group("num1") or m.group("num2")) if name else None
 
 
-STOP_TASK = re.compile(r"^\W*(?:(?:hey|ok|okay)\W+)?(?:jako\W+)?(?:stop|cancel|abort|halt)\b(?:\W+(?:it|that|this|now|"
+STOP_TASK = re.compile(r"^\W*(?:(?:hey|ok|okay)\W+)?(?:pocket\W+)?(?:stop|cancel|abort|halt)\b(?:\W+(?:it|that|this|now|"
                        r"everything|all|the task|the job|what you are doing|working|please)){0,3}\W*$", re.I)
 WORKING = re.compile(r"\bwhat are you (?:doing|working on|busy with)\b|\bare you (?:still )?(?:busy|working|there)\b|"
                      r"\bwhat'?s (?:running|happening) (?:right )?now\b|\b(?:status|progress) of (?:my|the|your) "

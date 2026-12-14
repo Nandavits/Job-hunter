@@ -1224,7 +1224,7 @@ def serve_once(hands: Hands, base: str, token: str, computer: str, opener=None, 
     import urllib.request
     opener = opener or urllib.request.urlopen
     req = urllib.request.Request(f"{base}/api/hands/poll?computer={urllib.parse.quote(computer)}",
-                                 headers={"X-Pocket-Token": token})
+                                 headers={"X-Jako-Token": token})
     with opener(req, timeout=40) as r:  # nosec B310 - fixed local Pocket address
         job = json.loads(r.read() or b"{}")
     if not job.get("id"):
@@ -1253,7 +1253,7 @@ def _run_job(hands: Hands, job: dict, base: str, token: str, computer: str, open
         result = {"error": f"Unknown job {kind}"}
     body = json.dumps({"id": job["id"], "result": result}).encode()
     post = urllib.request.Request(f"{base}/api/hands/result", data=body, method="POST",
-                                  headers={"X-Pocket-Token": token, "Content-Type": "application/json"})
+                                  headers={"X-Jako-Token": token, "Content-Type": "application/json"})
     try:
         with opener(post, timeout=30):  # nosec B310
             pass

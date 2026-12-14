@@ -214,8 +214,8 @@ def test_hands_api_needs_the_token(home):
     client = TestClient(H.create_app("k" * 32))
     assert client.post("/do", json={"action": "list_folder", "args": {}}).status_code == 401
     assert client.post("/do", json={"action": "list_folder", "args": {}},
-                       headers={"X-Pocket-Token": "wrong"}).status_code == 401
-    ok = client.post("/do", json={"action": "list_folder", "args": {}}, headers={"X-Pocket-Token": "k" * 32})
+                       headers={"X-Jako-Token": "wrong"}).status_code == 401
+    ok = client.post("/do", json={"action": "list_folder", "args": {}}, headers={"X-Jako-Token": "k" * 32})
     assert "Documents" in ok.json()["text"]
     with pytest.raises(SystemExit):
         H.create_app("short")
@@ -373,7 +373,7 @@ def test_window_opens_on_localhost_where_the_microphone_is_allowed():
 def test_team_status_questions_get_the_instant_report():
     from jako.brain import is_roll_call
     for t in ["status of team report", "team status", "what's the team status", "Avengers, status update",
-              "give me the team report", "jako wake up"]:
+              "give me the team report", "pocket wake up"]:
         assert is_roll_call(t), t
     for t in ["remind me to send the status report to my manager tomorrow at nine please ok",
               "open github", "what's the weather"]:
