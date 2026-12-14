@@ -107,6 +107,11 @@
                      background:var(--card); padding:10px; border-radius:16px; border:1px solid var(--line); box-shadow:var(--shadow); backdrop-filter:blur(16px); }
   body.chat .tools.open { display:flex; }
   body.chat .tools .btn, body.chat .tools select { box-shadow:none; text-align:left; }
+  body.chat #listenbtn, body.chat #clapbtn, body.chat #motionbtn, body.chat #voicebtn { display:none !important; }
+  .act, #jhlink, #appliedlink, #loginslink, #clearbtn { display:none; }
+  body.chat .act, body.chat #jhlink, body.chat #appliedlink, body.chat #loginslink, body.chat #clearbtn { display:block; text-decoration:none; }
+  body.chat .tools { max-height:calc(100vh - 90px); overflow-y:auto; min-width:220px; }
+  body.chat .act.armed { background:#fde2e1; border-color:#e53935; }
   body.chat #log { display:flex; flex-direction:column; gap:6px; top:calc(62px + env(safe-area-inset-top)); bottom:calc(70px + env(safe-area-inset-bottom));
                    left:50%; right:auto; transform:translateX(-50%); width:min(820px, 100vw); background:transparent; border:none;
                    box-shadow:none; backdrop-filter:none; border-radius:0; padding:14px 12px; z-index:3; }
@@ -167,6 +172,14 @@
     <span id="motionbtn" class="btn" title="Pocket notices when you come back and looks at you (camera stays on this laptop)">🙋 Motion</span>
     <span id="voicebtn" class="btn" title="Teach Pocket your voice so it listens only to you">🎙 My voice</span>
     <span id="logbtn" class="btn" title="Show the conversation">💬 Chat</span>
+    <span class="btn act" data-ask="Show my best open jobs" title="Your best open jobs right now">💼 My open jobs</span>
+    <span class="btn act" data-ask="start applying" data-confirm="Tap again to start applying" title="Switch automatic applying on and run it now">▶️ Start applying</span>
+    <span class="btn act" data-ask="stop applying" title="Switch automatic applying off">⏸️ Stop applying</span>
+    <span class="btn act" data-ask="Is it applying? How many applications today?" title="On or off, and today's numbers">📊 Applying today</span>
+    <a class="btn" id="jhlink" target="_blank" rel="noopener">🗂️ Open Job Hunter</a>
+    <a class="btn" id="appliedlink" target="_blank" rel="noopener">✅ Applied by Pocket</a>
+    <a class="btn" id="loginslink" target="_blank" rel="noopener">🔑 Logins for Pocket</a>
+    <span class="btn" id="clearbtn" title="Remove the messages from this device">🧹 Clear chat</span>
     <span id="pushbtn" class="btn" title="Get Pocket's reports as notifications on this phone or laptop">🔔 Notifications</span>
     <select id="lang" title="Language Pocket listens for"><option value="en-US">English</option><option value="en-IN">English (India)</option><option value="de-DE">Deutsch</option><option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option></select>
   </div>
@@ -205,7 +218,8 @@
 // The installable app: background helper + push notifications (Web Push, free).
 (function () {
   const btn = document.getElementById('pushbtn');
-  const say = t => { const el = document.getElementById('status'); if (el) el.textContent = t; };
+  const say = t => { const el = document.getElementById('status'); if (el) el.textContent = t;
+                     if (window.chatNote) window.chatNote(t); };            // the chat screen shows it as a message
   if (!('serviceWorker' in navigator)) { if (btn) btn.style.display = 'none'; return; }
   navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => {});
   const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
@@ -287,7 +301,23 @@ document.addEventListener('click', e => { if (!$('tools').contains(e.target)) $(
 // "Hey Pocket" hands-free listening: on by default on a laptop, off on a phone (there the mic button is enough).
 let handsFree = !matchMedia('(pointer: coarse)').matches;
 try { const v = localStorage.getItem('pocket-listen'); if (v) handsFree = v === 'on'; } catch (e) {}
+if (CHAT) { handsFree = false; clapOn = false; motionOn = false; }     // chat screen: tap the mic instead
 $('listenbtn').classList.toggle('on', handsFree);
+// quick actions in the ⋮ menu: they send Pocket a message (a silent, typed one)
+const JH = location.origin.replace('//jako.', '//');
+$('jhlink').href = JH + '/'; $('appliedlink').href = JH + '/applications'; $('loginslink').href = JH + '/logins';
+for (const b of document.querySelectorAll('.act')) b.onclick = e => {
+  e.stopPropagation();
+  if (b.dataset.confirm && !b.classList.contains('armed')) {            // starting sends real applications: tap twice
+    const old = b.textContent; b.classList.add('armed'); b.textContent = '⚠️ ' + b.dataset.confirm;
+    setTimeout(() => { b.classList.remove('armed'); b.textContent = old; }, 4000); return;
+  }
+  if (b.classList.contains('armed')) { b.classList.remove('armed'); b.textContent = '▶️ Start applying'; }
+  $('tools').classList.remove('open'); ask(b.dataset.ask, null, false);
+};
+$('clearbtn').onclick = () => { try { localStorage.removeItem(CHAT_KEY); } catch (e) {} logEl.innerHTML = '';
+                                $('tools').classList.remove('open');
+                                add('bot', 'Chat cleared. Type a message, or tap the mic and speak.', 'jako', null, true); };
 $('listenbtn').onclick = async () => {
   handsFree = !handsFree; $('listenbtn').classList.toggle('on', handsFree);
   try { localStorage.setItem('pocket-listen', handsFree ? 'on' : 'off'); } catch (e) {}
@@ -354,6 +384,7 @@ function setState(s, text, who) {
   drawMembers();
 }
 const CHAT_KEY = 'pocket-chat';
+window.chatNote = t => { if (CHAT) add('bot', t, 'jako', null, true); $('tools').classList.remove('open'); };
 function add(cls, text, who, at, restoring) {
   hideTyping();
   at = at || Date.now();
