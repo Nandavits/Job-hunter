@@ -28,7 +28,7 @@ log = logging.getLogger("jobhunter")
 # The longest a task may run. A task still going after this is stuck (a site or mailbox that never answers):
 # the worker gives it back to the queue and restarts itself (docker starts it again within seconds).
 LIMITS = {"collect": int(os.environ.get("MULTI_COLLECT_LIMIT", str(150 * 60))), "tailor": 15 * 60,
-          "autoapply": 100 * 60}  # a search takes ~90 min
+          "autoapply": 100 * 60, "adread": 40 * 60, "adcheck": 30 * 60}  # a search takes ~90 min
 DEFAULT_LIMIT = 20 * 60
 
 
@@ -76,6 +76,7 @@ class Worker:
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
             "formanswer": lambda t: self.save_form_answer(t["user_id"], t["payload"]),
             "adcheck": lambda t: self.check_ads(t["user_id"]),
+            "adread": lambda t: self.read_ads(t["user_id"]),
             "import": lambda t: run_import(self.engine, t["user_id"], t["payload"]["rows"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),
             **(handlers or {}),
@@ -95,10 +96,22 @@ class Worker:
     def check_ads(self, user_id: str) -> dict:
         from .adcheck import check_open
         result = check_open(self.engine, self.box, user_id)
-        if result.get("more"):                                   # a big backlog: the next batch right away
-            with self.engine.begin() as conn:
+        with self.engine.begin() as conn:
+            if result.get("more"):                               # a big backlog: the next batch right away
                 queue.enqueue(conn, "adcheck", {}, user_id, priority=3,
                               dedupe_key=f"adcheck:{user_id}:more:{int(time.time())}")
+            elif result.get("for_pocket"):                       # what plain reading could not: Pocket's browser
+                queue.enqueue(conn, "adread", {}, user_id, priority=3,
+                              dedupe_key=f"adread:{user_id}:{int(time.time() // 900)}")
+        return result
+
+    def read_ads(self, user_id: str) -> dict:
+        from .adcheck import read_with_browser
+        result = read_with_browser(self.engine, self.box, user_id)
+        if result.get("more"):
+            with self.engine.begin() as conn:
+                queue.enqueue(conn, "adread", {}, user_id, priority=3,
+                              dedupe_key=f"adread:{user_id}:more:{int(time.time())}")
         return result
 
     def save_form_answer(self, user_id: str, payload: dict) -> dict:

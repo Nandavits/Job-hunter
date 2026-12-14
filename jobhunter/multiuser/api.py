@@ -703,7 +703,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         tabs = "".join(
             f'<a class="{"on" if s == show else ""}" href="/?show={s}{keep}">{label} <span class="pill">{n}</span></a>'
             for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN) - unchecked_n)] +
-            ([("unchecked", "Not checked yet", unchecked_n)] if unchecked_n else []) +
+            ([("unchecked", "Pocket is reading", unchecked_n)] if unchecked_n else []) +
             [(s, s.capitalize(), per_status.get(s, 0)) for s in STATUSES[2:]])
 
         def options(current_value, pairs):

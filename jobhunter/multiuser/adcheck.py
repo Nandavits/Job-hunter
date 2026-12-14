@@ -208,7 +208,72 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
             out["skipped_after_check"] += 1
         elif not _short(r["description"]):
             out["kept_open"] += 1
+    out["for_pocket"] = len([r for r in after.values() if _short(r["description"])])
     out["open_after"] = len([r for r in after.values() if not _short(r["description"])])
     out["waiting_for_ad"] = len([r for r in after.values() if _short(r["description"])])
     log.info("Ad check for %s: %s", user_id, out)
+    return out
+
+
+# ------------------------------------------------------------------ Pocket reads what plain reading could not
+POCKET_TRIED = "Pocket tried"
+COULD_NOT_READ = "ad could not be read"
+BROWSER_LIMIT = 25
+
+
+def read_with_browser(engine, box, user_id: str, *, browser=None, limit: int = BROWSER_LIMIT, client=None,
+                      save=None, pause=None) -> dict:
+    """Pocket opens the jobs whose ad could not be read plainly (job-alert links, LinkedIn, Indeed, ...) in its own
+    browser, reads the ad and lets the fit check decide. A CAPTCHA, a sign-in or a blocked page: it stops there
+    (never gets around it) and the job is skipped as 'ad could not be read' - you don't have to open anything."""
+    from ..collectors import NO_AUTO_READ
+    from ..models import looks_like_ad
+    from .autoapply import LINKEDIN_JOB, clean_title_company, linkedin_ad_text, needs_human, resolve
+    from .fitcheck import save_ad_text
+    save = save or (lambda uid, text: save_ad_text(engine, box, user_id, uid, text, client=client))
+    pause = pause or (lambda: time.sleep(2))
+    rows = [r for r in _open_rows(engine, user_id) if _short(r["description"])]
+    out = {"read": 0, "could_not_read": 0, "more": max(0, len(rows) - limit)}
+    if not rows:
+        return out
+    own_pw = None
+    if browser is None:
+        from playwright.sync_api import sync_playwright
+        own_pw = sync_playwright().start()
+        browser = own_pw.chromium.launch(headless=True)
+    context = browser.new_context(locale="de-DE")
+    try:
+        for r in rows[:limit]:
+            title, _company = clean_title_company(r["title"], r["company"])
+            url = resolve(r.get("apply_url") or r.get("url") or "")
+            text, why = "", ""
+            if not url or NO_AUTO_READ.search(url) or "glassdoor." in url:
+                why = "the site does not allow automatic reading"
+            else:
+                page = context.new_page()
+                try:
+                    page.goto(url, wait_until="domcontentloaded", timeout=45_000)
+                    page.wait_for_timeout(2500)
+                    why = needs_human(page)                   # CAPTCHA / sign-in: stop, never get around it
+                    if not why:
+                        text = linkedin_ad_text(page) if LINKEDIN_JOB.search(page.url or url) else \
+                            page.inner_text("body", timeout=10_000)
+                except Exception as exc:
+                    why = f"page did not open ({type(exc).__name__})"
+                finally:
+                    page.close()
+            if text and looks_like_ad(text, title):
+                save(r["posting_uid"], text[:30000])
+                out["read"] += 1
+            else:
+                _skip(engine, user_id, r["posting_uid"],
+                      f"{COULD_NOT_READ} ({why or 'the page was not the job ad'}; {POCKET_TRIED} {date.today().isoformat()})")
+                out["could_not_read"] += 1
+            pause()
+    finally:
+        context.close()
+        if own_pw is not None:
+            browser.close()
+            own_pw.stop()
+    log.info("Pocket read ads for %s: %s", user_id, out)
     return out

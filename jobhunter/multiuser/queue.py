@@ -42,7 +42,7 @@ def enqueue(conn, kind: str, payload: dict | None = None, user_id: str | None = 
     return conn.execute(insert(tasks).values(**values)).inserted_primary_key[0]
 
 
-OWN_LANE = ("autoapply",)                              # only a worker started for it (it has a browser)
+OWN_LANE = ("autoapply", "adcheck", "adread")                              # only a worker started for it (it has a browser)
 
 
 def claim(engine: Engine, worker: str, kinds: list[str] | None = None) -> dict | None:

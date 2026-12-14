@@ -615,3 +615,23 @@ def test_a_check_without_requirements_never_passes():
     from jobhunter.aicheck import verdict
     v = verdict({"requirements": [], "min_years": None, "german_level": "none"}, {"max_years_experience": 2})
     assert v["skip"].startswith("AI check: no requirements found")
+
+
+def test_pocket_reads_ads_that_plain_reading_could_not(env, site, browser):
+    """You never open anything: Pocket's browser reads the ad; a CAPTCHA page is left alone and the job skipped."""
+    from jobhunter.multiuser import adcheck
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    ok, wall = job(8, title="Data Engineer", desc="Snippet."), job(9, title="Data Engineer", desc="Snippet.")
+    ok.url, wall.url = f"{site}/job_read.html", f"{site}/job_captcha.html"
+    save_postings(engine, [ok, wall], "germany")
+    run_match(engine, a)
+    saved = []
+    out = adcheck.read_with_browser(engine, box, a, browser=browser, save=lambda uid, text: saved.append((uid, text)),
+                                    pause=lambda: None)
+    assert [u for u, _ in saved] == [ok.uid] and "Requirements" in saved[0][1] and out["read"] == 1
+    with engine.connect() as conn:
+        st, why = conn.execute(select(schema.matches.c.status, schema.matches.c.excluded_reason)
+                               .where(schema.matches.c.posting_uid == wall.uid)).first()
+    assert st == "skipped" and why.startswith(adcheck.COULD_NOT_READ) and "CAPTCHA" in why
