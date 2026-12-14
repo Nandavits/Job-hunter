@@ -42,6 +42,29 @@ def page_junk(text: str) -> bool:
     return len(PAGE_JUNK.findall(text)) >= 5 and len(AD_CONTENT.findall(text)) < 2
 
 
+TITLE_STOP = re.compile(r"\b(?:m|w|d|f|x|gn|junior|senior|jr|sr|all|genders?|und|and|the|der|die|das|mit|with|for|"
+                        r"für|im|in|bei|at|remote|homeoffice|vollzeit|teilzeit|festanstellung|keine|berufserfahrung|nötig|"
+                        r"berlin|germany|deutschland)\b|[^\wäöüß ]", re.I)
+LISTING = re.compile(r"\((?:m|w|d|f|x)\s*/\s*(?:m|w|d|f|x)\s*/\s*(?:m|w|d|f|x)\)|job melden|alle jobs|"
+                     r"no result found|keine treffer|0 jobs found", re.I)
+
+
+def looks_like_ad(text: str, title: str = "") -> bool:
+    """Is this page text really the ad of THIS job? Not a cookie page, not a list of many jobs or an empty search
+    page, it talks about the job (tasks / requirements) and names the role."""
+    if not text or len(text) < 300 or page_junk(text):
+        return False
+    if len(LISTING.findall(text)) > 5:                      # a page with many job titles (a search result list)
+        return False
+    if len(AD_CONTENT.findall(text)) < 3:
+        return False
+    words = [w for w in TITLE_STOP.sub(" ", (title or "").lower()).split() if len(w) >= 4]
+    if not words:
+        return True
+    low = text.lower()
+    return any(w in low for w in words)
+
+
 def clean_location(raw: str | None) -> str:
     """Only the place: job sites sometimes put page code or a piece of the ad into the location field,
     e.g. 'Berlin (<ul style="..."><li>In der Rolle a)' becomes 'Berlin'."""

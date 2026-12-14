@@ -233,10 +233,14 @@ def verdict(result: dict, search: dict) -> dict:
     years = result.get("min_years")
     max_years = search.get("max_years_experience")
     skip = ""
+    if not required and not optional:                               # nothing to check: that text was not the ad
+        skip = "AI check: no requirements found (the text read was not the job ad)"
     allowed = int(search.get("ai_max_missing", 0) or 0)            # "show jobs missing 1 required skill"
     blocked = [r["skill"] for r in reqs if r.get("eligibility") and not r.get("candidate_has")]
     if blocked:                                                     # citizenship / permit / must live elsewhere
         skip = "AI check: not eligible - " + ", ".join(blocked[:3])
+    elif skip:
+        pass
     elif len(missing) > allowed and result.get("all_required_needed", True):
         skip = "AI check: missing required " + ", ".join(missing[:6])
     elif (str(search.get("german_ads_up_to", "")).upper() in LEVELS and

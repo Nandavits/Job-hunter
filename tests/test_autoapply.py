@@ -564,7 +564,9 @@ def test_open_jobs_are_read_checked_and_deduplicated(env):
                      .values(status="applied", applied_at="2026-12-10"))
     saved = []
     out = adcheck.check_open(engine, box, a, session=object(),
-                             lookup=lambda r: {"description": "Full ad: Python, SQL, dashboards. " * 20}
+                             lookup=lambda r: {"description": "Cloud Data Engineer at Acme 3. Your tasks: build pipelines. "
+                                                              "Requirements: experience with Python and SQL, a degree. "
+                                                              "Your profile: you have knowledge of dbt. " * 4}
                              if r["company"] == "Acme 3" else None,
                              save=lambda uid, text: saved.append(uid))
     with engine.connect() as conn:
@@ -579,3 +581,37 @@ def test_open_jobs_are_read_checked_and_deduplicated(env):
     assert adcheck.tried_recently(st[nothing.uid][1]) and out["duplicates"] == 2 and out["not_readable"] == 1
     again_out = adcheck.check_open(engine, box, a, session=object(), lookup=lambda r: None, save=saved.append)
     assert again_out["not_readable"] == 1        # only the job whose ad the fake never stored: the unreadable one waits
+
+
+def test_search_pages_are_never_taken_for_the_ad(env):
+    """A job-alert link that lands on a search list or an empty page: not the ad. A job checked from such a page
+    is put back under 'Not checked yet'."""
+    from jobhunter.models import looks_like_ad
+    from jobhunter.multiuser import adcheck
+    listing = ("Stellenmarkt Jobs 26.124 Jobs " + "Expert Architect (w/m/d) Bundesagentur für Arbeit Job melden " * 8 +
+               "Sachbearbeiter (m/w/d) Lübeck Schnellbewerbung Job melden")
+    empty = ("No result found :( Hey Nanda, we couldn't find any matching opportunities based on your search. " * 4)
+    real = ("Junior Data Scientist (m/w/d). Your tasks: build models. Requirements: Python, SQL, statistics. "
+            "Your profile: a degree in data science and first experience with machine learning. " * 3)
+    assert not looks_like_ad(listing, "Junior Data Scientist") and not looks_like_ad(empty, "Data Analyst")
+    assert looks_like_ad(real, "Junior Data Scientist (m/w/d)")
+    assert not looks_like_ad(real, "Payroll Clerk")                           # it must be about THIS role
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    j = job(7, title="Data Engineer", desc="We use Python and SQL every day. " * 12)
+    save_postings(engine, [j], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.postings.update().where(schema.postings.c.uid == j.uid).values(description=listing))
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == j.uid).values(
+            ai_summary="You have: none of the required skills · All required skills: yes · Years not stated (AI check)"))
+    assert adcheck.repair_bad_reads(engine, a) == 1
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.postings.c.description).where(schema.postings.c.uid == j.uid)).scalar() == ""
+
+
+def test_a_check_without_requirements_never_passes():
+    from jobhunter.aicheck import verdict
+    v = verdict({"requirements": [], "min_years": None, "german_level": "none"}, {"max_years_experience": 2})
+    assert v["skip"].startswith("AI check: no requirements found")

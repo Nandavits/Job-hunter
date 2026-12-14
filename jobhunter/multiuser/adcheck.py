@@ -31,6 +31,10 @@ UNREADABLE = "ad not readable"          # excluded_reason of an open job whose a
 RETRY_DAYS = 2
 AD_MIN = 300
 JUNK_COMPANY = ("deine suchergebnisse", "your search results", "?")
+# links that only lead to a sign-in or a search page, never the ad itself (Instahyre, hirist, mail redirects)
+import re as _re
+NO_DIRECT = _re.compile(r"instahyre\.com|hirist\.com|sparkpostmail|postoffice\.|jobmailer\.", _re.I)
+NO_REQUIREMENTS = "none of the required skills · All required skills: yes"   # a check of a page that was no ad
 
 
 def _short(text: str) -> bool:
@@ -113,16 +117,19 @@ def drop_duplicates(engine, user_id: str, rows: list[dict]) -> list[str]:
 def read_ad(session, row: dict, lookup=None) -> str:
     """The full ad text of a job, or '': its own page when allowed, else the company's careers platform."""
     from ..collectors import description_for
-    from ..models import page_junk
+    from ..models import looks_like_ad
+    from .autoapply import clean_title_company
+    title, company = clean_title_company(row.get("title") or "", row.get("company") or "")
+    row = {**row, "title": title, "company": company}
     for url in dict.fromkeys(u for u in (row.get("apply_url"), row.get("url")) if u):
-        if "glassdoor." in url:
+        if "glassdoor." in url or NO_DIRECT.search(url):
             continue
         try:
             text = description_for(session, url)
         except Exception as exc:
             log.debug("Ad page %s not read: %s", url, exc)
             text = ""
-        if len(text or "") >= AD_MIN and not page_junk(text):
+        if looks_like_ad(text, title):
             return text
     if lookup is None:
         from .autoapply import company_page
@@ -135,7 +142,32 @@ def read_ad(session, row: dict, lookup=None) -> str:
         log.info("Company page lookup failed for %s: %s", row.get("company"), exc)
         found = {}
     text = found.get("description") or ""
-    return text if len(text) >= AD_MIN and not page_junk(text) else ""
+    return text if looks_like_ad(text, title) else ""
+
+
+def repair_bad_reads(engine, user_id: str) -> int:
+    """Open jobs whose 'ad' was a search list or an empty page (the fit check then found no requirements at all):
+    forget that text and its check, so they wait under 'Not checked yet' again."""
+    from sqlalchemy import delete
+    from ..models import looks_like_ad
+    from .schema import ai_checks
+    m, p = matches.c, postings.c
+    with engine.connect() as conn:
+        rows = conn.execute(select(m.posting_uid, p.title, p.description, m.ai_summary)
+                            .join(postings, p.uid == m.posting_uid)
+                            .where(and_(m.user_id == user_id, m.status.in_(OPEN)))).all()
+    bad = [r for r in rows if not _short(r.description) and NO_REQUIREMENTS in (r.ai_summary or "")
+           and not looks_like_ad(r.description, r.title)]          # proof: the check found nothing to check
+    for r in bad:
+        with engine.begin() as conn:
+            conn.execute(update(postings).where(postings.c.uid == r.posting_uid).values(description=""))
+            conn.execute(delete(ai_checks).where(and_(ai_checks.c.user_id == user_id,
+                                                      ai_checks.c.posting_uid == r.posting_uid)))
+            conn.execute(update(matches).where(and_(m.user_id == user_id, m.posting_uid == r.posting_uid))
+                         .values(ai_summary="", excluded_reason=f"{UNREADABLE} (tried {date.today().isoformat()})"))
+    if bad:
+        log.info("Repaired %d open jobs of %s whose 'ad' was not the job ad", len(bad), user_id)
+    return len(bad)
 
 
 def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=None, limit: int = BATCH,
@@ -143,8 +175,9 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
     """One batch for one user. Returns counts; 'more' > 0 when another batch is needed."""
     from .fitcheck import run_fitcheck, save_ad_text
     save = save or (lambda uid, text: save_ad_text(engine, box, user_id, uid, text, client=client))
+    repaired = repair_bad_reads(engine, user_id)
     rows = _open_rows(engine, user_id)
-    out = {"open_before": len(rows), "duplicates": 0, "ads_read": 0, "skipped_after_check": 0,
+    out = {"repaired": repaired, "open_before": len(rows), "duplicates": 0, "ads_read": 0, "skipped_after_check": 0,
            "kept_open": 0, "not_readable": 0, "more": 0}
     out["duplicates"] = len(drop_duplicates(engine, user_id, rows))
     rows = _open_rows(engine, user_id)
