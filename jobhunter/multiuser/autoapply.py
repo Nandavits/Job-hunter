@@ -255,7 +255,10 @@ def user_context(api_key: str, answers_dir: Path):
             os.environ["ANTHROPIC_API_KEY"] = old_key
 
 
-def _log(engine, user_id: str, posting_uid: str, outcome: str, detail: str, url: str = "", shot_key: str = "") -> None:
+def _log(engine, user_id: str, posting_uid: str, outcome: str, detail: str, url: str = "", shot_key: str = "",
+         test: bool = False) -> None:
+    if test and not outcome.startswith("test"):          # a test run's findings never stop a real run
+        outcome = f"test-{outcome}"[:16]
     with engine.begin() as conn:
         conn.execute(insert(apply_log).values(user_id=user_id, posting_uid=posting_uid, at=now(), outcome=outcome,
                                               detail=detail[:1000], url=(url or "")[:1000], shot_key=shot_key))
@@ -277,7 +280,7 @@ def candidates(engine, user_id: str, limit: int = 200) -> list[dict]:
     out = []
     for r in rows:
         past = tried.get(r["posting_uid"], [])
-        if any(o not in ("error", "test") for o in past) or past.count("error") >= 2:
+        if any(o != "error" and not o.startswith("test") for o in past) or past.count("error") >= 2:
             continue
         out.append(dict(r))
     return out
@@ -449,7 +452,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                             log.info("Company page lookup failed for %s: %s", name, exc)
                         if not found:
                             _log(engine, user_id, row["posting_uid"], "blocked",
-                                 "job-board link: the job was not found on the company's own careers page", url)
+                                 "job-board link: the job was not found on the company's own careers page", url,
+                                 test=not submit)
                             summary["blocked"].append((name, "job-board link: not found on the company's own page"))
                             continue
                         url = found["url"]
@@ -463,7 +467,7 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         page.wait_for_timeout(2500)
                         wall = needs_human(page)              # a CAPTCHA or sign-in first: no AI cost spent
                         if wall:
-                            _log(engine, user_id, row["posting_uid"], "blocked", wall, page.url or url)
+                            _log(engine, user_id, row["posting_uid"], "blocked", wall, page.url or url, test=not submit)
                             summary["blocked"].append((name, wall))
                             continue
                         # 1) the full ad, so the fit check reads the real requirements
@@ -481,7 +485,7 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                                 run_fitcheck(engine, box, user_id, client=client, only=row["posting_uid"])
                         ok, why = fits(engine, user_id, row["posting_uid"])
                         if not ok:
-                            _log(engine, user_id, row["posting_uid"], "skipped", why, url)
+                            _log(engine, user_id, row["posting_uid"], "skipped", why, url, test=not submit)
                             summary["skipped"].append((name, why))
                             continue
                         # 2) the tailored CV + letter (made now, only for a job that fits)
@@ -492,7 +496,7 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                                     matches.c.user_id == user_id, matches.c.posting_uid == row["posting_uid"]))).first()
                             row.update(cv_key=keys.cv_key if keys else "", letter_key=keys.letter_key if keys else "")
                         if not row.get("cv_key"):
-                            _log(engine, user_id, row["posting_uid"], "error", "the tailored CV could not be made", url)
+                            _log(engine, user_id, row["posting_uid"], "error", "the tailored CV could not be made", url, test=not submit)
                             summary["error"].append((name, "the tailored CV could not be made"))
                             continue
                         folder = tmp / row["posting_uid"]
@@ -515,14 +519,14 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                                                                             matches.c.posting_uid == row["posting_uid"]))
                                                  .values(status="applied", applied_at=date.today().isoformat()))
                         _log(engine, user_id, row["posting_uid"], result["outcome"], result["detail"],
-                             result["page"].url or url, shot_key)
+                             result["page"].url or url, shot_key, test=not submit)
                         summary[result["outcome"] if result["outcome"] in summary else "error"].append(
                             (name, result["detail"]))
                         if result["outcome"] in ("applied", "unconfirmed"):
                             pause()
                     except Exception as exc:
                         detail = f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}"
-                        _log(engine, user_id, row["posting_uid"], "error", detail, url)
+                        _log(engine, user_id, row["posting_uid"], "error", detail, url, test=not submit)
                         summary["error"].append((name, detail))
                     finally:
                         try:

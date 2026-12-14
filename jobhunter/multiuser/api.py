@@ -1162,6 +1162,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                 f'confirmation · {count.get("blocked", 0)} need you · {count.get("skipped", 0)} skipped</p>'
                 f'<form method="post" action="/applications/test"><button class="btn g sm">Test run: fill up to 10 '
                 f'forms but do not send them</button></form></div>')
+        for k, (label, cls) in list(names.items()):
+            names.setdefault(f"test-{k}"[:16], ("🧪 Test: " + label.split(" ", 1)[1], ""))
         body = "".join(
             f'<tr><td class="muted">{time.strftime("%d %b %H:%M", time.localtime(r.at))}</td>'
             f'<td>{esc((r.title or "") + " – " + (r.company or ""))}</td>'

@@ -238,3 +238,16 @@ def test_a_test_run_fills_but_never_sends(env, site, browser, quiet_ai, monkeypa
     real = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
                                    lookup=lambda row: None)
     assert real["applied"] == 1
+
+
+def test_test_run_findings_do_not_stop_real_runs(env, site, browser, quiet_ai, monkeypatch):
+    from jobhunter.multiuser import autoapply, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(6, "job_login.html")], autoapply=True)
+    autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                            lookup=lambda row: None, submit=False)
+    assert list(outcomes(engine, a).values())[0][0] == "test-blocked"
+    real = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                   lookup=lambda row: None)
+    assert real["blocked"] == 1                                          # tried for real despite the test
