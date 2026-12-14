@@ -236,7 +236,7 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
     def app_file(name: str):
         if name not in APP_FILES:
             raise HTTPException(404, "not found")
-        headers = {"Cache-Control": "no-cache"} if name == "sw.js" else {"Cache-Control": "max-age=86400"}
+        headers = {"Cache-Control": "no-cache"} if name in ("sw.js", "manifest.webmanifest") else {"Cache-Control": "max-age=86400"}
         if name == "sw.js":
             headers["Service-Worker-Allowed"] = "/"
         return FileResponse(STATIC / name, media_type=APP_FILES[name], headers=headers)
