@@ -67,17 +67,39 @@ class Worker:
         self.current: tuple[dict, float] | None = None    # the task being done and when it started
         self.handlers = {
             "collect": lambda t: run_collect(self.engine, box=self.box, check_expiry=True),
-            "match": lambda t: {**run_match(self.engine, t["user_id"]), "cvs_queued": queue_auto_cvs(self.engine, t["user_id"])},
+            "match": lambda t: {**run_match(self.engine, t["user_id"]), "cvs_queued": queue_auto_cvs(self.engine, t["user_id"]),
+                                "ads": self.queue_adcheck(t["user_id"])},
             "fitcheck": lambda t: run_fitcheck(self.engine, self.box, t["user_id"]),
             "autoapply": lambda t: self.run_autoapply(t["user_id"], test=bool(t["payload"].get("test"))),
             "adtext": lambda t: save_ad_text(self.engine, self.box, t["user_id"], t["payload"]["posting"],
                                              t["payload"]["text"]),
             "close": lambda t: close_reported(self.engine, t["payload"]["posting"]),
             "formanswer": lambda t: self.save_form_answer(t["user_id"], t["payload"]),
+            "adcheck": lambda t: self.check_ads(t["user_id"]),
             "import": lambda t: run_import(self.engine, t["user_id"], t["payload"]["rows"]),
             "tailor": lambda t: run_tailor(self.engine, self.files, self.box, t["user_id"], t["payload"]["posting"], auto=bool(t["payload"].get("auto"))),
             **(handlers or {}),
         }
+
+    def queue_adcheck(self, user_id: str) -> bool:
+        """After scoring: read and check the new open jobs (Pocket's owner only: it uses the AI key)."""
+        from sqlalchemy import select
+        from .schema import users
+        with self.engine.begin() as conn:
+            role = conn.execute(select(users.c.role).where(users.c.id == user_id)).scalar()
+            if role != "admin":
+                return False
+            return queue.enqueue(conn, "adcheck", {}, user_id, priority=3,
+                                 dedupe_key=f"adcheck:{user_id}:{int(time.time() // 900)}") is not None
+
+    def check_ads(self, user_id: str) -> dict:
+        from .adcheck import check_open
+        result = check_open(self.engine, self.box, user_id)
+        if result.get("more"):                                   # a big backlog: the next batch right away
+            with self.engine.begin() as conn:
+                queue.enqueue(conn, "adcheck", {}, user_id, priority=3,
+                              dedupe_key=f"adcheck:{user_id}:more:{int(time.time())}")
+        return result
 
     def save_form_answer(self, user_id: str, payload: dict) -> dict:
         """Pocket's chat saves an answer through the queue (this worker owns the files)."""

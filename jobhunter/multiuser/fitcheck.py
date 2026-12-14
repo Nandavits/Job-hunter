@@ -15,6 +15,8 @@ profile changes. Settings changes (years, German) are applied again for free. A 
 """
 from __future__ import annotations
 
+import yaml
+
 import json
 import logging
 import os
@@ -45,6 +47,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
         sealed = conn.execute(select(secrets_table.c.value).where(and_(
             secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).scalar()
+        mine = yaml.safe_load(prof["config_yaml"] or "") if prof else {}
+        recheck_low = bool(((mine or {}).get("search") or {}).get("ai_recheck_low_scores"))   # the AI decides
         rows = [dict(r) for r in conn.execute(
             select(matches.c.posting_uid, matches.c.status, matches.c.excluded_reason, matches.c.score,
                    ai_checks.c.result.label("ai_check"), ai_checks.c.key.label("ai_key"),
@@ -55,7 +59,9 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
             .where(and_(matches.c.user_id == user_id, postings.c.closed.is_(False),
                         (postings.c.uid == only) if only else True,
                         (matches.c.status.in_(OPEN)) |
-                        ((matches.c.status == "skipped") & matches.c.excluded_reason.like("AI check%")),
+                        ((matches.c.status == "skipped") & matches.c.excluded_reason.like("AI check%")) |
+                        ((matches.c.status == "skipped") & matches.c.excluded_reason.like("low match score%")
+                         & recheck_low),
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
             .order_by(matches.c.score.desc())).mappings()]
     if not prof or not (sealed or client):

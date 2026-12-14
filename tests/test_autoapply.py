@@ -540,3 +540,42 @@ def test_questions_from_earlier_reports_are_picked_up(env):
     qs = {e["question"]: e for e in formanswers.pending(files, a)}
     assert set(qs) == {"Gehaltsvorstellung", "Kündigungsfrist"} and qs["Kündigungsfrist"]["jobs"] == ["Acme 4 - Data Engineer"]
     assert formanswers.backfill_from_log(engine, files, a) == 0                   # once
+
+
+def test_open_jobs_are_read_checked_and_deduplicated(env):
+    """Before a job counts as Open: duplicates go, the ad is read (or looked up), unreadable ones wait."""
+    from jobhunter.multiuser import adcheck
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    snip = "Snippet only."
+    one = job(1, title="Data Engineer", desc=snip)
+    twin = job(2, title="Junior Data Engineer (m/w/d)", desc="We use Python and SQL every day. " * 12)
+    twin.company = "Acme 1 GmbH"                                   # the same role on another site, with the full ad
+    lookup_me = job(3, title="Cloud Data Engineer", desc=snip)
+    nothing = job(4, title="Big Data Engineer", desc=snip)
+    done = job(5, title="Data Engineer")
+    again = job(6, title="Junior Data Engineer (m/w/d)", desc=snip)
+    again.company = "Acme 5 SE"                                    # a repost of a job you applied to
+    save_postings(engine, [one, twin, lookup_me, nothing, done, again], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == done.uid)
+                     .values(status="applied", applied_at="2026-12-10"))
+    saved = []
+    out = adcheck.check_open(engine, box, a, session=object(),
+                             lookup=lambda r: {"description": "Full ad: Python, SQL, dashboards. " * 20}
+                             if r["company"] == "Acme 3" else None,
+                             save=lambda uid, text: saved.append(uid))
+    with engine.connect() as conn:
+        st = {r.posting_uid: (r.status, r.excluded_reason) for r in conn.execute(
+            select(schema.matches.c.posting_uid, schema.matches.c.status, schema.matches.c.excluded_reason)
+            .where(schema.matches.c.user_id == a))}
+    assert st[one.uid][0] == "skipped" and "same job as" in st[one.uid][1]       # the copy with the full ad stays
+    assert st[twin.uid][0] == "new"
+    assert st[again.uid][0] == "skipped" and "already applied" in st[again.uid][1]
+    assert saved == [lookup_me.uid] and out["ads_read"] == 1                     # found on the company's site
+    assert st[nothing.uid][0] == "new" and st[nothing.uid][1].startswith(adcheck.UNREADABLE)
+    assert adcheck.tried_recently(st[nothing.uid][1]) and out["duplicates"] == 2 and out["not_readable"] == 1
+    again_out = adcheck.check_open(engine, box, a, session=object(), lookup=lambda r: None, save=saved.append)
+    assert again_out["not_readable"] == 1        # only the job whose ad the fake never stored: the unreadable one waits

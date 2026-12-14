@@ -664,7 +664,17 @@ def create_app(engine=None, files=None, box=None, http=None):
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
                         p.collected_at, p.source, p.sources, p.via, func.length(p.description).label("adlen"))
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
-            q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False))) if show == "open" else q.where(m.status == show) if show in STATUSES else q
+            checked_only = pocket_user(user)        # Pocket's owner: Open = ads that were read and fit-checked
+            short_ad = func.length(func.coalesce(p.description, "")) <= 200
+            unchecked_n = conn.execute(select(func.count()).select_from(matches).join(postings, p.uid == m.posting_uid)
+                                       .where(and_(m.user_id == uid, m.status.in_(OPEN), p.closed.is_(False),
+                                                   short_ad))).scalar() if checked_only else 0
+            if show == "open":
+                q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), ~short_ad if checked_only else True))
+            elif show == "unchecked":
+                q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad))
+            elif show in STATUSES:
+                q = q.where(m.status == show)
             if country != "all":
                 q = q.where(p.region == country)
             if lang != "all":
@@ -692,7 +702,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                      ("age", age)) if v != "all") + ("&sort=score" if sort == "score" else "")
         tabs = "".join(
             f'<a class="{"on" if s == show else ""}" href="/?show={s}{keep}">{label} <span class="pill">{n}</span></a>'
-            for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN))] +
+            for s, label, n in [("open", "Open", sum(per_status.get(x, 0) for x in OPEN) - unchecked_n)] +
+            ([("unchecked", "Not checked yet", unchecked_n)] if unchecked_n else []) +
             [(s, s.capitalize(), per_status.get(s, 0)) for s in STATUSES[2:]])
 
         def options(current_value, pairs):

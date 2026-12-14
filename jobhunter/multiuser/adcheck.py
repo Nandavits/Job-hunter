@@ -1,0 +1,181 @@
+"""Check every open job before it counts as Open: read the full ad, fit-check it, and drop duplicates.
+
+For each open job of one user:
+  1. duplicates - already applied to (by you, Muse or Pocket, also a repost or the same role on another site),
+     or the same role at the same company is open twice: the copy with the most ad text stays, the others are
+     skipped as "duplicate".
+  2. a job with only a snippet (job-alert email, job search API): the full ad is read from its page when the
+     site allows it (never englishjobs/Jooble/Adzuna redirects, never Glassdoor), else the same job is looked
+     up on the company's own careers platform (Greenhouse, Personio, Lever, ...).
+  3. the fit check reads the full ad: missing required skill, German above your limit (B2) or too many years
+     -> skipped; all required skills yes -> stays open (never skipped for that).
+  4. an ad that could not be read stays out of "Open" (shown under "Not checked yet") and is tried again after
+     two days.
+
+Runs as a background task ("adcheck") after each scoring round, in batches of BATCH jobs.
+"""
+from __future__ import annotations
+
+import logging
+import time
+from datetime import date
+
+from sqlalchemy import and_, select, update
+
+from .schema import matches, postings
+
+log = logging.getLogger("jobhunter")
+OPEN = ("new", "prepared")
+BATCH = 30
+UNREADABLE = "ad not readable"          # excluded_reason of an open job whose ad could not be read
+RETRY_DAYS = 2
+AD_MIN = 300
+JUNK_COMPANY = ("deine suchergebnisse", "your search results", "?")
+
+
+def _short(text: str) -> bool:
+    return len(text or "") <= 200
+
+
+def tried_recently(reason: str) -> bool:
+    """'ad not readable (tried 2026-12-14)' within RETRY_DAYS."""
+    if not (reason or "").startswith(UNREADABLE):
+        return False
+    try:
+        day = date.fromisoformat(reason.rsplit("tried ", 1)[1].strip(" )"))
+    except (IndexError, ValueError):
+        return False
+    return (date.today() - day).days < RETRY_DAYS
+
+
+def _open_rows(engine, user_id: str) -> list[dict]:
+    m, p = matches.c, postings.c
+    with engine.connect() as conn:
+        return [dict(r) for r in conn.execute(
+            select(m.posting_uid, m.status, m.score, m.excluded_reason, m.cv_key, p.title, p.company, p.location,
+                   p.url, p.apply_url, p.description, p.collected_at)
+            .join(postings, p.uid == m.posting_uid)
+            .where(and_(m.user_id == user_id, m.status.in_(OPEN), p.closed.is_(False)))).mappings()]
+
+
+def _skip(engine, user_id: str, posting_uid: str, why: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))
+                     .values(status="skipped", excluded_reason=why[:300]))
+
+
+def _mark(engine, user_id: str, posting_uid: str, reason: str) -> None:
+    with engine.begin() as conn:
+        conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))
+                     .values(excluded_reason=reason[:300]))
+
+
+def drop_duplicates(engine, user_id: str, rows: list[dict]) -> list[str]:
+    """Skip open jobs that were already applied to, or that are the same role at the same company as another
+    open job (the copy with the most ad text stays). Returns the skipped posting ids."""
+    from .autoapply import _norm_title, applied_before, clean_title_company, norm_company, same_job
+    gone = []
+    with engine.connect() as conn:
+        for r in rows:
+            title, company = clean_title_company(r["title"], r["company"])
+            why = applied_before(conn, user_id, title, company, r["posting_uid"])
+            if why:
+                _skip(engine, user_id, r["posting_uid"], f"duplicate: {why}")
+                gone.append(r["posting_uid"])
+    groups: list[list[dict]] = []
+    for r in rows:
+        if r["posting_uid"] in gone:
+            continue
+        title, company = clean_title_company(r["title"], r["company"])
+        key = norm_company(company)
+        if not key or any(j in (company or "").lower() for j in JUNK_COMPANY) or not _norm_title(title):
+            continue
+        r["_t"], r["_c"] = title, key
+        for g in groups:
+            if g[0]["_c"] == key and same_job(g[0]["_t"], title) >= 0.9:
+                g.append(r)
+                break
+        else:
+            groups.append([r])
+    for g in groups:
+        if len(g) < 2:
+            continue
+        g.sort(key=lambda r: (len(r["description"] or ""), bool(r["cv_key"]), r["status"] == "prepared",
+                              r["score"] or 0, r["collected_at"] or 0), reverse=True)
+        keep = g[0]
+        for r in g[1:]:
+            _skip(engine, user_id, r["posting_uid"],
+                  f"duplicate: same job as {keep['posting_uid'][:10]} ({keep['title'][:60]})")
+            gone.append(r["posting_uid"])
+    return gone
+
+
+def read_ad(session, row: dict, lookup=None) -> str:
+    """The full ad text of a job, or '': its own page when allowed, else the company's careers platform."""
+    from ..collectors import description_for
+    from ..models import page_junk
+    for url in dict.fromkeys(u for u in (row.get("apply_url"), row.get("url")) if u):
+        if "glassdoor." in url:
+            continue
+        try:
+            text = description_for(session, url)
+        except Exception as exc:
+            log.debug("Ad page %s not read: %s", url, exc)
+            text = ""
+        if len(text or "") >= AD_MIN and not page_junk(text):
+            return text
+    if lookup is None:
+        from .autoapply import company_page
+
+        def lookup(r):
+            return company_page(session, r["title"], r["company"], r.get("location") or "")
+    try:
+        found = lookup(row) or {}
+    except Exception as exc:
+        log.info("Company page lookup failed for %s: %s", row.get("company"), exc)
+        found = {}
+    text = found.get("description") or ""
+    return text if len(text) >= AD_MIN and not page_junk(text) else ""
+
+
+def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=None, limit: int = BATCH,
+               save=None) -> dict:
+    """One batch for one user. Returns counts; 'more' > 0 when another batch is needed."""
+    from .fitcheck import run_fitcheck, save_ad_text
+    save = save or (lambda uid, text: save_ad_text(engine, box, user_id, uid, text, client=client))
+    rows = _open_rows(engine, user_id)
+    out = {"open_before": len(rows), "duplicates": 0, "ads_read": 0, "skipped_after_check": 0,
+           "kept_open": 0, "not_readable": 0, "more": 0}
+    out["duplicates"] = len(drop_duplicates(engine, user_id, rows))
+    rows = _open_rows(engine, user_id)
+    todo = [r for r in rows if _short(r["description"]) and not tried_recently(r["excluded_reason"] or "")]
+    out["more"] = max(0, len(todo) - limit)
+    if todo and session is None:
+        from ..collectors.base import make_session
+        session = make_session()
+    for r in todo[:limit]:
+        text = read_ad(session, r, lookup)
+        if not text:
+            _mark(engine, user_id, r["posting_uid"], f"{UNREADABLE} (tried {date.today().isoformat()})")
+            out["not_readable"] += 1
+            continue
+        out["ads_read"] += 1
+        save(r["posting_uid"], text)
+        time.sleep(0.2)
+    # full ads that were never fit-checked (or read just now): the check decides
+    try:
+        run_fitcheck(engine, box, user_id, client=client)
+    except Exception as exc:
+        log.warning("Fit check after reading ads failed for %s: %s", user_id, exc)
+    after = {r["posting_uid"]: r for r in _open_rows(engine, user_id)}
+    read_now = [r["posting_uid"] for r in todo[:limit]]
+    for uid in read_now:
+        r = after.get(uid)
+        if r is None:
+            out["skipped_after_check"] += 1
+        elif not _short(r["description"]):
+            out["kept_open"] += 1
+    out["open_after"] = len([r for r in after.values() if not _short(r["description"])])
+    out["waiting_for_ad"] = len([r for r in after.values() if _short(r["description"])])
+    log.info("Ad check for %s: %s", user_id, out)
+    return out

@@ -34,6 +34,9 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "applying to a job, call job_details: if it says 'already applied' or 'Pocket is applying to this "
                 "now', do not apply. Right after sending an application, call set_status applied (or "
                 "add_application for a job not in the list) so Pocket never applies to it again. "
+                "CHECKED JOBS: 'open' lists jobs whose full ad Job Hunter read and fit-checked (apply to these); "
+                "'unchecked' lists open jobs whose ad Job Hunter could not read: read the ad in your browser and "
+                "send it with save_ad_text, the fit check then opens or skips it. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")
@@ -41,7 +44,7 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
 TOOLS = [
     {"name": "list_jobs", "description": "List jobs in the user's Job Hunter list, best or newest first.",
      "inputSchema": {"type": "object", "properties": {
-         "status": {"type": "string", "enum": ["open", "all"] + STATUSES, "default": "open",
+         "status": {"type": "string", "enum": ["open", "unchecked", "all"] + STATUSES, "default": "open",
                     "description": "open = new + CV prepared (not applied yet); prepared = open jobs whose tailored CV is ready"},
          "sort": {"type": "string", "enum": ["newest", "best"], "default": "newest"},
          "posted_within_days": {"type": "integer", "minimum": 1, "maximum": 60},
@@ -202,14 +205,17 @@ def _line(r) -> str:
             f"{r['status']} · posted {when}{note}\n  {r.get('apply_url') or r.get('url') or ''}")
 
 
-def _list(conn, user_id: str, args: dict, query: str = "") -> str:
+def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = False) -> str:
     m, p = matches.c, postings.c
     q = (select(m.posting_uid, m.status, m.score, p.company, p.title, p.location, p.url, p.apply_url, p.posted_at,
                 p.description, p.collected_at)
          .join(postings, p.uid == m.posting_uid).where(m.user_id == user_id))
     status = args.get("status") or ("all" if query else "open")
-    if status == "open":
-        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False)))
+    short_ad = func.length(func.coalesce(p.description, "")) <= 200
+    if status == "open":                              # Pocket's owner: open = ads that were read and fit-checked
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), ~short_ad if checked_only else True))
+    elif status == "unchecked":                       # open, but Job Hunter could not read the ad
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad))
     elif status == "prepared":                        # ready to apply: a tailored CV exists and the job is open
         q = q.where(and_(m.status.in_(OPEN), func.coalesce(m.cv_key, "") != "", p.closed.is_(False)))
     elif status in STATUSES:
@@ -265,11 +271,11 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
         return formanswers.answer(store, uid, q, a), False
     with as_user(engine, uid) as conn:
         if name == "list_jobs":
-            return _list(conn, uid, args), False
+            return _list(conn, uid, args, checked_only=user.get("role") == "admin"), False
         if name == "search_jobs":
             if not str(args.get("query") or "").strip():
                 return "Give a word to search for.", True
-            return _list(conn, uid, args, query=str(args["query"]).strip()), False
+            return _list(conn, uid, args, query=str(args["query"]).strip(), checked_only=user.get("role") == "admin"), False
         if name == "stats":
             counts = dict(conn.execute(select(matches.c.status, func.count()).where(matches.c.user_id == uid)
                                        .group_by(matches.c.status)).all())
