@@ -528,3 +528,15 @@ def test_replies_update_the_job_and_notify(env):
         st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.posting_uid == job(3).uid)).scalar()
     assert st == "interview" and out and told and "Interview invite" in told[0] and "Acme 3" in told[0]
     assert b"<m1>" in replies._seen_load(engine, box, a)                 # read emails are remembered (sealed)
+
+
+def test_questions_from_earlier_reports_are_picked_up(env):
+    from jobhunter.multiuser import autoapply, formanswers
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    save_postings(engine, [job(4)], "germany")
+    autoapply._log(engine, a, job(4).uid, "blocked", "needs your answer: Gehaltsvorstellung * | Kündigungsfrist")
+    assert formanswers.backfill_from_log(engine, files, a) == 2
+    qs = {e["question"]: e for e in formanswers.pending(files, a)}
+    assert set(qs) == {"Gehaltsvorstellung", "Kündigungsfrist"} and qs["Kündigungsfrist"]["jobs"] == ["Acme 4 - Data Engineer"]
+    assert formanswers.backfill_from_log(engine, files, a) == 0                   # once

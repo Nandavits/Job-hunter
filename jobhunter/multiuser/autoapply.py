@@ -250,6 +250,18 @@ def find_submit(page, enabled: bool = True):
 
 
 # ------------------------------------------------------------------------------------------- one application
+def _ask_later(questions: list[str], job: dict) -> None:
+    """Keep each question the form asked for the Questions page (answered once, used for every form)."""
+    from ..formfill_ai import ask_later
+    for q in questions:
+        q = (q or "").strip(" *:")
+        if 3 <= len(q) <= 200 and not q.startswith("(unlabelled"):
+            try:
+                ask_later(q, [], job)
+            except Exception:
+                pass
+
+
 def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = True, login=None) -> dict:
     """The job ad is open in `page`. Returns {"outcome", "detail", "page"}; outcome is applied, unconfirmed,
     blocked or error. Never gets around a CAPTCHA, a sign-in or a question it cannot answer."""
@@ -279,9 +291,10 @@ def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = 
     if left:
         return {"outcome": "blocked", "detail": "needs your OK for: " + " | ".join(left[:3]), "page": page}
     missing = empty_required(page)
-    open_questions = [q for q in report.needs_you if "tick yourself" not in q]
+    open_questions = [q for q in report.needs_you if "tick yourself" not in q and "upload yourself" not in q]
     if missing or open_questions:
         items = list(dict.fromkeys(missing + [q.split(" (")[0] for q in open_questions]))[:5]
+        _ask_later(items, job)
         return {"outcome": "blocked", "detail": "needs your answer: " + " | ".join(items), "page": page}
     why = needs_human(page)
     if why:
@@ -290,6 +303,7 @@ def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = 
     if button is None:
         if find_submit(page, enabled=False) is not None:          # greyed out: the form is not complete
             missing = empty_required(page)
+            _ask_later(missing[:5], job)
             return {"outcome": "blocked", "detail": "needs your answer: " + (" | ".join(missing[:5]) or
                     "the form is not complete (its send button stays grey)"), "page": page}
         return {"outcome": "blocked", "detail": "could not find the form's send button", "page": page}
@@ -722,6 +736,11 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
         try:
             with user_context(api_key, tmp):
                 from . import formanswers
+                try:
+                    formanswers.backfill_from_log(engine, files, user_id)
+                    (tmp / "form-answers.json").write_bytes(files.get(answers_key)) if files.exists(answers_key) else None
+                except Exception as exc:
+                    log.info("Questions from earlier reports not added: %s", exc)
                 jobs = candidates(engine, user_id, answered_at=formanswers.last_answered(files, user_id))
                 for n, row in enumerate(jobs):
                     if max_jobs is not None and n >= max_jobs:

@@ -1222,6 +1222,10 @@ def create_app(engine=None, files=None, box=None, http=None):
         if not pocket_user(user):
             return RedirectResponse("/", status_code=303)
         uid = user["id"]
+        try:
+            formanswers.backfill_from_log(engine, files, uid)       # questions from earlier runs' reports
+        except Exception:
+            pass
 
         def row(e, waiting):
             opts = e.get("options") or []

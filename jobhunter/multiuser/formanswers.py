@@ -143,3 +143,31 @@ def listing(files, user_id: str, with_answers: bool = True) -> str:
             lines.append(f"\n{len(done)} saved answer(s):")
             lines += [f"- {e['question']} → {e['answer']}" for e in done]
     return "\n".join(lines)
+
+
+def backfill_from_log(engine, files, user_id: str) -> int:
+    """Questions from earlier runs that are only in the run report ('needs your answer: A | B'): add them as
+    waiting questions. Returns how many were added."""
+    from sqlalchemy import and_, select
+    from .schema import apply_log, postings
+    with engine.connect() as conn:
+        rows = conn.execute(select(apply_log.c.detail, postings.c.title, postings.c.company)
+                            .join(postings, postings.c.uid == apply_log.c.posting_uid, isouter=True)
+                            .where(and_(apply_log.c.user_id == user_id, apply_log.c.outcome == "blocked",
+                                        apply_log.c.detail.like("needs your answer:%")))).all()
+    data, added = load(files, user_id), 0
+    for detail, title, company in rows:
+        for q in detail.split(":", 1)[1].split("|"):
+            q = q.strip(" *:")
+            k = norm(q)
+            if not k or len(q) > 200 or q.startswith("the form is not complete") or q.startswith("(unlabelled"):
+                continue
+            where = f"{company or ''} - {title or ''}".strip(" -")
+            if k not in data:
+                data[k] = {"question": q, "answer": "", "options": [], "jobs": [], "asked": dt.date.today().isoformat()}
+                added += 1
+            if where and where not in data[k]["jobs"]:
+                data[k]["jobs"] = (data[k]["jobs"] + [where])[-5:]
+    if rows:
+        _save(files, user_id, data)
+    return added
