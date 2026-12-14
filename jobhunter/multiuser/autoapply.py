@@ -17,6 +17,7 @@ Hard rules, in code (whatever a page or the AI says):
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -98,6 +99,62 @@ def _form_present(page) -> bool:
         return False
 
 
+VERIFY = re.compile(r"verification code|security (check|code|verification)|enter the code|two[- ]step|2fa|one[- ]time "
+                    r"(code|password)|bestätigungscode|sicherheitscode|code (eingeben|sent)|checkpoint|confirm (it'?s|"
+                    r"that it'?s) you|let'?s do a quick security check", re.I)
+LOGIN_BUTTON = re.compile(r"^\s*(sign ?in|log ?in|anmelden|einloggen|continue|weiter|next|submit|login)\s*$", re.I)
+USER_FIELD = ("input[type=email]:visible, input[autocomplete=username]:visible, input[name*=user i]:visible, "
+              "input[id*=user i]:visible, input[name*=mail i]:visible, input[id*=mail i]:visible, "
+              "input[name=session_key]:visible, input[name*=login i]:visible")
+
+
+def _click_login_button(page) -> bool:
+    for loc in (page.locator("button[type=submit]:visible, input[type=submit]:visible"),
+                page.get_by_role("button", name=LOGIN_BUTTON)):
+        try:
+            if loc.count():
+                loc.first.click(timeout=5000)
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def sign_in(page, creds: dict) -> str:
+    """Sign in with a saved login on the page that asks for it. '' when signed in, else why not.
+    Handles 'email first, then password' forms. Never touches a verification code or CAPTCHA."""
+    for _ in range(3):
+        try:
+            user = page.locator(USER_FIELD).first
+            if user.count() and not user.input_value(timeout=2000):
+                user.fill(creds["username"], timeout=5000)
+            pw = page.locator("input[type=password]:visible").first
+            if pw.count():
+                pw.fill(creds["password"], timeout=5000)
+                _click_login_button(page)
+                break
+            if not _click_login_button(page):          # nothing to press: not a login form we understand
+                return "the sign-in form was not understood"
+        except Exception as exc:
+            return f"sign-in did not work ({str(exc).splitlines()[0][:80]})"
+        page.wait_for_timeout(2500)
+    page.wait_for_timeout(4000)
+    try:
+        text = page.inner_text("body", timeout=5000)[:20000]
+    except Exception:
+        text = ""
+    if VERIFY.search(text) or "/checkpoint" in (page.url or ""):
+        return "the site asks for a verification code (please sign in once yourself)"
+    if needs_human(page).startswith("CAPTCHA"):
+        return "CAPTCHA at sign-in"
+    try:
+        if page.locator("input[type=password]:visible").count():
+            return "sign-in failed: please check the saved login on the Logins page"
+    except Exception:
+        pass
+    return ""
+
+
 def confirmed(page) -> bool:
     try:
         text = page.inner_text("body", timeout=8000)[:30000]
@@ -177,7 +234,7 @@ def find_submit(page):
 
 
 # ------------------------------------------------------------------------------------------- one application
-def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = True) -> dict:
+def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = True, login=None) -> dict:
     """The job ad is open in `page`. Returns {"outcome", "detail", "page"}; outcome is applied, unconfirmed,
     blocked or error. Never gets around a CAPTCHA, a sign-in or a question it cannot answer."""
     from ..autofill import FillReport, fill_page, manual_only, open_application_form
@@ -186,6 +243,13 @@ def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = 
     if why:
         return {"outcome": "blocked", "detail": why, "page": page}
     page = open_application_form(page, report)
+    why = needs_human(page)
+    if why.startswith("needs a sign-in") and login:
+        why = login(page) or needs_human(page)
+        if not why and not _form_present(page):
+            page = open_application_form(page, report)
+    if why:
+        return {"outcome": "blocked", "detail": why, "page": page}
     if manual_only(page.url):
         return {"outcome": "blocked", "detail": "site does not allow automated browsers (Workday / SuccessFactors)",
                 "page": page}
@@ -234,6 +298,121 @@ def apply_on_page(page, job: dict, profile: dict, docs: dict, *, submit: bool = 
         return {"outcome": "blocked", "detail": "the site did not accept the form: " +
                 " | ".join([a.strip()[:80] for a in alerts if a.strip()] + errors)[:300], "page": page}
     return {"outcome": "unconfirmed", "detail": "sent, but the site showed no clear confirmation", "page": page}
+
+
+# ------------------------------------------------------------------------------------------- LinkedIn Easy Apply
+LINKEDIN_JOB = re.compile(r"https?://([\w.]*\.)?linkedin\.com/(comm/)?jobs/view/(\d+)", re.I)
+LI_NEXT = re.compile(r"^\s*(next|continue( to next step)?|review( your application)?|weiter|überprüfen|nächster schritt)\s*$", re.I)
+LI_SUBMIT = re.compile(r"^\s*(submit application|bewerbung (senden|absenden|einreichen))\s*$", re.I)
+LI_SENT = re.compile(r"application (was )?sent|your application was sent|application submitted|"
+                     r"bewerbung (wurde )?(gesendet|übermittelt|eingereicht)", re.I)
+
+
+def linkedin_ad_text(page) -> str:
+    for sel in ("#job-details", ".jobs-description__content", ".jobs-box__html-content", ".description__text", "main"):
+        try:
+            loc = page.locator(sel).first
+            if loc.count():
+                text = loc.inner_text(timeout=4000)
+                if len(text) > 300:
+                    return text
+        except Exception:
+            continue
+    try:
+        return page.inner_text("body", timeout=5000)
+    except Exception:
+        return ""
+
+
+def _untick_follow(page) -> None:
+    """Never follow companies on LinkedIn (Nan's standing rule): untick 'Follow <company>' before sending."""
+    try:
+        boxes = page.locator("[role=dialog] input[type=checkbox]")
+        for i in range(boxes.count()):
+            box = boxes.nth(i)
+            label = box.evaluate("e => ((e.labels && e.labels[0] && e.labels[0].innerText) || "
+                                 "(e.closest('label') || {}).innerText || e.id || '')")
+            if re.search(r"follow|folgen", label or "", re.I) and box.is_checked():
+                try:
+                    box.uncheck(timeout=3000)
+                except Exception:
+                    box.click(timeout=3000, force=True)
+    except Exception:
+        pass
+
+
+def linkedin_apply(page, job: dict, profile: dict, docs: dict, *, submit: bool = True, login=None) -> dict:
+    """LinkedIn job page (signed in). Easy Apply: walk the steps and send; plain Apply: the company's own form."""
+    from ..autofill import FillReport, fill_page
+    easy = page.get_by_role("button", name=re.compile(r"easy apply|einfach bewerben", re.I))
+    try:
+        has_easy = easy.count() and easy.first.is_visible()
+    except Exception:
+        has_easy = False
+    if not has_easy:
+        other = page.get_by_role("button", name=re.compile(r"^\s*apply\b|^\s*bewerben", re.I))
+        try:
+            if other.count() and other.first.is_visible():
+                with page.context.expect_page(timeout=10_000) as tab:
+                    other.first.click()
+                company = tab.value
+                company.wait_for_load_state("domcontentloaded", timeout=30_000)
+                company.wait_for_timeout(2500)
+                return apply_on_page(company, job, profile, docs, submit=submit, login=login)
+        except Exception as exc:
+            return {"outcome": "blocked", "detail": f"LinkedIn Apply did not open the company page ({str(exc)[:60]})",
+                    "page": page}
+        return {"outcome": "blocked", "detail": "no Apply button on LinkedIn (job closed?)", "page": page}
+    easy.first.click(timeout=8000)
+    page.wait_for_timeout(2500)
+    report, seen = FillReport(), []
+    for _ in range(10):
+        dialog = page.locator("[role=dialog]").first
+        fill_page(page, job, profile, docs, [], report)
+        sub_btn = dialog.get_by_role("button", name=LI_SUBMIT)
+        if sub_btn.count() and sub_btn.first.is_visible():
+            missing = empty_required(page)
+            if missing:
+                return {"outcome": "blocked", "detail": "needs your answer: " + " | ".join(missing[:5]), "page": page}
+            _untick_follow(page)
+            if not submit:
+                return {"outcome": "ready", "detail": "LinkedIn Easy Apply filled, not sent (test)", "page": page}
+            sub_btn.first.click(timeout=8000)
+            for _ in range(6):
+                page.wait_for_timeout(2000)
+                try:
+                    if LI_SENT.search(page.inner_text("body", timeout=4000)[:30000]):
+                        return {"outcome": "applied", "detail": f"sent with LinkedIn Easy Apply; filled "
+                                f"{len(report.filled)} fields, uploaded {len(report.uploaded)} files", "page": page}
+                except Exception:
+                    pass
+            return {"outcome": "unconfirmed", "detail": "Easy Apply sent, no confirmation seen", "page": page}
+        nxt = dialog.get_by_role("button", name=LI_NEXT)
+        if not (nxt.count() and nxt.first.is_visible()):
+            return {"outcome": "blocked", "detail": "Easy Apply step not understood", "page": page}
+        try:
+            step = dialog.inner_text(timeout=3000)[:400]
+        except Exception:
+            step = ""
+        if step in seen:                               # the same step again: a field it could not answer
+            missing = empty_required(page)
+            return {"outcome": "blocked", "detail": "needs your answer: " + (" | ".join(missing[:5]) or
+                    "a question on LinkedIn Easy Apply"), "page": page}
+        seen.append(step)
+        nxt.first.click(timeout=8000)
+        page.wait_for_timeout(2000)
+    return {"outcome": "blocked", "detail": "Easy Apply has too many steps", "page": page}
+
+
+def ensure_linkedin(context, page, creds: dict | None) -> str:
+    """'' when signed in to LinkedIn (remembered session or saved login), else why not."""
+    if any(c.get("name") == "li_at" for c in context.cookies("https://www.linkedin.com")):
+        return ""
+    if not creds:
+        return f"{'needs your login for '}linkedin.com (add it on the Logins page)"
+    page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60_000)
+    page.wait_for_timeout(2000)
+    return sign_in(page, creds)
 
 
 # ------------------------------------------------------------------------------------------- the run
@@ -430,6 +609,25 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
         own_pw = sync_playwright().start()
         browser = own_pw.chromium.launch(headless=True)
     answers_key = f"users/{user_id}/autoapply/form-answers.json"
+    state_key = f"users/{user_id}/autoapply/session.sealed"
+    from . import sitelogins
+    state = None
+    if files.exists(state_key):
+        try:
+            state = json.loads(box.open(files.get(state_key).decode()))
+        except Exception:
+            state = None
+    context = browser.new_context(viewport={"width": 1366, "height": 900}, locale="en-US", storage_state=state)
+    asked_logins: set[str] = set()
+
+    def login(page) -> str:
+        """'' when signed in; else why not (and the site goes on the Logins page)."""
+        site = sitelogins.site_of(page.url)
+        creds = sitelogins.get(engine, box, user_id, site)
+        if not creds:
+            asked_logins.add(site)
+            return f"{sitelogins.NEEDS}{site} (add it on the Logins page)"
+        return sign_in(page, creds)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         if files.exists(answers_key):
@@ -450,6 +648,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                             found = find_company_page(row)
                         except Exception as exc:
                             log.info("Company page lookup failed for %s: %s", name, exc)
+                        if not found and LINKEDIN_JOB.search(url):
+                            found = {"url": LINKEDIN_JOB.search(url).group(0), "description": "", "linkedin": True}
                         if not found:
                             _log(engine, user_id, row["posting_uid"], "blocked",
                                  "job-board link: the job was not found on the company's own careers page", url,
@@ -457,15 +657,25 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                             summary["blocked"].append((name, "job-board link: not found on the company's own page"))
                             continue
                         url = found["url"]
+                        row["linkedin"] = bool(found.get("linkedin"))
                         if len(row.get("description") or "") <= 200 and len(found.get("description") or "") > 300:
                             save_ad_text(engine, box, user_id, row["posting_uid"], found["description"], client=client)
                             row["description"] = found["description"]
-                    context = browser.new_context(viewport={"width": 1366, "height": 900}, locale="en-US")
                     page = context.new_page()
                     try:
+                        if row.get("linkedin"):
+                            why = ensure_linkedin(context, page, sitelogins.get(engine, box, user_id, "linkedin.com"))
+                            if why:
+                                if why.startswith(sitelogins.NEEDS):
+                                    asked_logins.add("linkedin.com")
+                                _log(engine, user_id, row["posting_uid"], "blocked", why, url, test=not submit)
+                                summary["blocked"].append((name, why))
+                                continue
                         page.goto(url, wait_until="domcontentloaded", timeout=60_000)
                         page.wait_for_timeout(2500)
                         wall = needs_human(page)              # a CAPTCHA or sign-in first: no AI cost spent
+                        if wall.startswith("needs a sign-in"):
+                            wall = login(page) or needs_human(page)
                         if wall:
                             _log(engine, user_id, row["posting_uid"], "blocked", wall, page.url or url, test=not submit)
                             summary["blocked"].append((name, wall))
@@ -473,7 +683,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         # 1) the full ad, so the fit check reads the real requirements
                         if len(row.get("description") or "") <= 200:
                             try:
-                                text = page.inner_text("body", timeout=10_000)
+                                text = linkedin_ad_text(page) if row.get("linkedin") else \
+                                    page.inner_text("body", timeout=10_000)
                             except Exception:
                                 text = ""
                             save_ad_text(engine, box, user_id, row["posting_uid"], text, client=client)
@@ -503,7 +714,8 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                         folder.mkdir(exist_ok=True)
                         docs = _docs(files, row, folder)
                         # 3) the form
-                        result = apply_on_page(page, {**row, "url": url}, profile, docs, submit=submit)
+                        apply_fn = linkedin_apply if row.get("linkedin") else apply_on_page
+                        result = apply_fn(page, {**row, "url": url}, profile, docs, submit=submit, login=login)
                         shot_key = ""
                         if not submit and result["outcome"] == "ready":
                             result["outcome"], result["detail"] = "test", "test run: form filled, would be sent now"
@@ -524,33 +736,79 @@ def run_autoapply(engine, files, box, user_id: str, *, browser=None, client=None
                             (name, result["detail"]))
                         if result["outcome"] in ("applied", "unconfirmed"):
                             pause()
+                            if row.get("linkedin"):              # LinkedIn: a slower pace
+                                pause()
                     except Exception as exc:
                         detail = f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}"
                         _log(engine, user_id, row["posting_uid"], "error", detail, url, test=not submit)
                         summary["error"].append((name, detail))
                     finally:
                         try:
-                            context.close()
+                            for extra in context.pages:
+                                extra.close()
                         except Exception:
                             pass
         finally:
+            try:                                        # remember the sign-ins for the next run (sealed)
+                files.put(state_key, box.seal(json.dumps(context.storage_state())).encode())
+                context.close()
+            except Exception as exc:
+                log.warning("Could not keep the browser session: %s", exc)
             if (tmp / "form-answers.json").exists():
                 files.put(answers_key, (tmp / "form-answers.json").read_bytes())
             if own_pw is not None:
                 browser.close()
                 own_pw.stop()
     counts = {k: len(v) for k, v in summary.items()}
+    summary["logins"] = sorted(asked_logins)
     if mail and user.get("email") and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
         try:
-            mail(user["email"], f"Jako applied to {counts['applied']} job(s)", report_text(summary))
+            mail(user["email"], f"Jako applied to {counts['applied']} job(s)",
+                 report_text(summary, os.environ.get("MULTI_PUBLIC_URL", "")))
         except Exception as exc:
             log.warning("Apply report not emailed: %s", exc)
+    if submit and (summary["applied"] or summary["unconfirmed"] or summary["blocked"]):
+        whatsapp(engine, box, user_id, short_report(counts, summary["logins"], os.environ.get("MULTI_PUBLIC_URL", "")))
     log.info("Jako apply run for %s: %s", user_id, counts)
     return counts
 
 
-def report_text(summary: dict) -> str:
+def whatsapp(engine, box, user_id: str, text: str, http=None) -> bool:
+    """A short WhatsApp message through CallMeBot (set up on Profile). False when not set up or it failed."""
+    with engine.connect() as conn:
+        sealed = conn.execute(select(secrets_table.c.value).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == "callmebot"))).scalar()
+    if not sealed:
+        return False
+    try:
+        cfg = json.loads(box.open(sealed))
+        if http is None:
+            import requests as http
+        r = http.get("https://api.callmebot.com/whatsapp.php",
+                     params={"phone": cfg["phone"], "text": text[:900], "apikey": cfg["apikey"]}, timeout=30)
+        return getattr(r, "status_code", 0) == 200
+    except Exception as exc:
+        log.warning("WhatsApp report not sent: %s", exc)
+        return False
+
+
+def short_report(counts: dict, logins: list[str], base_url: str = "") -> str:
+    text = (f"Jako: applied {counts.get('applied', 0)}"
+            + (f", sent without confirmation {counts['unconfirmed']}" if counts.get("unconfirmed") else "")
+            + f", needs you {counts.get('blocked', 0)}, skipped {counts.get('skipped', 0)}.")
+    if logins:
+        text += " Login needed for: " + ", ".join(logins) + "."
+    if base_url:
+        text += f" {base_url.rstrip('/')}/applications"
+    return text
+
+
+def report_text(summary: dict, base_url: str = "") -> str:
     lines = ["Hello,", "", "this is Jako's report from the last application run.", ""]
+    if summary.get("logins"):
+        lines += ["Jako needs a login for: " + ", ".join(summary["logins"]),
+                  f"Add it once on the Logins page{(': ' + base_url.rstrip('/') + '/logins') if base_url else ''} "
+                  "and Jako signs in by itself from then on.", ""]
     titles = {"applied": "Applied (confirmed by the site)", "unconfirmed": "Sent, but the site showed no confirmation",
               "blocked": "Blocked: needs you", "error": "Did not work (tried again next run)",
               "skipped": "Skipped by the fit check"}

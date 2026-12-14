@@ -909,6 +909,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                 .order_by(secrets_table.c.name)).all()
             used = conn.execute(select(usage.c.count).where(and_(usage.c.user_id == uid,
                                 usage.c.day == date.today().isoformat(), usage.c.kind == "tailor"))).scalar() or 0
+            wa_hint = conn.execute(select(secrets_table.c.hint).where(and_(
+                secrets_table.c.user_id == uid, secrets_table.c.name == "callmebot"))).scalar() or ""
         has_photo = files.exists(photo_key(uid))
         profile_text = prof["profile_yaml"] if prof and prof["profile_yaml"] else example_profile()
         config_text = prof["config_yaml"] if prof else ""
@@ -966,6 +968,15 @@ def create_app(engine=None, files=None, box=None, http=None):
           <input type="hidden" name="on" value="{'' if user.get('autoapply') else '1'}">
           <span>{'✅ On' if user.get('autoapply') else 'Off'}</span>
           <button class="btn {'g ' if user.get('autoapply') else ''}sm">{'Switch off' if user.get('autoapply') else 'Switch on'}</button></form></div>
+          <div class="card"><h3>WhatsApp reports (CallMeBot)</h3>
+          <p class="muted">A short message after each of Jako's runs. Set up once: save the bot number from callmebot.com
+          in your phone, send it "I allow callmebot to send me messages", then enter your number and the key it replies
+          with. {'✅ Set up for ' + esc(wa_hint) + '.' if wa_hint else 'Not set up.'}</p>
+          <form method="post" action="/account/whatsapp" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input name="phone" placeholder="+49151…" style="margin:0;max-width:170px" autocomplete="off">
+          <input name="apikey" placeholder="CallMeBot key" type="password" autocomplete="new-password" style="margin:0;max-width:160px">
+          <button class="btn sm">Save and test</button></form>
+          <p><a href="/logins">Logins for Jako</a> · <a href="/applications">Applied by Jako</a></p></div>
           {mydocs.card(files, uid, esc)}
           {mcp_card(uid)}
           <div class="card"><h3>CV photo</h3><p class="muted">Shown small at the top right of every new CV
@@ -1188,6 +1199,87 @@ def create_app(engine=None, files=None, box=None, http=None):
         if not key or not key.startswith(f"users/{user['id']}/") or not files.exists(key):
             return PlainTextResponse("not found", status_code=404)
         return Response(files.get(key), media_type="image/png")
+
+    @app.get("/logins", response_class=HTMLResponse)
+    def logins_page(request: Request):
+        from . import sitelogins
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            have = sitelogins.saved(conn, box, user["id"])
+            need = sitelogins.needed(conn, user["id"], {h["site"] for h in have})
+
+        def form(site: str = "") -> str:
+            where = (f'<input type="hidden" name="site" value="{esc(site)}"><b>{esc(site)}</b>' if site else
+                     '<input name="site" placeholder="site, e.g. linkedin.com" required style="margin:0;max-width:220px">')
+            return (f'<form method="post" action="/logins" autocomplete="off" style="display:flex;gap:8px;flex-wrap:wrap;'
+                    f'align-items:center">{where}<input name="username" placeholder="email or username" required '
+                    f'autocomplete="off" style="margin:0;max-width:240px"><input name="password" type="password" '
+                    f'placeholder="password" required autocomplete="new-password" style="margin:0;max-width:200px">'
+                    f'<button class="btn sm">Save</button></form>')
+        need_html = "".join(f'<div style="margin:10px 0">{form(n["site"])}<span class="muted">stopped {n["jobs"]} '
+                            f'application(s)</span></div>' for n in need)
+        have_html = "".join(f'<tr><td>{esc(h["site"])}</td><td class="muted">{esc(h["username"])}</td><td>'
+                            f'<form method="post" action="/logins/delete" style="margin:0"><input type="hidden" '
+                            f'name="site" value="{esc(h["site"])}"><button class="btn g sm">Remove</button></form>'
+                            f'</td></tr>' for h in have)
+        body = (f'<div class="card"><h2>Logins for Jako</h2><p class="muted">When a careers site or LinkedIn asks Jako '
+                f'to sign in, it asks you here once. Your password is stored encrypted, never shown again, and only '
+                f'used by Jako to sign in on that site. Jako remembers the session, so it rarely signs in again. A '
+                f'verification code or CAPTCHA still comes to you: then sign in once yourself on that site.</p></div>'
+                + (f'<div class="card"><h3>Jako needs these</h3>{need_html}</div>' if need else "")
+                + f'<div class="card"><h3>Saved</h3>'
+                + (f'<table><tr><th>Site</th><th>Login</th><th></th></tr>{have_html}</table>' if have else '<p>None yet.</p>')
+                + f'<h3>Add a login</h3>{form()}</div>')
+        return page("Logins for Jako", body, user)
+
+    @app.post("/logins")
+    def save_login(request: Request, site: str = Form(...), username: str = Form(...), password: str = Form(...)):
+        from . import sitelogins
+        user = current(request)
+        if not user:
+            return go_login()
+        try:
+            sitelogins.save(engine, box, user["id"], site, username, password)
+        except ValueError as exc:
+            return RedirectResponse("/logins?err=" + quote(str(exc)), status_code=303)
+        log_event(user["id"], f"login saved for {sitelogins.site_of(site)}", request)
+        return RedirectResponse("/logins?msg=" + quote(f"Saved. Jako signs in on {sitelogins.site_of(site)} by itself "
+                                                       f"from the next run."), status_code=303)
+
+    @app.post("/logins/delete")
+    def delete_login(request: Request, site: str = Form(...)):
+        from . import sitelogins
+        user = current(request)
+        if not user:
+            return go_login()
+        sitelogins.remove(engine, user["id"], site)
+        log_event(user["id"], f"login removed for {sitelogins.site_of(site)}", request)
+        return RedirectResponse("/logins?msg=" + quote("Removed."), status_code=303)
+
+    @app.post("/account/whatsapp")
+    def save_whatsapp(request: Request, phone: str = Form(""), apikey: str = Form("")):
+        user = current(request)
+        if not user:
+            return go_login()
+        phone = re.sub(r"[^\d+]", "", phone)
+        if not (phone.startswith("+") and len(phone) >= 9 and apikey.strip().isdigit()):
+            return RedirectResponse("/account?err=" + quote("Phone like +49151… and the number CallMeBot sent you."),
+                                    status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user["id"],
+                                                          secrets_table.c.name == "callmebot")))
+            conn.execute(insert(secrets_table).values(user_id=user["id"], name="callmebot", updated_at=now(),
+                                                      value=box.seal(json.dumps({"phone": phone, "apikey": apikey.strip()})),
+                                                      hint=phone[:4] + "…" + phone[-2:]))
+        from .autoapply import whatsapp
+        ok = whatsapp(engine, box, user["id"], "Jako: WhatsApp reports are set up. You'll get a short report after "
+                                               "every application run.")
+        return RedirectResponse("/account?" + ("msg=" + quote("Saved. A test message is on its way to your WhatsApp.")
+                                               if ok else "err=" + quote("Saved, but the test message failed: check "
+                                                                         "the number and the CallMeBot key.")),
+                                status_code=303)
 
     @app.post("/applications/test")
     def applications_test(request: Request):

@@ -105,9 +105,9 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
     assert got[uid[2]][0] == "applied" and "agreed" in got[uid[2]][1]              # privacy box ticked, sent
     assert got[uid[4]] == ("blocked", got[uid[4]][1]) and "talent pool" in got[uid[4]][1]   # never a talent pool
     assert got[uid[5]][0] == "blocked" and "CAPTCHA" in got[uid[5]][1]
-    assert got[uid[6]][0] == "blocked" and "sign-in" in got[uid[6]][1]
+    assert got[uid[6]][0] == "blocked" and "needs your login for 127.0.0.1" in got[uid[6]][1]   # asked once
     assert got[uid[3]][0] == "skipped" and "5+ years" in got[uid[3]][1]              # fit check from the full ad
-    assert got[uid[7]][0] == "blocked" and "company's own careers page" in got[uid[7]][1]   # LinkedIn never opened
+    assert got[uid[7]][0] == "blocked" and "needs your login for linkedin.com" in got[uid[7]][1]  # no LinkedIn login
     assert uid[3] not in made                                                        # no CV for a job that does not fit
     with engine.connect() as conn:
         st = dict(conn.execute(select(schema.matches.c.posting_uid, schema.matches.c.status)
@@ -117,6 +117,7 @@ def test_jako_applies_only_where_it_may(env, site, browser, quiet_ai, monkeypatc
     assert shot and files.get(shot)[:4] == b"\x89PNG"                               # proof of the confirmation page
     assert result["applied"] == 1 and result["blocked"] == 4 and result["skipped"] == 1
     assert mails and "Applied (confirmed by the site) (1)" in mails[0][2] and "talent pool" in mails[0][2]
+    assert "Jako needs a login for: 127.0.0.1, linkedin.com" in mails[0][2]
     again = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
                                     lookup=lambda row: None)
     assert sum(again.values()) == 0                                                  # nothing is tried twice
@@ -251,3 +252,91 @@ def test_test_run_findings_do_not_stop_real_runs(env, site, browser, quiet_ai, m
     real = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
                                    lookup=lambda row: None)
     assert real["blocked"] == 1                                          # tried for real despite the test
+
+
+def test_jako_signs_in_with_the_saved_login_once(env, site, browser, quiet_ai, monkeypatch):
+    from jobhunter.multiuser import autoapply, sitelogins, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    a, jobs = setup_user(engine, box, site, [(8, "job_signin.html")])
+    sitelogins.save(engine, box, a, site, "asha@example.com", "wrong-one")
+    r = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                lookup=lambda row: None)
+    assert r["blocked"] == 1 and "check the saved login" in list(outcomes(engine, a).values())[0][1]
+    with engine.begin() as conn:                                       # she fixes the password; try again
+        conn.execute(schema.apply_log.delete())
+    sitelogins.save(engine, box, a, site, "asha@example.com", "s3cret")
+    r = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                lookup=lambda row: None)
+    assert r["applied"] == 1
+    with engine.connect() as conn:                                     # the password is never stored readable
+        raw = " ".join(v for (v,) in conn.execute(select(schema.secrets_table.c.value)))
+        listed = sitelogins.saved(conn, box, a)
+    assert "s3cret" not in raw and listed == [{"site": "127.0.0.1", "username": "as…@example.com"}]
+
+
+def test_linkedin_easy_apply_steps_and_never_follows(env, site, browser, quiet_ai, monkeypatch):
+    import re as _re
+    from jobhunter.multiuser import autoapply, tailoring
+    engine, files, box, _ = env
+    monkeypatch.setattr(tailoring, "run_tailor", fake_tailor)
+    monkeypatch.setattr(autoapply, "LINKEDIN_JOB", _re.compile(r"http://127\.0\.0\.1:\d+/li_job\.html"))
+    monkeypatch.setattr(autoapply, "ensure_linkedin", lambda context, page, creds: "")   # signed in
+    a, jobs = setup_user(engine, box, site, [(9, "li_job.html")])
+    monkeypatch.setattr(autoapply, "JOB_BOARDS", _re.compile(r"li_job"))                 # treat it as LinkedIn
+    shots = []
+    real = autoapply.linkedin_apply
+
+    def spy(page, *a, **k):
+        out = real(page, *a, **k)
+        shots.append(page.inner_text("body"))
+        return out
+    monkeypatch.setattr(autoapply, "linkedin_apply", spy)
+    r = autoapply.run_autoapply(engine, files, box, a, browser=browser, client=FakeAI(), pause=lambda: None,
+                                lookup=lambda row: None)
+    assert r["applied"] == 1, outcomes(engine, a)
+    assert "follow=false" in shots[0]                                   # the Follow box was unticked
+
+
+def test_logins_page_asks_once_and_never_shows_the_password(env):
+    from fastapi.testclient import TestClient
+    from jobhunter.multiuser.api import create_app
+    from jobhunter.multiuser import autoapply
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    autoapply._log(engine, a, "p1", "blocked", "needs your login for jobs.acme.com (add it on the Logins page)")
+    autoapply._log(engine, a, "p2", "blocked", "needs your login for jobs.acme.com (add it on the Logins page)")
+    c = TestClient(create_app(engine=engine, files=files, box=box))
+    c.headers["origin"] = "http://testserver"
+    c.post("/login", data={"email": "asha@example.com", "password": "correct horse 42"})
+    pg = c.get("/logins").text
+    assert "Jako needs these" in pg and "jobs.acme.com" in pg and "stopped 2 application(s)" in pg
+    r = c.post("/logins", data={"site": "jobs.acme.com", "username": "asha@example.com", "password": "Very$ecret1"},
+               follow_redirects=False)
+    assert r.status_code == 303
+    pg = c.get("/logins").text
+    assert "Jako needs these" not in pg and "as…@example.com" in pg and "Very$ecret1" not in pg
+    c.post("/logins/delete", data={"site": "jobs.acme.com"})
+    assert "None yet" in c.get("/logins").text
+
+
+def test_whatsapp_report_through_callmebot(env):
+    import json as _json
+    from jobhunter.multiuser import autoapply
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    assert autoapply.whatsapp(engine, box, a, "hi") is False                       # not set up: nothing sent
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="callmebot", hint="+49…12",
+                                                          value=box.seal(_json.dumps({"phone": "+4915112", "apikey": "123"}))))
+    sent = []
+
+    class Http:
+        @staticmethod
+        def get(url, params, timeout):
+            sent.append((url, params))
+            return type("R", (), {"status_code": 200})()
+    text = autoapply.short_report({"applied": 3, "blocked": 2, "skipped": 1}, ["linkedin.com"], "https://jh.example")
+    assert autoapply.whatsapp(engine, box, a, text, http=Http) is True
+    assert sent[0][1]["phone"] == "+4915112" and "applied 3" in sent[0][1]["text"] and \
+        "linkedin.com" in sent[0][1]["text"] and "https://jh.example/applications" in sent[0][1]["text"]

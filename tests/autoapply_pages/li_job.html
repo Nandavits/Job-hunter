@@ -1,0 +1,11 @@
+<!doctype html><html><body><h1>Data Analyst</h1>
+<div id="job-details">Acme 9 is hiring a Data Analyst in Berlin. You need Python and SQL; one year of experience is fine. English is our working language. You will build dashboards and analyse product data with the team every day. You present results to product managers, keep our data models tidy and help colleagues answer questions with data. We work hybrid from our Berlin office.</div>
+<button aria-label="Easy Apply to Data Analyst" onclick="document.getElementById('d').style.display='block'">Easy Apply</button>
+<div role="dialog" id="d" style="display:none">
+ <div id="s1"><label for="em">Email address *</label><input id="em" type="email" required><label for="ph">Mobile phone number *</label><input id="ph" required>
+  <button onclick="document.getElementById('s1').style.display='none';document.getElementById('s2').style.display='block'">Next</button></div>
+ <div id="s2" style="display:none"><label for="cv">Upload resume *</label><input id="cv" type="file" required>
+  <button onclick="document.getElementById('s2').style.display='none';document.getElementById('s3').style.display='block'">Review</button></div>
+ <div id="s3" style="display:none"><label><input type="checkbox" id="follow" checked> Follow Acme 9 to stay up to date with their page.</label>
+  <button onclick="document.body.innerHTML='<p>Your application was sent to Acme 9 (follow=' + document.getElementById('follow').checked + ')</p>'">Submit application</button></div>
+</div></body></html>

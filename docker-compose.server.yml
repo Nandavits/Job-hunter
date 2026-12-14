@@ -67,6 +67,7 @@ services:
       MULTI_KEY_DIR: /app/data/multi
       MULTI_WORKER_KINDS: autoapply
       MULTI_NO_SCHEDULE: "1"
+      MULTI_PUBLIC_URL: ${MULTI_PUBLIC_URL:-}         # links in Jako's email / WhatsApp reports
       MULTI_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
       ANTHROPIC_MODEL: ${MULTI_MODEL:-claude-sonnet-5-5}
     volumes:
