@@ -136,7 +136,7 @@ def test_run_times_and_queue(env):
     from datetime import datetime
     from jobhunter.multiuser import autoapply
     engine, files, box, _ = env
-    assert autoapply.apply_due(datetime(2026, 12, 14, 8, 3)) and not autoapply.apply_due(datetime(2026, 12, 14, 8, 30))
+    assert autoapply.apply_due(datetime(2026, 12, 14, 8, 3)) and autoapply.apply_due(datetime(2026, 12, 14, 8, 45))
     assert not autoapply.apply_due(datetime(2026, 12, 14, 10, 1))
     on = add_user(engine, "on@example.com")
     add_user(engine, "off@example.com")

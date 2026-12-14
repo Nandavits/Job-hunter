@@ -827,7 +827,9 @@ def report_text(summary: dict, base_url: str = "") -> str:
 def schedule_autoapply(engine) -> int:
     """Queue a run for everyone who switched it on (called at the run times). Returns how many were queued."""
     from . import queue
-    slot = date.today().isoformat() + "-" + time.strftime("%H")
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    slot = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y-%m-%d-%H")
     n = 0
     with engine.begin() as conn:
         for (uid,) in conn.execute(select(users.c.id).where(users.c.autoapply.is_(True))):
@@ -841,11 +843,12 @@ RUN_HOURS = tuple(int(h) for h in os.environ.get("MULTI_APPLY_HOURS", "8,13,18")
 
 
 def apply_due(clock=None) -> bool:
-    """True in the first minutes of a run hour (Berlin time)."""
+    """True during a run hour (Berlin time). The whole hour, not just its start: the worker that checks may be busy
+    with a 25-minute job search at 8:00. schedule_autoapply queues each run only once per hour."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
     t = clock or datetime.now(ZoneInfo("Europe/Berlin"))
-    return t.hour in RUN_HOURS and t.minute < 10
+    return t.hour in RUN_HOURS
 
 
 def recent(engine, as_user, user_id: str, limit: int = 200) -> list:
