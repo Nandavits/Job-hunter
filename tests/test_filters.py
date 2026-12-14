@@ -227,3 +227,26 @@ def test_german_ads_up_to_b2_hides_c1_ads():
     job = Job(source="x", external_id="1", company="c", title="Data Analyst", url="u", location="Berlin", description=ad * 3)
     cfg = {"title_keywords": ["data analyst"], "locations": ["berlin"], "german_level": "A2", "german_ads_up_to": "B2"}
     assert evaluate(job, cfg).excluded_reason.startswith("needs German C1")
+
+
+def test_more_fluent_german_wordings_count_as_c1():
+    from jobhunter.filters import required_german_level
+    for text in ["Excellent written and spoken German and English.", "Very good command of German is a must.",
+                 "You speak excellent English and German.", "Sehr gute Englisch- und Deutschkenntnisse",
+                 "Fließende Englisch- und Deutschkenntnisse in Wort und Schrift"]:
+        assert required_german_level(text)[0] == "C1", text
+    assert required_german_level("Good German skills required.")[0] == "B2"
+    assert required_german_level("German is a plus.")[0] == ""
+
+
+def test_cookie_banner_is_not_ad_text():
+    from jobhunter.models import Job
+    junk = ("Über Cookies: Wir und unsere 54 Partner verarbeiten Ihre Daten. Einwilligung jederzeit ändern. "
+            "Alle zulassen. Anmelden. Favoriten. Teilen auf Facebook, LinkedIn, WhatsApp, Xing. Impressum AGB "
+            "Datenschutzerklärung. Benefits: Kantine, Parkplatz, Leasing-Bikes, Obstkorb und Snacks für alle.")
+    assert Job(source="s", external_id="1", title="Data Analyst", company="C", location="Berlin", url="u",
+               description=junk).description == ""
+    real = ("Deine Aufgaben: Berichte in Power BI. Dein Profil: Studium und Erfahrung mit SQL. " * 4 +
+            "Cookies Datenschutz Impressum AGB Facebook LinkedIn Xing")
+    assert Job(source="s", external_id="2", title="Data Analyst", company="C", location="Berlin", url="u",
+               description=real).description

@@ -180,7 +180,8 @@ def _find(conn, user_id: str, job_id: str):
 
 def _line(r) -> str:
     when = (r.get("posted_at") or "")[:10] or "date unknown"
-    note = "" if len(r.get("description") or "") > 200 else " · ad not checked"
+    note = "" if len(r.get("description") or "") > 200 else (" · ad not checked: read the full ad and send it with "
+                                                             "save_ad_text before applying (German above B2 = skip)")
     return (f"[{_short(r['posting_uid'])}] {r['title']} – {r['company']} ({r['location'] or '?'}) · score {r['score']} · "
             f"{r['status']} · posted {when}{note}\n  {r.get('apply_url') or r.get('url') or ''}")
 

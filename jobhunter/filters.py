@@ -16,7 +16,12 @@ GERMAN_PHRASES: list[tuple[str, re.Pattern]] = [
         r"flie(?:ß|ss)end(?:e|es)?\s+deutsch|deutsch\w*\s+(?:in wort und schrift\s+)?flie(?:ß|ss)end|"
         r"verhandlungssicher\w*\s+deutsch|deutsch\w*[^.\n]{0,25}verhandlungssicher|"
         r"sehr gute\w*\s+deutsch|deutsch\s+auf\s+muttersprach|muttersprachlich\w*\s+deutsch|"
-        r"exzellente\w*\s+deutsch|hervorragende\w*\s+deutsch", re.I)),
+        r"exzellente\w*\s+deutsch|hervorragende\w*\s+deutsch|"
+        r"(?:very good|excellent|outstanding|perfect)\s+(?:(?:written|spoken|verbal)\s+(?:and|&)\s+(?:written|spoken|verbal)\s+)?"
+        r"(?:command of |knowledge of |skills in |proficiency in )?german|"
+        r"(?:very good|excellent|fluent|outstanding)\s+(?:english|englisch)\s+(?:and|&|und)\s+(?:german|deutsch)|"
+        r"(?:sehr gut|fließend|fliessend|verhandlungssicher)\w*\s+(?:englisch\w*-?\s+(?:und|&)\s+)?deutsch|"
+        r"\bgerman\b[^.\n]{0,25}\b(?:mother tongue|native speaker|very good|excellent)", re.I)),
     ("B2", re.compile(
         r"good (?:command of |knowledge of |level of )?german|solid german|strong german|"
         r"\bgute\w*\s+deutsch|german (?:language )?skills (?:are )?required|german is required|"

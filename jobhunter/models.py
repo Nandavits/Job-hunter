@@ -22,6 +22,26 @@ def html_to_text(html: str | None) -> str:
     return text.strip()
 
 
+# Words of a cookie banner, login box or site footer - what a job board shows when the ad itself didn't load.
+PAGE_JUNK = re.compile(
+    r"cookie|datenschutz|privacy|impressum|\bagb\b|einwilligung|consent|anmelden|log ?in|favoriten|"
+    r"newsletter|partner verarbeiten|alle zulassen|accept all|terms of use|nutzungsbedingungen|"
+    r"facebook|linkedin|whatsapp|xing|instagram", re.I)
+# Words that every real job ad has: what you do and what they want.
+AD_CONTENT = re.compile(
+    r"aufgaben|anforderung|dein profil|ihr profil|was du mitbringst|was sie mitbringen|qualifikation|"
+    r"kenntnisse|erfahrung|studium|abgeschlossen|verantwortung|du bringst|sie bringen|"
+    r"responsibilit|requirements|qualifications|your profile|what you bring|what you.ll do|you will|"
+    r"experience (?:with|in)|knowledge of|skills|degree|you have|we are looking|we.re looking|tasks", re.I)
+
+
+def page_junk(text: str) -> bool:
+    """True when the 'ad text' is really page clutter: many cookie / footer words and nothing about the job."""
+    if not text or len(text) < 300:
+        return False
+    return len(PAGE_JUNK.findall(text)) >= 5 and len(AD_CONTENT.findall(text)) < 2
+
+
 def clean_location(raw: str | None) -> str:
     """Only the place: job sites sometimes put page code or a piece of the ad into the location field,
     e.g. 'Berlin (<ul style="..."><li>In der Rolle a)' becomes 'Berlin'."""
@@ -59,6 +79,8 @@ class Job:
 
     def __post_init__(self) -> None:
         self.location = clean_location(self.location)
+        if page_junk(self.description):        # a cookie banner / site footer is not the ad: treat it as unread
+            self.description = ""
 
     @property
     def uid(self) -> str:
