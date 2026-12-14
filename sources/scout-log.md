@@ -799,3 +799,17 @@
 
 **Suggested:**
 - Hetzner Online (career.hetzner.com, Gunzenhausen/Falkenstein) – Business Intelligence Engineer / Analytics Engineer and Data Engineer posts; own rexx-based portal (/<title>-eng-j718.html), no RSS seen; would need a rexx reader (same idea as TGW's recruiting.tgw-group.com).
+
+## 2026-12-14 (fourth run)
+
+**Searched:** consumer brands and sports/outdoor retail no list had (Birkenstock, Intersport/Intersport Digital, SportScheck, ROSE Bikes, KiK, Playmobil, uvex, VAUDE); energy-IoT and public-sector IT (Kiwigrid, AKDB, Komm.ONE, IT.Niedersachsen); security/defence IT (secunet, genua, RENK); pharma/health-data (Zentiva, Bionorica, Eckert & Ziegler, Vivira, data4life, Siemens Gamesa/Siemens Energy); Workday/SmartRecruiters/Ashby/Lever/Personio/Recruitee/Teamtailor site searches for data working students and junior data roles (mostly aggregators or covered companies); reddit/blog "English data jobs Germany besides LinkedIn" (only known boards, englishjobs.de).
+
+**Added to boards.json (2):** Personio – data4life ("data4life", Potsdam/Berlin, Data & Software Engineer and health-data project roles); Personio – Kiwigrid ("kiwigrid", Dresden, Senior ML Engineer / Data Scientist seen on other boards). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** TomTom (EU Lever, already via Arbeitnow), trusteq, KNIME, dltHub (already via Arbeitnow), Intersport Digital (Data Engineer ad expired, ATS not seen), Sovereign Tech Agency (working-student ad closed), Vivira (Personio "vivira", only a talent pool), Siemens Energy / Siemens Gamesa (Avature, covered as big company), secunet/RENK/genua/KiK (ads only on aggregators, ATS not identified).
+
+**Suggested:**
+- Birkenstock (Köln/München) – many data roles (Data Analyst, Data Engineer, Data Architect, Junior Analytics & AI Manager, master-data working students); old SAP site jobs.birkenstock-group.com now redirects to careers.birkenstock-group.com (new software, probably Phenom) – test whether the old /services/rss/job/ feed still answers before adding.
+- Zentiva Deutschland (Berlin) – Analytics Expert, Manager Analytics; jobs on zentiva.de/unternehmen/karriere with own form, apply software not identified.
+- ROSE Bikes (Bocholt) – softgarden career site with a public JSON feed (karriere.rosebikes.de/jobs.feed.json), Senior BI Engineer posts; a softgarden reader would also cover home24 and Nect (suggested earlier).
+- Conrad Electronic (Hirschau) – Data Analyst on career.conrad.com (rexx, /<title>-eng-j1137.html) – joins the rexx-reader idea (Hetzner, TGW).

@@ -2878,6 +2878,20 @@
       "slug": "MotelOne",
       "found": "2026-12-14",
       "why": "Hotel group HQ Munich; posted Senior Data Analyst (Marketing), IT and digital-marketing working-student roles; jobs.motel-one.com runs on SmartRecruiters MotelOne"
+    },
+    {
+      "name": "data4life (Potsdam/Berlin)",
+      "ats": "personio",
+      "slug": "data4life",
+      "found": "2026-12-14",
+      "why": "Non-profit health-data organisation (HPI campus); Data & Software Engineer and RWE/health-data project roles in Potsdam/Berlin (Personio job pages opened)"
+    },
+    {
+      "name": "Kiwigrid (Dresden)",
+      "ats": "personio",
+      "slug": "kiwigrid",
+      "found": "2026-12-14",
+      "why": "Energy-IoT platform; Senior ML Engineer / Data Scientist and cloud/SRE roles in Dresden (Personio job page opened)"
     }
   ]
 }
