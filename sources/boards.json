@@ -2892,6 +2892,27 @@
       "slug": "kiwigrid",
       "found": "2026-12-14",
       "why": "Energy-IoT platform; Senior ML Engineer / Data Scientist and cloud/SRE roles in Dresden (Personio job page opened)"
+    },
+    {
+      "name": "Miltenyi Biotec (Bergisch Gladbach)",
+      "ats": "smartrecruiters",
+      "slug": "MiltenyiBiotec1",
+      "found": "2026-12-15",
+      "why": "Biotech/cell-therapy company near Cologne; has posted NGS & Spatial Data Analyst, Clinical Data Manager and clinical-data-management internships on SmartRecruiters MiltenyiBiotec1 (job pages opened, latest ones expired)"
+    },
+    {
+      "name": "KARL STORZ (Tuttlingen)",
+      "ats": "successfactors",
+      "host": "career.karlstorz.com",
+      "found": "2026-12-15",
+      "why": "Medical-endoscopy maker; Quality Manager / Data Analyst Quality Analytics, SAP Analytics Cloud Specialist, Pricing Analyst and dual study Data Science roles; SuccessFactors career site (rmkcdn assets, /job/<title>/<id> pages)"
+    },
+    {
+      "name": "BEUMER Group (Beckum/Dortmund)",
+      "ats": "smartrecruiters",
+      "slug": "BEUMERGroup1",
+      "found": "2026-12-15",
+      "why": "Intralogistics/conveyor maker; Data Scientist (Beckum/Dortmund), AI Engineer, M365 AI & Automation and a 24-month Global Graduate programme on SmartRecruiters BEUMERGroup1"
     }
   ]
 }

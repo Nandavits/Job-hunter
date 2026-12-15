@@ -813,3 +813,15 @@
 - Zentiva Deutschland (Berlin) – Analytics Expert, Manager Analytics; jobs on zentiva.de/unternehmen/karriere with own form, apply software not identified.
 - ROSE Bikes (Bocholt) – softgarden career site with a public JSON feed (karriere.rosebikes.de/jobs.feed.json), Senior BI Engineer posts; a softgarden reader would also cover home24 and Nect (suggested earlier).
 - Conrad Electronic (Hirschau) – Data Analyst on career.conrad.com (rexx, /<title>-eng-j1137.html) – joins the rexx-reader idea (Hetzner, TGW).
+
+## 2026-12-15
+
+**Searched:** medtech and biotech names no list had (Miltenyi Biotec, KARL STORZ, Climedo, MorphoSys, Carl Zeiss Meditec); intralogistics/industrial Mittelstand (BEUMER, Wieland, Balluff, Bizerba, HOMAG); Berlin research institutes and federal bodies (Helmholtz-Zentrum Berlin, Zuse Institute, BaFin, BZSt); insurers and private banks not yet covered (DEVK, Continentale, Concordia, NORD/LB, Hauck Aufhäuser Lampe, Metzler, Warburg); Ashby/EU-Greenhouse/Lever/Teamtailor/Recruitee/Personio/Workday/SmartRecruiters site searches for analytics engineers and data working students (mostly aggregators or covered companies); graduate programmes 2027 (Deutsche Bank, RWE, Airbus, Nexi – known); German "Jobbörse Data Science" and expat "best job sites" posts (only known boards).
+
+**Added to boards.json (3):** SmartRecruiters – Miltenyi Biotec ("MiltenyiBiotec1", Bergisch Gladbach NGS/clinical data roles); SAP career site – KARL STORZ (career.karlstorz.com, Tuttlingen data/quality analytics roles); SmartRecruiters – BEUMER Group ("BEUMERGroup1", Beckum/Dortmund Data Scientist and Global Graduate programme). Board APIs not reachable from the sandbox and the sample job pages had expired, so Job Hunter's own test decides.
+
+**Looked at, not added:** Climedo (Personio "climedo", no data roles); iiM / Exaktera (covered); ABOUT YOU, Statista, StackFuel, Klar, KONUX (covered or seen before); Zuse Institute Berlin (PDF job ads on zib.de); BaFin and BZSt (ads via interamt/service.bund, known); NORD/LB, DEVK, Continentale (ads only on aggregators, ATS not found); Hauck Aufhäuser Lampe (guidecom job portal, not supported).
+
+**Suggested:**
+- jobs.nif.fund – NATO Innovation Fund portfolio job board (Getro), e.g. STARK Data Platform Engineer Berlin/Munich; joins the Getro reader idea.
+- Wieland-Werke (Ulm) – Werkstudent Data-Plattform & AI Engineering, Sustainability Data & AI Automation working student; own portal jobs.wieland.com/en/jobs/<id>/<slug>, software not identified.
