@@ -124,3 +124,13 @@ def test_honest_wording_passes_and_normal_words_are_not_tools():
     p["similar_tools"]["n8n"] = ["Zapier", "Make"]
     p["skills"][list(p["skills"])[0]].append("n8n")
     assert [t for t, _ in pairs_in_ad(p, "We make great things with Snowflake.")] == ["Snowflake"]
+
+
+def test_lists_sent_as_text_are_read():
+    import json
+    from jobhunter.tailor import tailor
+    p = payload("Data engineer: dbt, Python and PostgreSQL (comparable to Snowflake).")
+    p["requirements"] = json.dumps([{"requirement": "Python", "must_have": True, "you_have": "yes", "evidence": "x"},
+                                    {"requirement": "Snowflake", "must_have": True, "you_have": "no", "evidence": "x"}])
+    t = tailor(profile(), JOB, client=SeqClient([p]))
+    assert len(t.requirements) == 2 and t.keyword_report.startswith("Ad keywords: 1 you have")

@@ -323,7 +323,22 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start:end + 1])
 
 
+def _lists_from_text(data: dict) -> dict:
+    """Some models send a list field as JSON text ('[{"requirement": ...}]'): turn it back into a list."""
+    out = dict(data)
+    for k in ("requirements", "bullet_order", "bullet_rewrites", "interview_tips", "skills_order", "cover_letter",
+              "fit_notes", "gaps"):
+        v = out.get(k)
+        if isinstance(v, str) and v.strip()[:1] in "[{":
+            try:
+                out[k] = json.loads(v)
+            except ValueError:
+                pass
+    return out
+
+
 def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
+    data = _lists_from_text(data)
     raw_order = data.get("bullet_order") or {}
     if isinstance(raw_order, list):          # [{"experience": 0, "order": [2, 0, 1]}] (works with every AI)
         raw_order = {str(r.get("experience")): r.get("order") or [] for r in raw_order if isinstance(r, dict)}
