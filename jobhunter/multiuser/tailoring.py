@@ -82,7 +82,11 @@ def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn
     t = tailor_fn(profile, job, api_key=api_key, model=MODEL, language=language)
     if settings.config.get("tailoring", {}).get("humanize", True):
         try:
+            before = list(t.letter_paragraphs)
             t.letter_paragraphs = humanize_paragraphs(t.letter_paragraphs, profile, api_key=api_key, model=MODEL)
+            from ..similar import check_claims
+            if check_claims({"letter": "\n".join(t.letter_paragraphs)}, profile):   # the rewrite added a tool: undo
+                t.letter_paragraphs = before
         except Exception as exc:                       # the letter is still usable without this step
             log.warning("Humanizing the letter failed: %s", exc)
     keys = {}
@@ -103,9 +107,15 @@ def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn
                 key = f"users/{user_id}/docs/{posting_uid}/{Path(path).name}"
                 files.put(key, Path(path).read_bytes())
                 keys[kind] = key
+    report = " · ".join(x for x in (getattr(t, "keyword_report", ""), getattr(t, "note", "")) if x)
     with engine.begin() as conn:
+        old = conn.execute(select(matches.c.notes).where(and_(matches.c.user_id == user_id,
+                                                              matches.c.posting_uid == posting_uid))).scalar() or ""
+        kept = "\n".join(l for l in old.splitlines() if not l.startswith(("Ad keywords:", "Standard CV used:")))
+        notes = "\n".join(x for x in (report, kept) if x)[:4000]       # the keyword report on top, your notes stay
         conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))
-                     .values(status="prepared", cv_key=keys.get("cv", ""), letter_key=keys.get("letter", "")))
+                     .values(status="prepared", cv_key=keys.get("cv", ""), letter_key=keys.get("letter", ""),
+                             notes=notes))
     log.info("Prepared %s – %s for %s (%s)", job["company"], job["title"], user_id, getattr(t, "engine", "?"))
     return {"prepared": posting_uid, "files": list(keys.values())}
 

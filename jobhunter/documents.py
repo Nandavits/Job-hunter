@@ -328,6 +328,11 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
                            key=lambda x: x not in t.skill_priority)   # asked-for skills first
             label = tr(f"skill_group.{cat}", cat)
             w.para([(f"{label}: ", {"bold": True}), ", ".join(items)], after=0.5)
+        similar = [x for x in (getattr(t, "similar", None) or []) if x]
+        if similar:                     # the ad's tool next to yours: found by ATS filters, never claimed as yours
+            label = "Vergleichbare Erfahrung" if de else "Comparable experience"
+            shown = "; ".join(x.replace("comparable to", "vergleichbar mit") if de else x for x in similar)
+            w.para([(f"{label}: ", {"bold": True}), shown], after=0.5)
 
     def projects():
         if not profile.get("projects"):

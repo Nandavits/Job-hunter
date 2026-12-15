@@ -68,6 +68,7 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
         return {"skipped": "no profile or no AI key"}
     settings = user_settings(prof["profile_yaml"], prof["config_yaml"])
     search, profile = settings.search, settings.profile
+    search = {**search, "_profile": profile}                  # similar tools from the profile count in the check
     api_key = box.open(sealed) if sealed else ""
     result = {"read": 0, "hidden": 0, "shown_again": 0, "rescored": 0, "budget_left": True}
 

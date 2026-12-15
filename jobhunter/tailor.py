@@ -66,6 +66,9 @@ class Tailoring:
     rewrites: dict = field(default_factory=dict)               # "bullet.i.k" -> same fact in the ad's wording
     requirements: list = field(default_factory=list)           # what HR asks for, and whether you have it
     interview_tips: list = field(default_factory=list)         # how to talk about the gaps
+    similar: list = field(default_factory=list)                # "PostgreSQL (comparable to Snowflake)" (made by code)
+    keyword_report: str = ""                                    # "Ad keywords: 7 you have · 2 via similar tools ..."
+    note: str = ""                                              # e.g. why the safe standard version was used
 
     def __post_init__(self) -> None:
         """The AI sometimes answers a paragraph or a skill as an object ({"text": ...}): keep plain text only."""
@@ -79,6 +82,7 @@ class Tailoring:
         self.skill_priority = [plain(x) for x in (self.skill_priority or [])]
         self.fit_notes = [plain(x) for x in (self.fit_notes or [])]
         self.gaps = [plain(x) for x in (self.gaps or [])]
+        self.similar = [plain(x) for x in (self.similar or [])]
         self.title, self.summary = plain(self.title), plain(self.summary)
 
 
@@ -240,6 +244,11 @@ Hard rules:
 - Name every tool the ad asks for that the candidate really has in the summary or the letter, using
   the ad's own wording (e.g. "Postgres" if the ad says Postgres), so recruiters and ATS filters find it.
   Never list a tool the candidate does not have as a skill.
+- SIMILAR TOOLS (given in <similar_tools>): the ad asks for a tool the candidate does not have, but the candidate
+  uses a comparable one. You may name the ad's tool ONLY together with that honesty in the same sentence, e.g.
+  "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow
+  every day and can be productive in Dagster quickly". Never write it as the candidate's own skill, never in the
+  CV title, never in a bullet. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
 - CV title: short (2-4 words), close to the job title, and truthful for the candidate's experience.
 - Summary: 55-85 words, third-person-free CV style (no "I"), leading with what this job cares about most.
 - Cover letter: exactly 4 paragraphs, 230-320 words total, in English, no greeting or sign-off lines.
@@ -531,6 +540,10 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
     from .config import normalize_profile
     normalize_profile(profile)
     base = fallback_de(profile, job) if language == "de" else fallback(profile, job)
+    from .similar import check_claims, comparable_lines, keyword_report, pairs_in_ad
+    pairs = pairs_in_ad(profile, f"{job.get('title', '')}\n{job.get('description', '')}")
+    base.similar = comparable_lines(pairs)
+    base.keyword_report = keyword_report(base.requirements, pairs)
     if not (api_key or client):
         return base
     try:
@@ -553,6 +566,8 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
         messages = [{"role": "user", "content":
                      f"<candidate_profile>\n{json.dumps(_profile_for_prompt(profile), ensure_ascii=False, indent=1)}"
                      f"\n</candidate_profile>\n\n<job_ad>\n{ad}\n</job_ad>"
+                     + ("\n\n<similar_tools>\n" + "\n".join(f"The ad's {t}: the candidate has {', '.join(m)}"
+                                                         for t, m in pairs) + "\n</similar_tools>" if pairs else "")
                      + (f"\n\n<history>{history}\n</history>" if history else "")}]
         result = None
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
@@ -576,16 +591,25 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             if language == "de":
                 result.language = "de"
             found = problems(" ".join([result.summary, *result.letter_paragraphs]))
+            claims = check_claims({"title": result.title, "summary": result.summary,
+                                   "letter": "\n".join(result.letter_paragraphs)}, profile)
+            found = found + claims
             if result.engine != "claude":
                 found = found + ["(the cover_letter field was missing: return all 4 paragraphs)"]
+            if claims and attempt >= 1:              # second time still a tool the candidate does not have
+                log.warning("AI CV for %s still claims %s: using the safe standard version", job.get("company"), claims)
+                base.note = "Standard CV used: the AI version named a tool you do not have (" + "; ".join(claims)[:200] + ")"
+                return base
             if not found or attempt == 2:
                 break
             log.info("Rewriting letter for %s without: %s", job.get("company"), ", ".join(found))
             messages = messages + [
                 {"role": "assistant", "content": msg.content},
                 *([{"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id,
-                                                 "content": "Rejected: banned phrases " + ", ".join(found) +
-                                                 ". Rewrite everything plainly with facts only and call the tool again."}
+                                                 "content": "Rejected: " + ", ".join(found) +
+                                                 ". Rewrite everything plainly with facts only (a tool the candidate "
+                                                 "does not have only with 'comparable to' or 'can learn' in the same "
+                                                 "sentence) and call the tool again."}
                                                 for b in msg.content if getattr(b, "type", "") == "tool_use"]}]
                   if any(getattr(b, "type", "") == "tool_use" for b in msg.content) else
                   [{"role": "user", "content": "Rewrite without these phrases: " + ", ".join(found)}]),
@@ -594,6 +618,8 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             result.texts = german_cv_texts(profile, client=client, model=model)
         result.summary = tidy(result.summary)
         result.letter_paragraphs = [tidy(p) for p in result.letter_paragraphs]
+        result.similar = comparable_lines(pairs)
+        result.keyword_report = keyword_report(result.requirements, pairs)
         return result
     except Exception as exc:
         log.warning("AI tailoring failed (%s); using rule-based version", exc)

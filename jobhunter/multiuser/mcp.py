@@ -190,7 +190,7 @@ def _find(conn, user_id: str, job_id: str):
     if len(job_id) < 4:
         return None
     m, p = matches.c, postings.c
-    return conn.execute(select(m.posting_uid, m.status, m.score, m.excluded_reason, m.ai_summary, m.cv_key,
+    return conn.execute(select(m.posting_uid, m.status, m.score, m.excluded_reason, m.ai_summary, m.notes, m.cv_key,
                                m.letter_key, m.applied_at, p.company, p.title, p.location, p.url, p.apply_url,
                                p.description, p.posted_at, p.source)
                         .join(postings, p.uid == m.posting_uid)
@@ -324,6 +324,8 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                 return (_line(d) + warn + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
                         + (f"\nWhy skipped: {d['excluded_reason']}" if d['status'] == "skipped" and d.get("excluded_reason") else "")
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
+                        + "".join(f"\n{l}" for l in (d.get("notes") or "").splitlines()
+                                  if l.startswith(("Ad keywords:", "Standard CV used:")))
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
                         + f"\n\nAd text:\n{ad[:6000] if len(ad) > 200 else '(only a short snippet: open the link to read the ad)'}"), False
             if name == "save_ad_text":

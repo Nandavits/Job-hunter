@@ -1,0 +1,116 @@
+"""Similar tools: counted in the fit check, shown honestly on the CV, and never claimed by the AI."""
+from types import SimpleNamespace
+
+import yaml
+
+from jobhunter.config import ROOT
+from jobhunter.similar import check_claims, comparable_lines, covered, keyword_report, pairs_in_ad, similar_map
+
+
+def profile():
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
+    first = list(prof["skills"])[0]
+    prof["skills"][first] = list(prof["skills"][first]) + ["PostgreSQL", "Apache Airflow", "BigQuery"]
+    prof["similar_tools"] = {"PostgreSQL": ["Snowflake", "Redshift"], "BigQuery": ["Snowflake"],
+                             "Airflow": ["Dagster", "Prefect"], "Spark": ["Flink"]}     # Spark: not yours, ignored
+    return prof
+
+
+def test_only_your_own_tools_count_as_similar():
+    smap = similar_map(profile())
+    assert smap["snowflake"] == ["PostgreSQL", "BigQuery"] and "flink" not in smap
+    p = profile()
+    assert covered("Snowflake", p) and covered("Cloud data warehouse (Snowflake, BigQuery or Redshift)", p)
+    assert covered("Spark", p) == [] and covered("Snowflake and Spark", p) == [] and covered("AWS", p) == []
+    pairs = pairs_in_ad(p, "We use Snowflake and Dagster daily. Spark is a plus.")
+    assert [t for t, _ in pairs] == ["Dagster", "Snowflake"]
+    assert comparable_lines(pairs) == ["Apache Airflow (comparable to Dagster)",
+                                       "PostgreSQL, BigQuery (comparable to Snowflake)"] or \
+        "PostgreSQL, BigQuery (comparable to Snowflake)" in comparable_lines(pairs)
+
+
+def test_the_checker_catches_claimed_tools():
+    p = profile()
+    bad = check_claims({"title": "Snowflake Data Engineer", "summary": "Skilled in Snowflake and dbt.",
+                        "letter": "I know Spark well."}, p)
+    assert len(bad) == 3
+    ok = check_claims({"title": "Data Engineer", "summary": "PostgreSQL and BigQuery (comparable to Snowflake).",
+                       "letter": "I run Airflow daily and can learn Dagster quickly. I use PostgreSQL."}, p)
+    assert ok == []
+
+
+def test_fit_check_counts_a_similar_tool():
+    from jobhunter.aicheck import summary, verdict
+    p = profile()
+    result = {"requirements": [{"skill": "Python", "required": True, "candidate_has": True},
+                               {"skill": "Snowflake", "required": True, "candidate_has": False}],
+              "min_years": 1, "german_level": "none"}
+    search = {"max_years_experience": 2, "_profile": p}
+    v = verdict(result, search)
+    assert not v["skip"] and v["similar"] == [("Snowflake", ["BigQuery", "PostgreSQL"])]
+    assert "Similar tools: Snowflake ← BigQuery, PostgreSQL" in summary(result, search)
+    spark = {**result, "requirements": result["requirements"][:1] + [{"skill": "Spark", "required": True,
+                                                                      "candidate_has": False}]}
+    assert verdict(spark, search)["skip"]                         # nothing similar: still missing
+
+
+def test_keyword_report():
+    reqs = [{"requirement": "Python", "must_have": True, "you_have": "yes"},
+            {"requirement": "Snowflake", "must_have": True, "you_have": "no"},
+            {"requirement": "Spark", "must_have": True, "you_have": "no"}]
+    assert keyword_report(reqs, [("Snowflake", ["PostgreSQL"])]) == \
+        "Ad keywords: 1 you have · 1 via similar tools (Snowflake) · 1 missing (Spark)"
+
+
+class SeqClient:
+    """Answers the tailoring call with the given payloads, one per call."""
+    def __init__(self, payloads):
+        self.payloads, self.calls = list(payloads), 0
+        self.messages = SimpleNamespace(create=self._create)
+
+    def _create(self, **kw):
+        self.calls += 1
+        return SimpleNamespace(content=[SimpleNamespace(type="tool_use", id=str(self.calls), input=self.payloads.pop(0))])
+
+
+def payload(summary, letter_extra=""):
+    return {"title": "Data Engineer", "summary": summary, "bullet_order": [], "skills_order": [],
+            "cover_letter": ["Your data platform team builds the pipelines I enjoy building.",
+                             "At my current job I build dbt models on PostgreSQL and run them with Airflow." + letter_extra,
+                             "I learn new tools fast and document my work well.",
+                             "I live in Berlin, work in English and would like to talk."],
+            "requirements": [{"requirement": "Snowflake", "must_have": True, "you_have": "no", "evidence": "x"}]}
+
+
+JOB = {"title": "Data Engineer", "company": "Acme", "location": "Berlin",
+       "description": "You build pipelines in Snowflake with dbt and Python. " * 5}
+
+
+def test_tailoring_rewrites_a_claim_then_keeps_the_honest_version():
+    from jobhunter.tailor import tailor
+    client = SeqClient([payload("Data engineer skilled in Snowflake, dbt and Python."),
+                        payload("Data engineer: dbt, Python, PostgreSQL and BigQuery (comparable to Snowflake).")])
+    t = tailor(profile(), JOB, client=client)
+    assert client.calls == 2 and "comparable to Snowflake" in t.summary and not t.note
+    assert t.similar == ["PostgreSQL, BigQuery (comparable to Snowflake)"]
+    assert t.keyword_report.startswith("Ad keywords:") and "via similar tools (Snowflake)" in t.keyword_report
+
+
+def test_tailoring_falls_back_to_the_safe_cv_when_the_ai_keeps_claiming():
+    from jobhunter.tailor import tailor
+    client = SeqClient([payload("Skilled in Snowflake."), payload("Expert in Snowflake.")])
+    t = tailor(profile(), JOB, client=client)
+    assert t.note.startswith("Standard CV used") and "snowflake" not in t.summary.lower()
+    assert t.similar == ["PostgreSQL, BigQuery (comparable to Snowflake)"]
+
+
+def test_cv_shows_comparable_experience(tmp_path):
+    from docx import Document
+    from jobhunter.documents import build_cv
+    from jobhunter.tailor import Tailoring
+    p = profile()
+    t = Tailoring(title="Data Engineer", summary="s", bullet_order={}, skills_order=list(p["skills"]),
+                  letter_paragraphs=["a"], similar=["PostgreSQL, BigQuery (comparable to Snowflake)"])
+    build_cv(p, t, tmp_path / "cv.docx")
+    text = "\n".join(x.text for x in Document(tmp_path / "cv.docx").paragraphs)
+    assert "Comparable experience: PostgreSQL, BigQuery (comparable to Snowflake)" in text

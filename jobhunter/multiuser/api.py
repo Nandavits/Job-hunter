@@ -660,7 +660,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                                            .where(and_(m.user_id == uid, (p.closed.is_(False)) | m.status.notin_(OPEN)))
                                            .group_by(m.status)).all())
             q = (select(m.posting_uid, m.score, m.status, m.excluded_reason, m.matched_skills, m.cv_key, m.letter_key,
-                        m.ai_summary, m.german_required,
+                        m.ai_summary, m.german_required, m.notes,
                         p.company, p.title, p.location, p.url, p.apply_url, p.posted_at, p.region, p.language,
                         p.collected_at, p.source, p.sources, p.via, func.length(p.description).label("adlen"))
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
@@ -749,6 +749,10 @@ def create_app(engine=None, files=None, box=None, http=None):
             choose = "".join(f'<option {"selected" if s_ == r["status"] else ""}>{s_}</option>' for s_ in STATUSES)
             reason = r["excluded_reason"] or r["ai_summary"] or ""
             why = f'<div class="why">{esc(reason)}</div>' if reason else ""
+            kw = next((l for l in (r["notes"] or "").splitlines() if l.startswith(("Ad keywords:", "Standard CV used:"))), "")
+            if kw and r["cv_key"]:                    # what the tailored CV covers of the ad's keywords
+                why += f'<div class="why" style="color:#9ad">{esc(kw)}</div>'
+
             india = (r["region"] or "germany") == "india"
             chips = [f'<span class="chip {"in" if india else ""}">{"India" if india else "Germany"}</span>',
                      f'<span class="chip {"de" if r["language"] == "de" else "en"}">'
