@@ -825,3 +825,18 @@
 **Suggested:**
 - jobs.nif.fund – NATO Innovation Fund portfolio job board (Getro), e.g. STARK Data Platform Engineer Berlin/Munich; joins the Getro reader idea.
 - Wieland-Werke (Ulm) – Werkstudent Data-Plattform & AI Engineering, Sustainability Data & AI Automation working student; own portal jobs.wieland.com/en/jobs/<id>/<slug>, software not identified.
+
+## 2026-12-15 (second run)
+
+**Searched:** eastern-German cities (Leipzig, Dresden, Jena – StepStone/Arbeitnow only; Spread Group, quo data, CargoBeamer seen); Ruhr/Nürnberg/Karlsruhe/Mannheim data working students (aggregators only); mobility services (Toll Collect, APCOA, Trafineo); lottery/gaming (ZEAL/Lotto24); steel/retail (Klöckner, engelhorn, Hugendubel); Power BI/Fabric consultancies; NGOs and foundations (Albert Schweitzer Stiftung, Campact, Welthungerhilfe, Wikimedia); graduate/trainee programmes 2027 (Deloitte, PwC, LBBW – known); Greenhouse/Lever/Ashby/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for data working students and junior analysts (mostly aggregators or covered companies); "best job sites Germany English" and data job aggregators.
+
+**Added to boards.json (3):** Recruitee – Trafineo ("trafineo", Bochum (Senior) Data Engineer or Analyst); Personio – kloeckner.i ("kloeckner-i-gmbh", Berlin/Düsseldorf, Digital Reporting Analyst Data Analytics/SQL); Personio – Informatec ("informatec", Freiburg Data & AI Consultant Fabric/Power BI). Board APIs not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Spread Group (Recruitee "spreadgroup"), ZEAL Network, GENO Broker, ELMI Power, Albert Schweitzer Stiftung, Campact (already via Arbeitnow/join.com); APCOA (EU Greenhouse "apcoa", board empty when checked); DEPT (Greenhouse "dept", German jobs not confirmed); ConverterTec (Personio, one Power BI working student – too small); Toll Collect (Berlin, data-analytics working students; own career site, software not identified); Wikimedia Deutschland (softgarden).
+
+**Suggested:**
+- work-in-germany (github.com/ashishtiwari03/work-in-germany) – MIT-licensed open job dataset for Germany (tech, Werkstudent, entry level), rebuilt every 6 h by GitHub Actions; full data in data/jobs.json – very easy custom reader.
+- finddatasciencejobs.com – data-science job board with Germany pages (data analyst ~28 roles, many English titles); offers a free Jobs API (/api).
+- app.jobrona.com – aggregator of "direct ATS" jobs (~340 data-analyst roles in Germany) with "Notify me" email alerts; no API seen.
+- karriereportal-stellen.berlin.de – State of Berlin job portal (rexx, /<title>-de-j<id>.html), e.g. Hilfsreferent Datenanalyse; joins the rexx-reader idea.
+- jobverde.de – green/NGO job board (e.g. Welthungerhilfe Marketing Data Analyst, Bonn); German only.
