@@ -114,3 +114,13 @@ def test_cv_shows_comparable_experience(tmp_path):
     build_cv(p, t, tmp_path / "cv.docx")
     text = "\n".join(x.text for x in Document(tmp_path / "cv.docx").paragraphs)
     assert "Comparable experience: PostgreSQL, BigQuery (comparable to Snowflake)" in text
+
+
+def test_honest_wording_passes_and_normal_words_are_not_tools():
+    p = profile()
+    assert check_claims({"letter": "I run my pipelines on Google Cloud rather than AWS. I have not used Snowflake yet, "
+                                   "but I model data in PostgreSQL every day."}, p) == []
+    assert check_claims({"letter": "I know Snowflake well."}, p)
+    p["similar_tools"]["n8n"] = ["Zapier", "Make"]
+    p["skills"][list(p["skills"])[0]].append("n8n")
+    assert [t for t, _ in pairs_in_ad(p, "We make great things with Snowflake.")] == ["Snowflake"]

@@ -36,8 +36,10 @@ TOOL_VOCAB = {
 }
 # Words that make a sentence honest about a tool you do not have.
 HEDGE = re.compile(r"comparable|similar|transferab|equivalent|new to|not yet|learn|pick(?:ing)? up|get up to speed|"
-                   r"familiari[sz]|ramp|eager to|quick(?:ly)? to adopt|keen to|vergleichbar|ähnlich|übertragbar|"
-                   r"einarbeiten|lernen|neu für", re.I)
+                   r"familiari[sz]|ramp|eager to|quick(?:ly)? to adopt|keen to|rather than|instead of|"
+                   r"(?:have|has)(?:n't| not)(?: yet)? (?:used|worked)|no (?:direct|hands-on)|carry over|translat|"
+                   r"apply (?:the same|these|this|my)|same (?:concepts|principles|patterns)|adapt|"
+                   r"vergleichbar|ähnlich|übertragbar|einarbeiten|lernen|neu für|statt|anstelle", re.I)
 SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
 TRICKY = {"r", "go", "make", "word", "git", "sql", "excel", "lambda", "glue", "beam", "s3"}   # also normal words
 
@@ -108,6 +110,8 @@ def pairs_in_ad(profile: dict, ad_text: str) -> list[tuple[str, list[str]]]:
     smap = similar_map(profile)
     out = []
     for tool, mine in smap.items():
+        if tool in TRICKY:                     # "make", "go": normal words in an ad, not the tools
+            continue
         m = re.search(rf"(?<![\w+#/]){re.escape(tool)}(?![\w+#])", ad_text or "", re.I)
         if m and not owned(profile, tool):
             out.append((m.group(0), mine))

@@ -599,6 +599,7 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             if claims and attempt >= 1:              # second time still a tool the candidate does not have
                 log.warning("AI CV for %s still claims %s: using the safe standard version", job.get("company"), claims)
                 base.note = "Standard CV used: the AI version named a tool you do not have (" + "; ".join(claims)[:200] + ")"
+                base.keyword_report = keyword_report(result.requirements, pairs)   # the AI read the ad well
                 return base
             if not found or attempt == 2:
                 break
@@ -607,9 +608,11 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                 {"role": "assistant", "content": msg.content},
                 *([{"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id,
                                                  "content": "Rejected: " + ", ".join(found) +
-                                                 ". Rewrite everything plainly with facts only (a tool the candidate "
-                                                 "does not have only with 'comparable to' or 'can learn' in the same "
-                                                 "sentence) and call the tool again."}
+                                                 ". Rewrite everything plainly with facts only. A tool the candidate "
+                                                 "does not have may appear ONLY in a sentence that says so, e.g. "
+                                                 "'I work with PostgreSQL, comparable to Snowflake' or 'I have not "
+                                                 "used AWS yet; I run my pipelines on Google Cloud'. Then call the "
+                                                 "tool again."}
                                                 for b in msg.content if getattr(b, "type", "") == "tool_use"]}]
                   if any(getattr(b, "type", "") == "tool_use" for b in msg.content) else
                   [{"role": "user", "content": "Rewrite without these phrases: " + ", ".join(found)}]),
