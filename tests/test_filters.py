@@ -264,3 +264,11 @@ def test_everyday_tools_do_not_block_a_job():
     assert not v["skip"] and v["to_learn"] == ["Jira"]
     assert "All required skills: yes" in summary(r, search) and "to learn on the job: Jira" in summary(r, search)
     assert verdict(r, {**search, "learnable_defaults": False})["skip"]            # can be switched off
+
+
+def test_benefit_years_are_not_an_experience_requirement():
+    from jobhunter.filters import min_years_required
+    assert min_years_required("- Experience building data models in Snowflake and dbt. 🌴 Break4me: 1-month "
+                              "sabbatical after 3 years of service 🔗 Referral Bonus") is None
+    assert min_years_required("You have 3+ years of experience with Python.") == 3
+    assert min_years_required("3 years of experience in data engineering") == 3

@@ -55,6 +55,9 @@ YEARS = re.compile(r"(\d{1,2})\s*\+?\s*(?:[-–]|to|bis)?\s*(\d{1,2})?\s*\+?\s*(
 # "Several years of professional experience", "mehrjährige Berufserfahrung": counted as 3 years.
 SEVERAL_YEARS = re.compile(r"\b(?:several|multiple|many) years\b|mehrjährig\w*|langjährig\w*", re.I)
 EXPERIENCE_WORDS = re.compile(r"experience|erfahrung", re.I)
+# Years that are a benefit or company history, never a requirement.
+BENEFIT_YEARS = re.compile(r"years? of service|after \d{1,2}\s*years|nach \d{1,2}\s*jahren|sabbatical|anniversary|"
+                           r"vesting|for (?:over|more than) \d{1,2} years|seit (?:über )?\d{1,2} jahren|founded", re.I)
 
 FOREIGN = re.compile(
     r"\b(?:united states|usa|us|u\.s\.|canada|india|brazil|mexico|singapore|australia|united kingdom|uk|england|"
@@ -182,20 +185,25 @@ def min_years_required(text: str) -> int | None:
     text = NUMBER_WORD.sub(lambda m: str(NUMBER_WORDS[m.group(1).lower()]), text or "")
     text = re.sub(r"\b(\d{1,2})\s*(?:[-–]|to|bis)\s*(" + "|".join(NUMBER_WORDS) + r")\b",
                   lambda m: f"{m.group(1)}-{NUMBER_WORDS[m.group(2).lower()]}", text, flags=re.I)
-    for sentence in _sentences(text):
-        if not EXPERIENCE_WORDS.search(sentence):
-            continue
-        m = YEARS.search(sentence)
-        if m:
-            value = int(m.group(1))
-            if 0 < value <= 20:
-                return value
     def near(sentence: str, m: re.Match, width: int = 60) -> str:
         return sentence[max(0, m.start() - width):m.end() + width]
 
     for sentence in _sentences(text):
+        if not EXPERIENCE_WORDS.search(sentence):
+            continue
+        for m in YEARS.finditer(sentence):
+            window = near(sentence, m)
+            # the years must be about experience, not "a sabbatical after 3 years of service" in the benefits
+            if not EXPERIENCE_WORDS.search(window) or BENEFIT_YEARS.search(window):
+                continue
+            value = int(m.group(1))
+            if 0 < value <= 20:
+                return value
+
+    for sentence in _sentences(text):
         for m in YEARS_IN_ROLE.finditer(sentence):
-            if 0 < int(m.group(1)) <= 15 and not NOT_A_REQUIREMENT.search(near(sentence, m)):
+            if 0 < int(m.group(1)) <= 15 and not NOT_A_REQUIREMENT.search(near(sentence, m)) \
+                    and not BENEFIT_YEARS.search(near(sentence, m)):
                 return int(m.group(1))
     for sentence in _sentences(text):
         for m in SEVERAL_YEARS.finditer(sentence):
