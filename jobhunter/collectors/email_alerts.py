@@ -385,9 +385,20 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
             status, data = imap.search(None, "SINCE", since, "FROM", f'"{sender}"')
             if status != "OK":
                 continue
-            for num in data[0].split():
+            nums = data[0].split()
+            seen, read_now = cfg.get("_seen"), cfg.get("_read_now")
+            ids = {}
+            if seen is not None and nums:            # emails read in an earlier run: skip (their jobs are saved)
+                _, heads = imap.fetch(b",".join(nums), "(BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])")
+                for item in heads:
+                    if isinstance(item, tuple):
+                        ids[item[0].split()[0]] = (email.message_from_bytes(item[1]).get("Message-ID") or "").strip()
+                nums = [n for n in nums if not ids.get(n) or ids[n] not in seen]
+            for num in nums:
                 _, msg_data = imap.fetch(num, "(BODY.PEEK[])")
                 msg = email.message_from_bytes(msg_data[0][1])
+                if read_now is not None and ids.get(num):
+                    read_now.append(ids[num])
                 subject = str(make_header(decode_header(msg.get("Subject", ""))))
                 html_body = _body_html(msg)
                 board = board_for_sender(msg.get("From", "") or sender)

@@ -1847,3 +1847,71 @@ def test_years_in_a_full_ad_go_to_the_ai_not_a_quick_skip(env):
     with engine.connect() as conn:
         st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == b)).scalar()
     assert st == "new"                                     # with an AI key the fit check reads the years
+
+
+def test_a_careers_site_is_read_once_per_search_for_both_countries(monkeypatch):
+    import requests
+    from jobhunter.collectors.base import make_session, shared_reads
+    calls = []
+
+    def fake(self, method, url, *a, **kw):
+        calls.append(url)
+        r = requests.models.Response()
+        r.status_code, r._content = 200, b'{"jobs": []}'
+        return r
+    monkeypatch.setattr(requests.Session, "request", fake)
+    with shared_reads():
+        make_session().get("https://boards-api.greenhouse.io/v1/boards/x/jobs", params={"content": "true"})
+        make_session().get("https://boards-api.greenhouse.io/v1/boards/x/jobs", params={"content": "true"})  # India
+        make_session().get("https://x.wd3.myworkdayjobs.com/a", params={"country": "IN"})      # different: read
+    assert len(calls) == 2
+    make_session().get("https://boards-api.greenhouse.io/v1/boards/x/jobs", params={"content": "true"})
+    assert len(calls) == 3                                   # next search reads it fresh
+
+
+def test_alert_emails_already_read_are_not_read_again(env):
+    from jobhunter.multiuser.collect import _alerts_seen, _alerts_seen_save, read_mailboxes
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="mailbox", hint="",
+                     value=box.seal(json.dumps({"address": "a@gmail.com", "password": "x"}))))
+    got = []
+
+    def fetch(cfg, address, password):
+        got.append(set(cfg["_seen"]))
+        new = [m for m in ("<m1>", "<m2>") if m not in cfg["_seen"]]
+        cfg["_read_now"].extend(new)
+        return []
+    with engine.connect() as conn:
+        people = [dict(r) for r in conn.execute(select(schema.users.c.id, schema.users.c.region, schema.users.c.role,
+                  schema.profiles.c.profile_yaml, schema.profiles.c.config_yaml)
+                  .join(schema.profiles, schema.profiles.c.user_id == schema.users.c.id)).mappings()]
+    read_mailboxes(engine, box, people, fetch=fetch, replies=None)
+    read_mailboxes(engine, box, people, fetch=fetch, replies=None)
+    assert got == [set(), {"<m1>", "<m2>"}] and _alerts_seen(engine, box, a) == {"<m1>", "<m2>"}
+
+
+def test_alert_email_reader_skips_seen_messages(monkeypatch):
+    from jobhunter.collectors import email_alerts
+    bodies = {b"1": b"Message-ID: <m1>\r\nFrom: jobs-noreply@linkedin.com\r\nSubject: a\r\n\r\nhi",
+              b"2": b"Message-ID: <m2>\r\nFrom: jobs-noreply@linkedin.com\r\nSubject: b\r\n\r\nhi"}
+    opened = []
+
+    class Imap:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, *a): pass
+        def select(self, *a, **k): pass
+        def search(self, *a): return "OK", [b"1 2"]
+        def fetch(self, nums, what):
+            if b"MESSAGE-ID" in what.encode() if isinstance(what, str) else False:
+                return "OK", [(n + b" (BODY[HEADER] {10}", bodies[n].split(b"\r\n\r\n")[0] + b"\r\n\r\n") for n in nums.split(b",")]
+            opened.append(nums)
+            return "OK", [(nums + b" (BODY[] {10}", bodies[nums])]
+    monkeypatch.setattr(email_alerts.imaplib, "IMAP4_SSL", Imap)
+    monkeypatch.setattr(email_alerts, "all_senders", lambda cfg: ["linkedin.com"])
+    read = []
+    email_alerts.fetch({"_seen": {"<m1>"}, "_read_now": read}, "a@gmail.com", "pw")
+    assert opened == [b"2"] and read == ["<m2>"]

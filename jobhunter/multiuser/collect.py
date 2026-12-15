@@ -277,6 +277,31 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
 MAILBOX = "mailbox"          # user_secrets name: {"address", "password"} of a Gmail account with job alerts
 
 
+ALERTS_SEEN = "alerts_seen"  # user_secrets name: Message-IDs of job-alert emails already read (sealed JSON list)
+
+
+def _alerts_seen(engine: Engine, box, user_id: str) -> set:
+    import json
+    with engine.connect() as conn:
+        sealed = conn.execute(select(secrets_table.c.value).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == ALERTS_SEEN))).scalar()
+    try:
+        return set(json.loads(box.open(sealed))) if sealed else set()
+    except Exception:
+        return set()
+
+
+def _alerts_seen_save(engine: Engine, box, user_id: str, ids: set) -> None:
+    import json
+    from sqlalchemy import delete
+    keep = sorted(ids)[-3000:]                       # alert emails older than 2 days are not searched anyway
+    with engine.begin() as conn:
+        conn.execute(delete(secrets_table).where(and_(secrets_table.c.user_id == user_id,
+                                                      secrets_table.c.name == ALERTS_SEEN)))
+        conn.execute(insert(secrets_table).values(user_id=user_id, name=ALERTS_SEEN, value=box.seal(json.dumps(keep)),
+                                                  hint=""))
+
+
 def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=None, replies="default") -> dict:
     """Job-alert emails (LinkedIn, StepStone, Indeed, ...) from each user's OWN Gmail, read-only with an app
     password. One broken mailbox never stops the search. Returns {user_id: number of jobs}."""
@@ -299,7 +324,8 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
             continue
         try:
             s = user_settings(p["profile_yaml"], p["config_yaml"])
-            cfg = {**(s.sources.get("email_alerts") or {}), "enabled": True}
+            seen = _alerts_seen(engine, box, p["id"])
+            cfg = {**(s.sources.get("email_alerts") or {}), "enabled": True, "_seen": seen, "_read_now": []}
             jobs = []
             for sealed in sealed_boxes:                     # every connected Gmail (up to 3)
                 mailbox = json.loads(box.open(sealed))
@@ -317,6 +343,8 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
             regions = regions_of(p["region"])
             out[p["id"]] = sum(save_postings(engine, [j for j in jobs if region_of_job(j, regions) == r], r)
                                for r in regions)
+            if cfg["_read_now"]:                            # saved: these emails are not read again next time
+                _alerts_seen_save(engine, box, p["id"], seen | set(cfg["_read_now"]))
             log.info("Mailbox of %s: %d jobs, %d new", p["id"], len(jobs), out[p["id"]])
         except Exception as exc:
             log.warning("Mailbox of %s could not be read: %s", p["id"], type(exc).__name__)
@@ -327,7 +355,6 @@ def read_mailboxes(engine: Engine, box, people: list[dict], fetch=None, session=
 def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail=None,
                 check_expiry: bool = False) -> dict:
     """Search once per region for all users, store the jobs, then queue a match task for every user."""
-    from ..filters import quick_keep, title_matches
     if collect is None:
         from ..collectors import collect_all as collect
     with engine.connect() as conn:
@@ -350,6 +377,19 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         result["took"][name] = round(time.monotonic() - clock)
         clock = time.monotonic()
 
+    from ..collectors.base import shared_reads
+    with shared_reads():                                    # a careers site Germany read is not read again for India
+        _collect_regions(engine, by_region, api_keys, collect, session, result, lap)
+    try:
+        result["texts_read"] = fill_open_ad_texts(engine, session)
+    except Exception as exc:                                # never let this stop the search
+        log.warning("Reading full ad texts failed: %s", exc)
+    lap("ad texts")
+    return _after_regions(engine, box, people, fetch_mail, session, result, lap, merged_before, check_expiry)
+
+
+def _collect_regions(engine, by_region, api_keys, collect, session, result, lap) -> None:
+    from ..filters import quick_keep, title_matches
     for region, group in by_region.items():
         keeps = [quick_keep(s.search) for _, s in group]
         keep = lambda job: any(k(job) for k in keeps)      # noqa: E731  - wanted by at least one user
@@ -364,11 +404,9 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         result["new"] += save_postings(engine, jobs, region)
         log.info("Collected %s: %d jobs for %d users", region, len(jobs), len(group))
         lap(region)
-    try:
-        result["texts_read"] = fill_open_ad_texts(engine, session)
-    except Exception as exc:                                # never let this stop the search
-        log.warning("Reading full ad texts failed: %s", exc)
-    lap("ad texts")
+
+
+def _after_regions(engine, box, people, fetch_mail, session, result, lap, merged_before, check_expiry):
     if box is not None:
         mail = read_mailboxes(engine, box, people, fetch=fetch_mail, session=session)
         result["mail"] = sum(n for n in mail.values() if n > 0)
