@@ -164,3 +164,14 @@ def test_the_similar_list_is_never_read_as_your_skills():
     from jobhunter.tailor import _profile_for_prompt, _profile_words
     p = profile()
     assert "snowflake" not in _profile_words(p) and "similar_tools" not in _profile_for_prompt(p)
+
+
+def test_muse_is_told_in_every_answer_that_similar_tools_jobs_are_fits():
+    from jobhunter.multiuser.mcp import SIMILAR_HINT, _has_similar, _line
+    row = {"posting_uid": "abcdef1234567", "title": "Data Engineer", "company": "X", "location": "Berlin",
+           "score": 80, "status": "new", "posted_at": "", "description": "x" * 300, "url": "u",
+           "ai_summary": "Fit. Similar tools: Snowflake ← PostgreSQL", "notes": ""}
+    assert _has_similar(row) and "similar tools: a fit, apply with the tailored CV" in _line(row)
+    assert _has_similar({"notes": "Ad keywords: 9 you have · 2 via similar tools (AWS) · 0 missing"})
+    assert not _has_similar({"notes": "Ad keywords: 9 you have · 0 via similar tools · 1 missing"})
+    assert "make_cv" in SIMILAR_HINT and "comparable to" in SIMILAR_HINT

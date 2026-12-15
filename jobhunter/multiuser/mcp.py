@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import secrets
 import time
 from datetime import date, timedelta
@@ -202,17 +203,30 @@ def _find(conn, user_id: str, job_id: str):
                         .where(and_(m.user_id == user_id, m.posting_uid.like(f"{job_id}%")))).mappings().first()
 
 
+SIMILAR_HINT = ("\n👉 Similar tools = this job IS a fit: apply to it, always with the tailored CV + letter "
+                "(make_cv if not ready, then cv_files). The CV says e.g. 'PostgreSQL (comparable to Snowflake)'. "
+                "Never claim the ad's tool: in forms write 'I work with <my tool>, comparable to <ad tool>'.")
+
+
+def _has_similar(d) -> bool:
+    if "Similar tools:" in (d.get("ai_summary") or ""):
+        return True
+    m = re.search(r"(\d+) via similar tools", d.get("notes") or "")
+    return bool(m and int(m.group(1)))
+
+
 def _line(r) -> str:
     when = (r.get("posted_at") or "")[:10] or "date unknown"
     note = "" if len(r.get("description") or "") > 200 else (" · ad not checked: read the full ad and send it with "
                                                              "save_ad_text before applying (German above B2 = skip)")
     return (f"[{_short(r['posting_uid'])}] {r['title']} – {r['company']} ({r['location'] or '?'}) · score {r['score']} · "
-            f"{r['status']} · posted {when}{note}\n  {r.get('apply_url') or r.get('url') or ''}")
+            f"{r['status']} · posted {when}{note}"
+            f"{' · similar tools: a fit, apply with the tailored CV' if _has_similar(r) else ''}\n  {r.get('apply_url') or r.get('url') or ''}")
 
 
 def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = False) -> str:
     m, p = matches.c, postings.c
-    q = (select(m.posting_uid, m.status, m.score, p.company, p.title, p.location, p.url, p.apply_url, p.posted_at,
+    q = (select(m.posting_uid, m.status, m.score, m.ai_summary, m.notes, p.company, p.title, p.location, p.url, p.apply_url, p.posted_at,
                 p.description, p.collected_at)
          .join(postings, p.uid == m.posting_uid).where(m.user_id == user_id))
     status = args.get("status") or ("all" if query else "open")
@@ -332,6 +346,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         + "".join(f"\n{l}" for l in (d.get("notes") or "").splitlines()
                                   if l.startswith(("Ad keywords:", "Standard CV used:")))
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
+                        + (SIMILAR_HINT if _has_similar(d) and d["status"] in OPEN and not warn else "")
                         + f"\n\nAd text:\n{ad[:6000] if len(ad) > 200 else '(only a short snippet: open the link to read the ad)'}"), False
             if name == "save_ad_text":
                 from .fitcheck import AD_MAX, AD_MIN
@@ -356,6 +371,9 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                     if key:
                         lines.append(f"{label} ({key.rsplit('.', 1)[-1].upper()}): {base}/file/{short}/{kind}")
                 lines.append(f"Apply here: {r.get('apply_url') or r.get('url') or '(no link)'}")
+                if _has_similar(dict(r)):
+                    lines.append("Similar tools job: send THESE tailored files, not the standard CV. In forms write "
+                                 "'I work with <my tool>, comparable to <ad tool>', never that you have the ad's tool.")
                 if "/mcp/file/" in "\n".join(lines):
                     lines.append("Download the files with the same Authorization header as this connector.")
                 return "\n".join(lines), False
