@@ -611,9 +611,10 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             found = found + claims
             if result.engine != "claude":
                 found = found + ["(the cover_letter field was missing: return all 4 paragraphs)"]
-            if claims and attempt >= 1:              # second time still a tool the candidate does not have
+            if claims and attempt >= 2:              # third time still a tool the candidate does not have
                 log.warning("AI CV for %s still claims %s: using the safe standard version", job.get("company"), claims)
-                base.note = "Standard CV used: the AI version named a tool you do not have (" + "; ".join(claims)[:200] + ")"
+                base.note = "Standard CV used: the AI version named a tool you do not have (" + \
+                    "; ".join(c.split(":")[0] for c in claims)[:200] + ")"
                 base.keyword_report = keyword_report(result.requirements, pairs)   # the AI read the ad well
                 return base
             if not found or attempt == 2:

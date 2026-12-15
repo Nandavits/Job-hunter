@@ -33,7 +33,7 @@ def test_the_checker_catches_claimed_tools():
     p = profile()
     bad = check_claims({"title": "Snowflake Data Engineer", "summary": "Skilled in Snowflake and dbt.",
                         "letter": "I know Spark well."}, p)
-    assert len(bad) == 3
+    assert len(bad) == 3 and any('"I know Spark well."' in b for b in bad)
     ok = check_claims({"title": "Data Engineer", "summary": "PostgreSQL and BigQuery (comparable to Snowflake).",
                        "letter": "I run Airflow daily and can learn Dagster quickly. I use PostgreSQL."}, p)
     assert ok == []
@@ -98,7 +98,7 @@ def test_tailoring_rewrites_a_claim_then_keeps_the_honest_version():
 
 def test_tailoring_falls_back_to_the_safe_cv_when_the_ai_keeps_claiming():
     from jobhunter.tailor import tailor
-    client = SeqClient([payload("Skilled in Snowflake."), payload("Expert in Snowflake.")])
+    client = SeqClient([payload("Skilled in Snowflake."), payload("Expert in Snowflake."), payload("Snowflake pro.")])
     t = tailor(profile(), JOB, client=client)
     assert t.note.startswith("Standard CV used") and "snowflake" not in t.summary.lower()
     assert t.similar == ["PostgreSQL, BigQuery (comparable to Snowflake)"]

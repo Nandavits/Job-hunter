@@ -141,7 +141,8 @@ def check_claims(texts: dict[str, str], profile: dict) -> list[str]:
                     continue                                  # 'google cloud' covers 'cloud' words etc.
                 if where != "title" and HEDGE.search(sentence):
                     continue
-                found.append(f"{where} names {tool} as if the candidate had it")
+                quote = " ".join(sentence.split())[:160]
+                found.append(f"{where} names {tool} as if the candidate had it: \"{quote}\"")
     return sorted(set(found))
 
 
