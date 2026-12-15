@@ -1,8 +1,19 @@
+(updating) {
+	# While an update restarts the app (about a minute), show a short page that reloads by itself instead of
+	# the browser's bare "502 Bad Gateway".
+	handle_errors 502 503 504 {
+		header Content-Type "text/html; charset=utf-8"
+		header Retry-After "15"
+		respond `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="15"><title>Updating…</title><style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}p{color:#aaa}</style></head><body><div><h2>Updating… back in a minute</h2><p>This page reloads by itself. Nothing you saved is lost.</p></div></body></html>` 503
+	}
+}
+
 # HTTPS in front of the load balancer. Caddy gets and renews the Let's Encrypt certificate itself.
 {$SITE_ADDRESS} {
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy lb:80
+	import updating
 }
 
 # Jako, the personal assistant (only when JAKO_ADDRESS is set in multi.env; sign-in through Job Hunter).
@@ -10,6 +21,7 @@
 	encode gzip
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy jako:8765
+	import updating
 }
 
 # A second name (a free DuckDNS name) for assistants that refuse sslip.io addresses (Muse). It serves ONLY the
