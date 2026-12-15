@@ -185,3 +185,8 @@ def test_never_expected_next_to_the_degree():
     assert tidy("I am expected to graduate in March 2027.") == "I graduate in March 2027."
     assert drop_expected("Voraussichtlicher Abschluss: März 2027") == "Abschluss: März 2027"
     assert drop_expected("I expected the team to grow.") == "I expected the team to grow."
+
+
+def test_letter_cleanup_keeps_msc_in_lowercase():
+    from jobhunter.humanize import plain
+    assert plain("My M.Sc. in Data Science finishes. then I start.") == "My M.Sc. in Data Science finishes. Then I start."

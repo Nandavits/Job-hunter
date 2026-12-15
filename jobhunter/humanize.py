@@ -66,6 +66,14 @@ PLAIN = [
 ]
 
 
+def _cap(m) -> str:
+    word = m.group(2) or ""
+    if m.group(1) and word and ("." in word or word.lower() in ("e.g", "i.e", "etc", "vs", "approx", "ca", "dr", "prof",
+                                                                    "nr", "bzw")):
+        return m.group(0)                                     # "M.Sc. in", "e.g. dbt": not a new sentence
+    return m.group(1) + m.group(3).upper()
+
+
 def plain(text: str) -> str:
     """Rule-based humanizing (no AI): plain words instead of AI words, no dashes or exclamation marks."""
     out = text
@@ -73,7 +81,7 @@ def plain(text: str) -> str:
         out = re.sub(pattern, repl, out, flags=re.I)
     out = tidy(out)
     out = re.sub(r"[ \t]{2,}", " ", out)
-    out = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), out)   # sentence starts
+    out = re.sub(r"(^|(\S*)[.!?]\s+)([a-z])", _cap, out)                # sentence starts, not "M.Sc. in"
     return out.strip()
 
 
