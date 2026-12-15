@@ -297,7 +297,9 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
     tr = (lambda key, english: texts.get(key) or english) if de else (lambda key, english: rewrites.get(key) or english)
     # ad skills in bold inside bullets: off unless profile.yaml says  bold_skills: true
     asked = list(getattr(t, "skill_priority", None) or []) if profile.get("bold_skills") else []
-    when = german_dates if de else (lambda x: x)
+    def when(dates):                       # never "(expected)" on the CV, just the dates
+        dates = re.sub(r"\s*\((?:expected|voraussichtlich)\)", "", str(dates or ""), flags=re.I)
+        return german_dates(dates) if de else dates
 
     def summary():
         if getattr(summary, "done", False):

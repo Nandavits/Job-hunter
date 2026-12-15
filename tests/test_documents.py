@@ -107,3 +107,20 @@ def test_ai_answers_with_objects_become_plain_text():
                   letter_paragraphs=[{"text": "Dear team,"}, "I am applying.", {"paragraph": "Best"}])
     assert t.letter_paragraphs == ["Dear team,", "I am applying.", "Best"] and t.title == "Data Engineer"
     assert "\n\n".join(t.letter_paragraphs) and t.skills_order == ["Languages"]
+
+
+def test_no_expected_on_the_cv(tmp_path):
+    import yaml
+    from docx import Document
+    from jobhunter.config import ROOT
+    from jobhunter.documents import build_cv
+    from jobhunter.style import tidy
+    from jobhunter.tailor import Tailoring
+    assert "expected" not in tidy("M.Sc. Data Science, expected December 2026.").lower()
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
+    prof["education"][0]["dates"] = "Apr 2024 – Dec 2026 (expected)"
+    t = Tailoring(title="Data Engineer", summary="s", bullet_order={}, skills_order=list(prof["skills"]),
+                  letter_paragraphs=["a"])
+    build_cv(prof, t, tmp_path / "cv.docx")
+    text = "\n".join(p.text for p in Document(tmp_path / "cv.docx").paragraphs)
+    assert "Dec 2026" in text and "expected" not in text.lower()

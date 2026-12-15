@@ -249,6 +249,8 @@ Hard rules:
   "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow
   every day and can be productive in Dagster quickly". Never write it as the candidate's own skill, never in the
   CV title, never in a bullet. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
+- The degree date: write "M.Sc. Data Science (December 2026)" or "finishing in December 2026", never the word
+  "expected".
 - CV title: short (2-4 words), close to the job title, and truthful for the candidate's experience.
 - Summary: 55-85 words, third-person-free CV style (no "I"), leading with what this job cares about most.
 - Cover letter: exactly 4 paragraphs, 230-320 words total, in English, no greeting or sign-off lines.

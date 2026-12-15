@@ -41,8 +41,14 @@ BANNED = re.compile(
     r"welcome the opportunity|look forward to the opportunity", re.I)
 
 
+NOT_EXPECTED = re.compile(r"\s*\((?:expected|voraussichtlich)\)|\b(?:expected|voraussichtlich)\s+(?=(?:in |im )?"
+                          r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|märz|mai|okt|dez|\d{4}))", re.I)
+
+
 def tidy(text: str) -> str:
-    """Remove dash punctuation and exclamation marks that make text read as machine-written."""
+    """Remove dash punctuation and exclamation marks that make text read as machine-written, and the word
+    'expected' before the degree date (the CV says 'December 2026', not 'expected December 2026')."""
+    text = NOT_EXPECTED.sub("", text)
     text = re.sub(r"\s*[—–]\s*", ", ", text)
     text = re.sub(r"\s+-\s+", ", ", text)
     text = text.replace("!", ".")
