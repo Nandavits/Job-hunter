@@ -141,7 +141,9 @@ def listing(files, user_id: str, with_answers: bool = True) -> str:
         done = answered(files, user_id)
         if done:
             lines.append(f"\n{len(done)} saved answer(s):")
-            lines += [f"- {e['question']} → {e['answer']}" for e in done]
+            from ..salary import SALARY_Q
+            lines += [f"- {e['question']} → " + ("per job: use 'Salary to ask' from job_details"
+                                                 if SALARY_Q.search(e["question"]) else e["answer"]) for e in done]
     return "\n".join(lines)
 
 

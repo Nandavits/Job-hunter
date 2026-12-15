@@ -589,7 +589,11 @@ INDIA = re.compile(r"\bindia\b|bengaluru|bangalore|hyderabad|chennai|pune|mumbai
 def local_answers(values: dict, job: dict, profile: dict) -> dict:
     """Answers that depend on the job's country. Jobs in India: salary in Indian terms (answers.salary_expectation_india,
     e.g. "16 - 20 LPA") and notice period / start date for India if given (answers.earliest_start_date_india)."""
+    from .salary import salary_for
     answers = profile.get("answers") or {}
+    pay = salary_for(job, profile)[0]                                        # 45k, or 55k where the job pays more
+    if pay:
+        values = {**values, "salary_expectation": pay}
     if INDIA.search(f"{job.get('location') or ''}"):
         india_phone = (profile.get("personal") or {}).get("phone_india") or answers.get("phone_india")
         if india_phone:
@@ -615,6 +619,8 @@ def fill_page(page, job: dict, profile: dict, docs: dict, letter_paragraphs: lis
     """Fill the application form already open in `page`: uploads, text fields, dropdowns, radio questions, the AI
     pass for what is left, and the application agent (fixes errors, walks "Next" steps). Never submits.
     Used by the laptop window below and by the server's apply runner (Jako)."""
+    from .salary import for_job
+    profile = for_job(profile, job)                     # this job's salary answer everywhere below (AI pass, agent)
     values = local_answers(value_map(profile, letter_plain_text(job, profile, letter_paragraphs)), job, profile)
     drafts = draft_answers(profile, letter_paragraphs)
     cv_file = docs.get("cv_pdf") or docs.get("cv_docx")

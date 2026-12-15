@@ -54,6 +54,9 @@ def _save(data: dict) -> None:
 
 def remembered(question: str) -> str:
     """Your saved answer: same wording first, else (RAG) a saved question that clearly means the same."""
+    from .salary import SALARY_Q
+    if SALARY_Q.search(question or ""):
+        return ""                                   # salary is decided per job (salary.py), never a saved answer
     entry = load().get(norm(question))
     if (entry or {}).get("answer"):
         return entry["answer"]
@@ -267,7 +270,8 @@ def ai_values(fields: list[dict], job: dict, profile: dict, extra: dict | None =
         return {}
     facts = {k: profile.get(k) for k in ("personal", "default_summary", "experience", "education", "skills",
                                          "languages", "certifications", "projects", "relocation", "answers")}
-    earlier = {v["question"]: v["answer"] for v in load().values() if v.get("answer")}
+    from .salary import SALARY_Q
+    earlier = {v["question"]: v["answer"] for v in load().values() if v.get("answer") and not SALARY_Q.search(v["question"])}
     try:
         from .llm import make_client
         msg = make_client(key).messages.create(

@@ -145,7 +145,9 @@ def _facts(profile: dict) -> dict:
     from .formfill_ai import load
     facts = {k: profile.get(k) for k in ("personal", "default_summary", "experience", "education", "skills",
                                          "languages", "certifications", "projects", "answers")}
-    facts["earlier_answers"] = {v["question"]: v["answer"] for v in load().values() if v.get("answer")}
+    from .salary import SALARY_Q
+    facts["earlier_answers"] = {v["question"]: v["answer"] for v in load().values()
+                                if v.get("answer") and not SALARY_Q.search(v["question"])}   # salary: per job
     return facts
 
 

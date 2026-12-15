@@ -20,7 +20,7 @@ from sqlalchemy import and_, delete, func, insert, or_, select, update
 
 log = logging.getLogger(__name__)
 
-from .schema import matches, mcp_tokens, now, postings, secrets_table, service_settings, usage
+from .schema import matches, mcp_tokens, now, postings, profiles, secrets_table, service_settings, usage
 
 PROTOCOL = "2025-06-18"
 STATUSES = ["new", "prepared", "applied", "interview", "offer", "rejected", "skipped"]
@@ -43,6 +43,10 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "(make_cv, then cv_files): they show 'PostgreSQL (comparable to Snowflake)' so the ad's keywords are "
                 "there. Never say the user has the ad's tool: in a form answer write e.g. 'I work with PostgreSQL, "
                 "comparable to Snowflake'. "
+                "SALARY: when a form asks for salary, use 'Salary to ask' from job_details (45,000 EUR in Germany; "
+                "55,000 EUR when the job pays more). If job_details gives 45,000 but you find reliable pay data that "
+                "this company pays clearly more for this role (the ad, the careers page, kununu), give 55,000. "
+                "Never a saved salary answer from another form. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")
@@ -208,6 +212,17 @@ SIMILAR_HINT = ("\n👉 Similar tools = this job IS a fit: apply to it, always w
                 "Never claim the ad's tool: in forms write 'I work with <my tool>, comparable to <ad tool>'.")
 
 
+def _salary_line(conn, uid: str, d: dict) -> str:
+    from ..salary import salary_for
+    from .collect import user_settings
+    prof = conn.execute(select(profiles.c.profile_yaml, profiles.c.config_yaml)
+                        .where(profiles.c.user_id == uid)).mappings().first()
+    if not prof or not prof["profile_yaml"]:
+        return ""
+    answer, why = salary_for(d, user_settings(prof["profile_yaml"], prof["config_yaml"]).profile)
+    return f"\nSalary to ask: {answer} ({why})" if answer else ""
+
+
 def _has_similar(d) -> bool:
     if "Similar tools:" in (d.get("ai_summary") or ""):
         return True
@@ -345,6 +360,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
                         + "".join(f"\n{l}" for l in (d.get("notes") or "").splitlines()
                                   if l.startswith(("Ad keywords:", "Standard CV used:")))
+                        + _salary_line(conn, uid, d)
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
                         + (SIMILAR_HINT if _has_similar(d) and d["status"] in OPEN and not warn else "")
                         + f"\n\nAd text:\n{ad[:6000] if len(ad) > 200 else '(only a short snippet: open the link to read the ad)'}"), False
