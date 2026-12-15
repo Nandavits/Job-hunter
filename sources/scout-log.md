@@ -853,3 +853,17 @@
 - devjobsscanner.com – English tech-job aggregator (15+ boards), ~7,800 data-analyst jobs listed for Germany (e.g. Sparkassen Rating und Risikosysteme Berlin, Helios Berlin, Canyon); no email alerts or API seen; robots.txt not checked. Mostly duplicates of boards already read.
 - talent.berlin – Berlin Partner's talent platform with Berlin employers' jobs; not checked further.
 - germanystartupjobs.com – start-up job board for Germany (sister of berlinstartupjobs); probably overlaps with Arbeitnow.
+
+## 2026-12-15 (fourth run)
+
+**Searched:** media agencies and publishers (Omnicom Media Group, IPG Mediabrands, WPP Media, Mediaplus/Serviceplan, Burda); sports betting (Tipico); travel and hotel tech (DER Touristik, TUI, apaleo, Mews, Holidu); shipping, ports and airports (CMA CGM, MSC, Hapag-Lloyd, Fraport, Munich Airport); consumer brands and Mittelstand not yet listed (CEWE, Hansgrohe/GROHE, Villeroy & Boch, Storck, Ritter Sport, ElringKlinger, Siltronic, Wüstenrot & Württembergische, ADAC, HELLWEG); software firms (SUSE, Camunda, proALPHA, EPAM); Workable/Recruitee/Teamtailor/Ashby/Workday/SAP site searches for data working students (mostly aggregators or covered companies); Reddit/blog "best job sites Germany data analyst" (only known boards).
+
+**Added to boards.json (1):** SAP career site – CMA CGM (jobs.cmacgm-group.com; Hamburg BI & Transformation Analyst, Business Control Analyst and analyst working students; SuccessFactors confirmed by career2.successfactors.eu alert link). Feed not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** apaleo (Greenhouse "apaleo", Munich data-platform roles), WPP Media (Greenhouse "wppmedia"), proALPHA (EU Greenhouse "proalphagroup"), celebrate company (Recruitee "celebratecompany", Senior Data Engineer), Mews, avomind (recruiter) – all already via Arbeitnow; Tipico, TUI, CHECK24, HolidayCheck, Hapag-Lloyd, Allianz Global Investors (allianz.com), TK Elevator, HDI, MTU (covered or seen before); Fresenius (covered); Siltronic, Wüstenrot & Württembergische, ADAC, HELLWEG (ads only on aggregators, ATS not identified).
+
+**Suggested:**
+- CEWE (Oldenburg) – Data Engineer Data Warehouse, Head of Data Management; jobs on cewe-group.com, run on Workday but the tenant name is hidden (no myworkdayjobs link found) – could be found from the apply button in a browser.
+- Omnicom Media Group Germany (Düsseldorf/Hamburg/Frankfurt) – softgarden career site media-karriere.career.softgarden.de (media/data/trainee roles); joins the softgarden-reader idea.
+- SUSE (Nuremberg) – Data Engineering Operations working student, Business Insights analyst; jobs.suse.com looks like a Phenom site, not supported.
+- Munich Airport (munich-airport.com/studierende) – IT/data working students; own portal, software not identified.
