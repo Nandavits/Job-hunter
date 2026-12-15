@@ -658,9 +658,9 @@ def test_fit_check_hides_jobs_asking_for_more_and_reads_each_ad_once(env):
     assert [json.loads(t) for t in tailor] == [{"posting": job(2).uid, "auto": True}]
     run_fitcheck(engine, box, a, client=ai)
     assert ai.calls == 3                                         # each ad read once
-    with engine.begin() as conn:                                 # allow more years: job 3 comes back, no AI cost
+    with engine.begin() as conn:                                 # settings change later: a skipped job stays skipped
         conn.execute(schema.profiles.update().values(config_yaml=CONFIG + "  max_years_experience: 6\n"))
-    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 1 and ai.calls == 3
+    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 0 and ai.calls == 3
 
 
 def test_fit_check_stops_at_the_daily_limit(env, monkeypatch):
@@ -677,7 +677,7 @@ def test_fit_check_stops_at_the_daily_limit(env, monkeypatch):
     assert ai.calls == 2 and result["budget_left"] is False
 
 
-def test_fit_check_reads_hidden_jobs_again_after_a_profile_change(env):
+def test_a_skipped_job_stays_skipped_after_a_profile_change(env):
     from jobhunter.multiuser.fitcheck import run_fitcheck
     engine, _, box, _ = env
     a = add_user(engine, "a@example.com")
@@ -689,8 +689,10 @@ def test_fit_check_reads_hidden_jobs_again_after_a_profile_change(env):
     run_fitcheck(engine, box, a, client=ai)                      # Databricks missing: hidden
     with engine.begin() as conn:
         conn.execute(schema.profiles.update().values(profile_yaml=PROFILE + "  - Databricks\n"))
-    ai.create = lambda **kw: FakeAI.create(FakeAI(), messages=[{"content": "Acme 2"}])   # now the AI says you have it
-    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 1
+    ai.create = lambda **kw: FakeAI.create(FakeAI(), messages=[{"content": "Acme 2"}])
+    assert run_fitcheck(engine, box, a, client=ai)["shown_again"] == 0            # checked once: stays skipped
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "skipped"
 
 
 # ------------------------------------------------------------------ Germany and India in one account
@@ -1828,3 +1830,20 @@ def test_adding_a_tool_to_the_profile_does_not_pay_for_reading_ads_again(env):
     v = aicheck.verdict({"requirements": [{"skill": "GitHub", "required": True, "candidate_has": False}]},
                         {"_profile": user_settings(_yaml.safe_dump({**prof, "skills": {"Tools": "Git, GitHub"}}), "").profile})
     assert "GitHub" in v["have"] and not v["skip"]                                          # counted without the AI
+
+
+def test_years_in_a_full_ad_go_to_the_ai_not_a_quick_skip(env):
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com", config=CONFIG + "  max_years_experience: 2\n")
+    ad = job(7, desc="We use Python and SQL every day. " * 10 + "Requirements: 3+ years of experience in SQL.")
+    save_postings(engine, [ad], "germany")
+    run_match(engine, a)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "skipped"     # no AI key: quick rule
+    b = add_user(engine, "b@example.com", config=CONFIG + "  max_years_experience: 2\n")
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=b, name="ai_key", value=box.seal("k" * 30), hint=""))
+    run_match(engine, b)
+    with engine.connect() as conn:
+        st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == b)).scalar()
+    assert st == "new"                                     # with an AI key the fit check reads the years

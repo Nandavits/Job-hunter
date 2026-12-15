@@ -413,6 +413,9 @@ def job_from_posting(row: dict) -> Job:
     return job
 
 
+YEARS_RULE = re.compile(r"asks for \d+\+ years experience")
+
+
 def run_match(engine: Engine, user_id: str) -> dict:
     """Score the postings this user has not seen yet. With an AI key the fit check reads the ads next and
     then queues the CVs (tailoring.queue_auto_cvs)."""
@@ -441,6 +444,14 @@ def run_match(engine: Engine, user_id: str) -> dict:
             k, d = filter_jobs(part, for_region(settings, region).search)
             kept += k
             dropped += d
+    with engine.connect() as conn:
+        ai_on = conn.execute(select(secrets_table.c.name).where(and_(
+            secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first() is not None
+    if ai_on:          # "3 years" in a full ad is often a benefit, not a requirement: the AI reads the years instead
+        for j in [j for j in dropped if YEARS_RULE.match(j.excluded_reason or "") and len(j.description or "") >= 200]:
+            j.excluded_reason = ""
+            dropped.remove(j)
+            kept.append(j)
     kept.sort(key=lambda j: -j.score)
     worth = kept + [j for j in dropped if not j.excluded_reason.startswith(KEEP_DROPPED)]
     last_seq = rows[-1]["seq"]

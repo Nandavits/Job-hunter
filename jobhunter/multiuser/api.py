@@ -1049,14 +1049,15 @@ def create_app(engine=None, files=None, box=None, http=None):
                 conn.execute(insert(profiles).values(user_id=uid, **{field: value}, updated_at=now()))
 
     def rematch(uid: str) -> None:
-        """Settings changed: score recent jobs again with the new profile (keeps statuses you set)."""
+        """Settings changed: recent jobs not in your list yet are scored with the new profile. Jobs already in it
+        keep their status: a skipped job stays skipped (no numbers going up and down); open jobs get the fit check
+        again with the new settings (free: the AI's earlier reading is reused)."""
         with engine.begin() as conn:
             last = conn.execute(select(func.max(postings.c.seq))).scalar() or 0
             conn.execute(update(users).where(users.c.id == uid).values(matched_upto=max(0, last - 3000)))
         with as_user(engine, uid) as conn:
-            conn.execute(delete(matches).where(and_(matches.c.user_id == uid, matches.c.status.in_(["new", "skipped"]),
-                                                    matches.c.cv_key == "")))
             queue.enqueue(conn, "match", {}, uid, priority=2, dedupe_key=f"match:{uid}:changed:{int(now() // 60)}")
+            queue.enqueue(conn, "fitcheck", {}, uid, priority=4, dedupe_key=f"fitcheck:{uid}:changed:{int(now() // 60)}")
 
     @app.post("/account/profile")
     def save_profile(request: Request, text: str = Form("")):

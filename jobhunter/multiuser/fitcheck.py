@@ -89,9 +89,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
             .where(and_(matches.c.user_id == user_id, postings.c.closed.is_(False),
                         (postings.c.uid == only) if only else True,
                         (matches.c.status.in_(OPEN)) |
-                        ((matches.c.status == "skipped") & matches.c.excluded_reason.like("AI check%")) |
                         ((matches.c.status == "skipped") & matches.c.excluded_reason.like("low match score%")
-                         & recheck_low),
+                         & ai_checks.c.result.is_(None) & recheck_low),     # once, before it counts as skipped
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
             .order_by(matches.c.score.desc())).mappings()]
     if not prof or not (sealed or client):
