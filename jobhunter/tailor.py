@@ -585,6 +585,7 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                                                          for t, m in pairs) + "\n</similar_tools>" if pairs else "")
                      + (f"\n\n<history>{history}\n</history>" if history else "")}]
         result = None
+        earlier_reqs, earlier_tips = [], []
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
             system = SYSTEM_PROMPT.replace("in English, no greeting", "no greeting") + \
                 (GERMAN_RULES if language == "de" else "")
@@ -603,6 +604,11 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                                            {"role": "user", "content": "Call the save_tailoring tool with the result now."}]
                     continue
             result = _validate(data, profile, base)
+            if not result.requirements and earlier_reqs:   # a rewrite often leaves out what was right before
+                result.requirements = earlier_reqs
+            if not result.interview_tips and earlier_tips:
+                result.interview_tips = earlier_tips
+            earlier_reqs, earlier_tips = result.requirements or earlier_reqs, result.interview_tips or earlier_tips
             if language == "de":
                 result.language = "de"
             found = problems(" ".join([result.summary, *result.letter_paragraphs]))
