@@ -127,8 +127,9 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
         words += [w for w in ("graduate", "trainee") if w not in words]
     from .. import region as regions
     where = regions.region(getattr(settings, "config", {}) or {})
-    if where == "india":                         # India: internship searches, boards filtered to India
-        words = list(sources.get("queries") or regions.INDIA_QUERIES)
+    if where == "india":                         # India: the users' own job titles, boards filtered to India
+        internships_only = bool((getattr(settings, "search", None) or {}).get("internships_only"))
+        words = list(sources.get("queries") or (regions.INDIA_QUERIES if internships_only else words))
         big = big + [dict(c) for c in regions.INDIA_BOARDS
                      if (c["ats"], c["slug"].lower()) not in {(b["ats"], b["slug"].lower()) for b in big}]
     title_ok = None
@@ -161,6 +162,8 @@ def collect_all(settings, keep: Callable[[Job], bool] | None = None, session=Non
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="board") as pool:
         companies = configured + big + found_ones
+        if sources.get("skip_searched_boards"):  # big searched sites (Workday, SuccessFactors, ...): not this run
+            companies = [c for c in companies if str(c.get("ats") or "").lower() not in SEARCHED_BOARDS]
         futures = [(c, pool.submit(read_board, c)) for c in companies]
         stats = {"read": 0, "failed": 0, "jobs": 0, "by_ats": {}, "errors": []}
         for company, fut in futures:            # results in the usual order; discovery file written here only

@@ -1915,3 +1915,40 @@ def test_alert_email_reader_skips_seen_messages(monkeypatch):
     read = []
     email_alerts.fetch({"_seen": {"<m1>"}, "_read_now": read}, "a@gmail.com", "pw")
     assert opened == [b"2"] and read == ["<m2>"]
+
+
+def test_big_searched_sites_are_read_every_two_hours_only(env):
+    from jobhunter.multiuser import collect as c
+    engine = env[0]
+    assert c._big_boards_due(engine)
+    c._big_boards_done(engine)
+    assert not c._big_boards_due(engine)
+    with engine.begin() as conn:
+        conn.execute(schema.service_settings.update().values(updated_at=time.time() - c.BIG_EVERY))
+    assert c._big_boards_due(engine)
+
+
+def test_india_searches_the_users_titles_not_internships(monkeypatch):
+    from types import SimpleNamespace
+    from jobhunter import collectors
+    seen = []
+    monkeypatch.setattr(collectors.ats, "fetch_company", lambda s, board: seen.append(board) or [])
+    monkeypatch.setattr(collectors, "fill_missing_descriptions", lambda *a, **k: None)
+    src = {"companies": [{"name": "W", "ats": "workday", "slug": "w/x", "host": "w.wd3.myworkdayjobs.com"},
+                         {"name": "G", "ats": "greenhouse", "slug": "g"}],
+           "arbeitsagentur": {"enabled": False, "queries": ["data analyst"]}, "big_companies": False,
+           "discover_companies": False}
+    src["englishjobs"] = {"enabled": False}
+    for flag, names in ((False, {"W", "G"}), (True, {"G"})):
+        seen.clear()
+        st = SimpleNamespace(sources={**src, "skip_searched_boards": flag}, config={"search": {"region": "india"}},
+                             search={"region": "india"})
+        try:
+            collectors.collect_all(st)
+        except Exception:
+            pass
+        assert names <= {b["name"] for b in seen}
+        if flag:
+            assert not [b for b in seen if b["ats"] in ("workday", "successfactors", "smartrecruiters")]
+        else:
+            assert next(b for b in seen if b["name"] == "W")["queries"] == ["data analyst"]

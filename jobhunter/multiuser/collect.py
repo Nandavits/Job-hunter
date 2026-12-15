@@ -377,9 +377,13 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
         result["took"][name] = round(time.monotonic() - clock)
         clock = time.monotonic()
 
+    big_due = _big_boards_due(engine)                       # the ~180 searched big-company sites: every 2 hours
+    result["big_sites"] = big_due
     from ..collectors.base import shared_reads
     with shared_reads():                                    # a careers site Germany read is not read again for India
-        _collect_regions(engine, by_region, api_keys, collect, session, result, lap)
+        _collect_regions(engine, by_region, api_keys, collect, session, result, lap, big_due)
+    if big_due:
+        _big_boards_done(engine)
     try:
         result["texts_read"] = fill_open_ad_texts(engine, session)
     except Exception as exc:                                # never let this stop the search
@@ -388,7 +392,23 @@ def run_collect(engine: Engine, collect=None, session=None, box=None, fetch_mail
     return _after_regions(engine, box, people, fetch_mail, session, result, lap, merged_before, check_expiry)
 
 
-def _collect_regions(engine, by_region, api_keys, collect, session, result, lap) -> None:
+BIG_EVERY = 2 * 3600
+
+
+def _big_boards_due(engine) -> bool:
+    with engine.connect() as conn:
+        last = conn.execute(select(service_settings.c.updated_at)
+                            .where(service_settings.c.name == "big_boards_read")).scalar()
+    return not last or now() - float(last) >= BIG_EVERY - 300       # a few minutes early is fine
+
+
+def _big_boards_done(engine) -> None:
+    with engine.begin() as conn:
+        conn.execute(delete(service_settings).where(service_settings.c.name == "big_boards_read"))
+        conn.execute(insert(service_settings).values(name="big_boards_read", value="", updated_at=now()))
+
+
+def _collect_regions(engine, by_region, api_keys, collect, session, result, lap, big_due=True) -> None:
     from ..filters import quick_keep, title_matches
     for region, group in by_region.items():
         keeps = [quick_keep(s.search) for _, s in group]
@@ -397,6 +417,8 @@ def _collect_regions(engine, by_region, api_keys, collect, session, result, lap)
         merged = merged_settings([s for _, s in group], region)
         if api_keys:
             merged.config["sources"]["api_keys"] = api_keys
+        if not big_due:
+            merged.config["sources"]["skip_searched_boards"] = True
         # Like on the laptop: big careers sites open only the pages of roles somebody wants (titles first)
         merged.config["search"]["_title_ok"] = lambda job, _s=searches: any(not title_matches(job, x) for x in _s)
         jobs = [j for j in collect(merged, keep=keep, session=session) if keep(j)]
