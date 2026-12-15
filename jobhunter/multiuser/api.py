@@ -843,6 +843,10 @@ def create_app(engine=None, files=None, box=None, http=None):
         values = {"status": status}
         if status == "applied":
             values["applied_at"] = date.today().isoformat()
+        if status == "skipped":
+            values["excluded_reason"] = "skipped by you"
+        elif status == "new":
+            values["excluded_reason"] = ""
         with as_user(engine, user["id"]) as conn:
             conn.execute(update(matches).where(and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting))
                          .values(**values))

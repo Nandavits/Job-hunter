@@ -1952,3 +1952,29 @@ def test_india_searches_the_users_titles_not_internships(monkeypatch):
             assert not [b for b in seen if b["ats"] in ("workday", "successfactors", "smartrecruiters")]
         else:
             assert next(b for b in seen if b["name"] == "W")["queries"] == ["data analyst"]
+
+
+def test_muse_must_say_why_it_skips_and_sees_ads_to_read(env):
+    from jobhunter.multiuser import adcheck, mcp
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com")
+    save_postings(engine, [job(1), job(2, desc="short")], "germany")
+    run_match(engine, a)
+    user = {"id": a, "role": "admin", "daily_tailor_limit": 10}
+    as_user = lambda eng, uid: eng.begin()                       # noqa: E731
+    text, err = mcp.call_tool(engine, as_user, user, "set_status", {"job_id": job(1).uid[:10], "status": "skipped"})
+    assert err and "reason" in text
+    text, err = mcp.call_tool(engine, as_user, user, "set_status",
+                              {"job_id": job(1).uid[:10], "status": "skipped", "reason": "needs German C1"})
+    assert not err
+    with engine.begin() as conn:
+        assert conn.execute(select(schema.matches.c.excluded_reason).where(
+            schema.matches.c.posting_uid == job(1).uid)).scalar() == "Skipped by Muse: needs German C1"
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == job(2).uid)
+                     .values(status="skipped", excluded_reason="ad could not be read (the page was not the job ad; "
+                                                              "Pocket tried 2026-12-15)"))
+        conn.execute(schema.postings.update().where(schema.postings.c.uid == job(2).uid)
+                     .values(url="https://www.linkedin.com/jobs/view/1/"))
+    assert adcheck.to_muse(engine) == 1 and adcheck.to_muse(engine) == 0
+    text, _ = mcp.call_tool(engine, as_user, user, "list_jobs", {"status": "to_read"})
+    assert job(2).uid[:10] in text and "save_ad_text" in text

@@ -47,6 +47,11 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "55,000 EUR when the job pays more). If job_details gives 45,000 but you find reliable pay data that "
                 "this company pays clearly more for this role (the ad, the careers page, kununu), give 55,000. "
                 "Never a saved salary answer from another form. "
+                "SKIPPING: set_status skipped needs a reason (e.g. 'needs German C1', 'asks for 5+ years'); it is "
+                "shown on the job card. ADS TO READ: list_jobs status 'to_read' lists jobs whose ad Job Hunter could "
+                "not open (sign-in pages: LinkedIn, Indeed, ...). Open each link with the user's login, read the ad and "
+                "send the full text with save_ad_text; the fit check then opens or skips it. Never apply to a job "
+                "before its ad was read. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")
@@ -54,8 +59,10 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
 TOOLS = [
     {"name": "list_jobs", "description": "List jobs in the user's Job Hunter list, best or newest first.",
      "inputSchema": {"type": "object", "properties": {
-         "status": {"type": "string", "enum": ["open", "unchecked", "all"] + STATUSES, "default": "open",
-                    "description": "open = new + CV prepared (not applied yet); prepared = open jobs whose tailored CV is ready"},
+         "status": {"type": "string", "enum": ["open", "unchecked", "to_read", "all"] + STATUSES, "default": "open",
+                    "description": "open = new + CV prepared (not applied yet); prepared = open jobs whose tailored CV "
+                                   "is ready; to_read = jobs whose ad needs the user's login (LinkedIn, Indeed, ...): "
+                                   "read each ad and send it with save_ad_text"},
          "sort": {"type": "string", "enum": ["newest", "best"], "default": "newest"},
          "posted_within_days": {"type": "integer", "minimum": 1, "maximum": 60},
          "country": {"type": "string", "enum": ["germany", "india"]},
@@ -66,10 +73,13 @@ TOOLS = [
     {"name": "job_details", "description": "Everything about one job: the ad text, score, AI fit check, status, "
                                            "links, and whether a CV + letter exist.",
      "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
-    {"name": "set_status", "description": "Change a job's status, e.g. to applied after the user applied.",
+    {"name": "set_status", "description": "Change a job's status, e.g. to applied after the user applied. "
+                                          "Skipping needs a short reason (shown on the job card).",
      "inputSchema": {"type": "object", "required": ["job_id", "status"], "properties": {
          "job_id": {"type": "string"},
-         "status": {"type": "string", "enum": ["applied", "interview", "offer", "rejected", "skipped", "new"]}}}},
+         "status": {"type": "string", "enum": ["applied", "interview", "offer", "rejected", "skipped", "new"]},
+         "reason": {"type": "string", "description": "Required for 'skipped': why, e.g. 'needs German C1', "
+                                                     "'asks for 5+ years', 'senior role', 'outside Germany'"}}}},
     {"name": "make_cv", "description": "Make a tailored CV and cover letter for a job (uses the user's own AI key and "
                                        "their daily CV limit). Ready in about a minute on the job card.",
      "inputSchema": {"type": "object", "required": ["job_id"], "properties": {"job_id": {"type": "string"}}}},
@@ -250,6 +260,9 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
         q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), ~short_ad if checked_only else True))
     elif status == "unchecked":                       # open, but Job Hunter could not read the ad
         q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad))
+    elif status == "to_read":                         # waiting for Muse to read the ad with the user's login
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad,
+                         m.excluded_reason.like("Muse, please read%")))
     elif status == "prepared":                        # ready to apply: a tailored CV exists and the job is open
         q = q.where(and_(m.status.in_(OPEN), func.coalesce(m.cv_key, "") != "", p.closed.is_(False)))
     elif status in STATUSES:
@@ -265,10 +278,22 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
     order = [m.score.desc()] if args.get("sort") == "best" else [p.collected_at.desc(), m.score.desc()]
     limit = max(1, min(50, int(args.get("limit") or 20)))
     rows = [dict(r) for r in conn.execute(q.order_by(*order).limit(limit)).mappings()]
-    if not rows:
-        return "No jobs found." + (" Try status 'all'." if status == "open" and not query else "")
+    if not rows and status != "open":
+        return "No jobs found."
     head = f"{len(rows)} job(s){' matching ' + repr(query) if query else ''} ({status}):"
-    return head + "\n" + "\n".join(_line(r) for r in rows)
+    tail = ""
+    if status in ("open", "to_read"):
+        waiting = conn.execute(select(func.count()).select_from(matches).join(postings, p.uid == m.posting_uid).where(
+            and_(m.user_id == user_id, m.status.in_(OPEN), p.closed.is_(False), short_ad,
+                 m.excluded_reason.like("Muse, please read%")))).scalar() or 0
+        if waiting and status == "open":
+            tail = (f"\n\n📖 {waiting} more job(s) wait for you to read their ad (sign-in pages Job Hunter cannot "
+                    f"open): list_jobs status 'to_read', open each link with the user's login and send the full ad "
+                    f"with save_ad_text. The fit check then opens or skips them.")
+        elif status == "to_read":
+            tail = ("\n\nOpen each link with the user's login, read the whole ad and send it with save_ad_text. "
+                    "Do not apply before the fit check has opened the job.")
+    return head + "\n" + "\n".join(_line(r) for r in rows) + tail
 
 
 _FILES = {"store": None}
@@ -357,6 +382,9 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         warn = f"\n⚠️ Do NOT apply: {dup}."
                 return (_line(d) + warn + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
                         + (f"\nWhy skipped: {d['excluded_reason']}" if d['status'] == "skipped" and d.get("excluded_reason") else "")
+                        + ("\n📖 Ad not read yet (sign-in page): open the link with the user's login and send the "
+                           "whole ad with save_ad_text; do not apply before that."
+                           if (d.get("excluded_reason") or "").startswith("Muse, please read") else "")
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
                         + "".join(f"\n{l}" for l in (d.get("notes") or "").splitlines()
                                   if l.startswith(("Ad keywords:", "Standard CV used:")))
@@ -398,6 +426,14 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                 if status not in STATUSES:
                     return f"Status must be one of {', '.join(STATUSES)}.", True
                 values = {"status": status}
+                if status == "skipped":
+                    why = " ".join(str(args.get("reason") or "").split())[:200]
+                    if len(why) < 3:
+                        return ("Give a short reason to skip (reason), e.g. 'needs German C1' or 'asks for 5+ years': "
+                                "it is shown on the job card so the user can check it."), True
+                    values["excluded_reason"] = f"Skipped by Muse: {why}"
+                elif status == "new":
+                    values["excluded_reason"] = ""
                 if status == "applied" and not r.get("applied_at"):
                     values["applied_at"] = date.today().isoformat()
                 conn.execute(update(matches).where(and_(matches.c.user_id == uid,

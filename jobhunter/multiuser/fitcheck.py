@@ -171,4 +171,7 @@ def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str,
         current = conn.execute(select(postings.c.description).where(postings.c.uid == posting_uid)).scalar() or ""
         if len(current) <= 200 and len(text) > len(current):
             conn.execute(update(postings).where(postings.c.uid == posting_uid).values(description=text))
+        conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid,
+                                                matches.c.excluded_reason.like("Muse, please read%")))
+                     .values(excluded_reason=""))                 # read now: the fit check decides
     return run_fitcheck(engine, box, user_id, client=client, only=posting_uid)

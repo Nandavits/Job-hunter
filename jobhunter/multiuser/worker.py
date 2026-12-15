@@ -263,6 +263,8 @@ def main() -> None:
     try:
         from .fitcheck import rekey_checks
         rekey_checks(engine)                         # once: keep today's fit checks, nothing is read again
+        from .adcheck import to_muse
+        to_muse(engine)                              # unread ads (sign-in pages) wait for Muse, not skipped
     except Exception as exc:
         logging.getLogger("jobhunter").warning("Keeping fit checks failed: %s", exc)
     Worker(engine).loop()

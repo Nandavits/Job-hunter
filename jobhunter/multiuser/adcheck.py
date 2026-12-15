@@ -27,7 +27,8 @@ from .schema import matches, postings
 log = logging.getLogger("jobhunter")
 OPEN = ("new", "prepared")
 BATCH = 30
-UNREADABLE = "ad not readable"          # excluded_reason of an open job whose ad could not be read
+UNREADABLE = "ad not readable"
+NEEDS_READING = "Muse, please read"        # excluded_reason of an OPEN job whose ad needs the user's login to read          # excluded_reason of an open job whose ad could not be read
 RETRY_DAYS = 2
 AD_MIN = 300
 JUNK_COMPANY = ("deine suchergebnisse", "your search results", "?")
@@ -50,6 +51,29 @@ def tried_recently(reason: str) -> bool:
     except (IndexError, ValueError):
         return False
     return (date.today() - day).days < RETRY_DAYS
+
+
+def to_muse(engine) -> int:
+    """Once: jobs skipped only because Pocket could not open their ad (sign-in pages) go back for Muse to read.
+    Sites that do not allow reading (Glassdoor, Jooble, ...) stay skipped."""
+    from ..collectors import NO_AUTO_READ
+    moved = 0
+    with engine.begin() as conn:
+        rows = conn.execute(select(matches.c.user_id, matches.c.posting_uid, matches.c.excluded_reason, postings.c.url,
+                                   postings.c.apply_url)
+                            .join(postings, postings.c.uid == matches.c.posting_uid)
+                            .where(and_(matches.c.status == "skipped", postings.c.closed.is_(False),
+                                        matches.c.excluded_reason.like(COULD_NOT_READ + "%")))).mappings().all()
+        for r in rows:
+            url = r["apply_url"] or r["url"] or ""
+            if "does not allow" in (r["excluded_reason"] or "") or not url or NO_AUTO_READ.search(url) \
+                    or "glassdoor." in url:
+                continue
+            conn.execute(update(matches).where(and_(matches.c.user_id == r["user_id"],
+                                                    matches.c.posting_uid == r["posting_uid"]))
+                         .values(status="new", excluded_reason=NEEDS_READING + r["excluded_reason"][len(COULD_NOT_READ):]))
+            moved += 1
+    return moved
 
 
 def _open_rows(engine, user_id: str) -> list[dict]:
@@ -181,7 +205,8 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
            "kept_open": 0, "not_readable": 0, "more": 0}
     out["duplicates"] = len(drop_duplicates(engine, user_id, rows))
     rows = _open_rows(engine, user_id)
-    todo = [r for r in rows if _short(r["description"]) and not tried_recently(r["excluded_reason"] or "")]
+    todo = [r for r in rows if _short(r["description"]) and not tried_recently(r["excluded_reason"] or "")
+            and not (r["excluded_reason"] or "").startswith(NEEDS_READING)]           # waiting for Muse
     out["more"] = max(0, len(todo) - limit)
     if todo and session is None:
         from ..collectors.base import make_session
@@ -233,8 +258,9 @@ def read_with_browser(engine, box, user_id: str, *, browser=None, limit: int = B
     from .fitcheck import save_ad_text
     save = save or (lambda uid, text: save_ad_text(engine, box, user_id, uid, text, client=client))
     pause = pause or (lambda: time.sleep(2))
-    rows = [r for r in _open_rows(engine, user_id) if _short(r["description"])]
-    out = {"read": 0, "could_not_read": 0, "more": max(0, len(rows) - limit)}
+    rows = [r for r in _open_rows(engine, user_id) if _short(r["description"])
+            and not (r.get("excluded_reason") or "").startswith(NEEDS_READING)]       # already waiting for Muse
+    out = {"read": 0, "could_not_read": 0, "for_muse": 0, "more": max(0, len(rows) - limit)}
     if not rows:
         return out
     own_pw = None
@@ -266,10 +292,14 @@ def read_with_browser(engine, box, user_id: str, *, browser=None, limit: int = B
             if text and looks_like_ad(text, title):
                 save(r["posting_uid"], text[:30000])
                 out["read"] += 1
-            else:
+            elif not url or NO_AUTO_READ.search(url) or "glassdoor." in url:
                 _skip(engine, user_id, r["posting_uid"],
                       f"{COULD_NOT_READ} ({why or 'the page was not the job ad'}; {POCKET_TRIED} {date.today().isoformat()})")
                 out["could_not_read"] += 1
+            else:                                         # sign-in page etc.: Muse reads it with the user's login
+                _mark(engine, user_id, r["posting_uid"],
+                      f"{NEEDS_READING} ({why or 'the page was not the job ad'}; {POCKET_TRIED} {date.today().isoformat()})")
+                out["for_muse"] += 1
             pause()
     finally:
         context.close()

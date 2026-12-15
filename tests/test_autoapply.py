@@ -634,4 +634,6 @@ def test_pocket_reads_ads_that_plain_reading_could_not(env, site, browser):
     with engine.connect() as conn:
         st, why = conn.execute(select(schema.matches.c.status, schema.matches.c.excluded_reason)
                                .where(schema.matches.c.posting_uid == wall.uid)).first()
-    assert st == "skipped" and why.startswith(adcheck.COULD_NOT_READ) and "CAPTCHA" in why
+    assert st == "new" and why.startswith(adcheck.NEEDS_READING) and "CAPTCHA" in why   # waits for Muse
+    again = adcheck.read_with_browser(engine, box, a, browser=browser, save=lambda uid, text: None, pause=lambda: None)
+    assert again["for_muse"] == 0                               # not tried again: it is on Muse's list
