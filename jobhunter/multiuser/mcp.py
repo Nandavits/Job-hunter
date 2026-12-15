@@ -37,6 +37,11 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "CHECKED JOBS: 'open' lists jobs whose full ad Job Hunter read and fit-checked: apply to these. "
                 "'unchecked' jobs are still being read and checked by Job Hunter in the background (they move to "
                 "'open' or 'skipped' by themselves): do not apply to them yet. "
+                "SIMILAR TOOLS: a job whose fit check says 'Similar tools: Snowflake ← PostgreSQL' IS a fit - the "
+                "user works with a tool that does the same job. Apply to it, always with the tailored CV and letter "
+                "(make_cv, then cv_files): they show 'PostgreSQL (comparable to Snowflake)' so the ad's keywords are "
+                "there. Never say the user has the ad's tool: in a form answer write e.g. 'I work with PostgreSQL, "
+                "comparable to Snowflake'. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")

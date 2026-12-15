@@ -108,7 +108,7 @@ def skills_in_ad(profile: dict, job_text: str) -> list[str]:
 
 # --------------------------------------------------------------------------- helpers
 def _profile_text(profile: dict) -> str:
-    return json.dumps(profile, ensure_ascii=False).lower()
+    return json.dumps({k: v for k, v in profile.items() if k != "similar_tools"}, ensure_ascii=False).lower()
 
 
 def _has(text: str, word: str) -> bool:
@@ -247,8 +247,10 @@ Hard rules:
 - SIMILAR TOOLS (given in <similar_tools>): the ad asks for a tool the candidate does not have, but the candidate
   uses a comparable one. You may name the ad's tool ONLY together with that honesty in the same sentence, e.g.
   "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow
-  every day and can be productive in Dagster quickly". Never write it as the candidate's own skill, never in the
-  CV title, never in a bullet. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
+  every day and can be productive in Dagster quickly". In bullet_rewrites: add "(comparable to <ad tool>)" right
+  after the candidate's own tool in the 2-3 bullets where that tool does the job the ad describes, e.g. "Built ELT
+  pipelines in Airflow (comparable to Dagster) ...". Never write it as the candidate's own skill, never in the
+  CV title. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
 - The degree date: write "M.Sc. Data Science (December 2026)" or "finishing in December 2026", never the word
   "expected".
 - CV title: short (2-4 words), close to the job title, and truthful for the candidate's experience.
@@ -307,7 +309,7 @@ TAILORING_TOOL = {
 def _profile_for_prompt(profile: dict) -> dict:
     from .config import normalize_profile
     normalize_profile(profile)
-    p = {k: v for k, v in profile.items() if k not in ("personal", "answers")}
+    p = {k: v for k, v in profile.items() if k not in ("personal", "answers", "similar_tools")}
     p["city"] = profile.get("personal", {}).get("city", "")
     p["relocation"] = profile.get("relocation", "")
     p["experience"] = [
@@ -339,7 +341,7 @@ def _lists_from_text(data: dict) -> dict:
     return out
 
 
-def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
+def _validate(data: dict, profile: dict, base: Tailoring, similar: dict | None = None) -> Tailoring:
     data = _lists_from_text(data)
     raw_order = data.get("bullet_order") or {}
     if isinstance(raw_order, list):          # [{"experience": 0, "order": [2, 0, 1]}] (works with every AI)
@@ -364,7 +366,7 @@ def _validate(data: dict, profile: dict, base: Tailoring) -> Tailoring:
         gaps=[str(x) for x in data.get("gaps", [])][:6],
         engine="claude" if len(letter) >= 3 else "claude (template letter)",
         skill_priority=base.skill_priority,
-        rewrites=_safe_rewrites(data.get("bullet_rewrites") or [], profile),
+        rewrites=_safe_rewrites(data.get("bullet_rewrites") or [], profile, similar),
         requirements=_requirements(data.get("requirements") or []),
         interview_tips=[str(x).strip() for x in data.get("interview_tips") or [] if str(x).strip()][:4],
     )
@@ -374,13 +376,17 @@ TECHY = re.compile(r"[A-Za-z][A-Za-z0-9+#./\-]*")
 
 
 def _profile_words(profile: dict) -> set[str]:
-    return {w.lower().strip(".,;:()") for w in TECHY.findall(json.dumps(profile, ensure_ascii=False))}
+    own = {k: v for k, v in profile.items() if k != "similar_tools"}   # "similar to" tools are not yours
+    return {w.lower().strip(".,;:()") for w in TECHY.findall(json.dumps(own, ensure_ascii=False))}
 
 
-def _safe_rewrites(rows, profile: dict) -> dict:
+def _safe_rewrites(rows, profile: dict, similar: dict | None = None) -> dict:
     """Keep a rephrased bullet only if it has the same numbers and names no tool/term that is not already
-    somewhere in your profile (so the ad's wording is used, but nothing you do not have is added)."""
+    somewhere in your profile (so the ad's wording is used, but nothing you do not have is added). One exception:
+    "(comparable to Snowflake)" right after a tool of yours that is listed as similar (similar: ad tool -> yours)."""
+    from .similar import HEDGE
     known = _profile_words(profile)
+    similar = {k.lower(): [m.lower() for m in v] for k, v in (similar or {}).items()}
     out = {}
     exps = profile.get("experience") or []
     for r in rows if isinstance(rows, list) else []:
@@ -398,6 +404,9 @@ def _safe_rewrites(rows, profile: dict) -> dict:
             w = m.group(0).strip(".,;:()")
             if not w or w.lower() in known:
                 continue
+            if w.lower() in similar and HEDGE.search(text) and \
+                    any(mine in text.lower() for mine in similar[w.lower()]):
+                continue                                  # "Airflow (comparable to Dagster)": honest and allowed
             starts_sentence = not text[:m.start()].strip() or text[:m.start()].rstrip()[-1:] in ".;:!?–-"
             looks_like_a_name = (any(c.isdigit() or c in "+#/" for c in w) or any(c.isupper() for c in w[1:])
                                  or (w[:1].isupper() and not starts_sentence))
@@ -605,7 +614,7 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                     messages = messages + [{"role": "assistant", "content": msg.content},
                                            {"role": "user", "content": "Call the save_tailoring tool with the result now."}]
                     continue
-            result = _validate(data, profile, base)
+            result = _validate(data, profile, base, {t: m for t, m in pairs})
             if not result.requirements and earlier_reqs:   # a rewrite often leaves out what was right before
                 result.requirements = earlier_reqs
             if not result.interview_tips and earlier_tips:

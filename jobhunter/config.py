@@ -109,7 +109,7 @@ def effective_skills(config_skills: dict, profile: dict) -> dict:
             skills.setdefault(name, 2)
     config_skills = {str(k).lower(): v for k, v in (config_skills or {}).items()}
     if config_skills and config_skills == _example_skills() and skills:
-        profile_text = str(profile).lower()
+        profile_text = str({k: v for k, v in profile.items() if k != "similar_tools"}).lower()
         config_skills = {k: v for k, v in config_skills.items() if k in profile_text}
     for name, weight in config_skills.items():
         skills[name] = weight

@@ -144,3 +144,23 @@ def test_a_rewrite_keeps_the_requirements_from_the_first_answer():
     second["requirements"] = []
     t = tailor(profile(), JOB, client=SeqClient([first, second]))
     assert "comparable to Snowflake" in t.summary and t.keyword_report.startswith("Ad keywords: 1 you have")
+
+
+def test_bullets_may_say_comparable_to_but_never_claim_the_tool():
+    from jobhunter.tailor import _safe_rewrites
+    p = profile()
+    i, k, text = next((i, k, b["text"]) for i, e in enumerate(p["experience"]) for k, b in enumerate(e["bullets"])
+                      if "PostgreSQL" in b["text"])
+    honest = text.replace("PostgreSQL", "PostgreSQL (comparable to Snowflake)", 1)
+    claim = text.replace("PostgreSQL", "Snowflake", 1)
+    sim = {"Snowflake": ["PostgreSQL", "BigQuery"]}
+    assert _safe_rewrites([{"experience": i, "bullet": k, "text": honest}], p, sim) == {f"bullet.{i}.{k}": honest} \
+        or "comparable to Snowflake" in list(_safe_rewrites([{"experience": i, "bullet": k, "text": honest}], p, sim).values())[0]
+    assert _safe_rewrites([{"experience": i, "bullet": k, "text": claim}], p, sim) == {}
+    assert _safe_rewrites([{"experience": i, "bullet": k, "text": honest}], p, {}) == {}     # not listed as similar
+
+
+def test_the_similar_list_is_never_read_as_your_skills():
+    from jobhunter.tailor import _profile_for_prompt, _profile_words
+    p = profile()
+    assert "snowflake" not in _profile_words(p) and "similar_tools" not in _profile_for_prompt(p)
