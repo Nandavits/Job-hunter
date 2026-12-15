@@ -840,3 +840,16 @@
 - app.jobrona.com – aggregator of "direct ATS" jobs (~340 data-analyst roles in Germany) with "Notify me" email alerts; no API seen.
 - karriereportal-stellen.berlin.de – State of Berlin job portal (rexx, /<title>-de-j<id>.html), e.g. Hilfsreferent Datenanalyse; joins the rexx-reader idea.
 - jobverde.de – green/NGO job board (e.g. Welthungerhilfe Marketing Data Analyst, Bonn); German only.
+
+## 2026-12-15 (third run)
+
+**Searched:** heat/water metering and energy-data firms (Techem, ista, Kalo, Minol, Brunata); gas and power grid operators (Open Grid Europe, GASCADE, ONTRAS, Netze BW, Westnetz, Avacon, Schleswig-Holstein Netz); Hamburg and Berlin public companies (Hamburger Energiewerke, HAMBURG WASSER, degewo, IBB, Messe Berlin); consumer/food start-ups (yfood, mymuesli, Ankerkraut, einhorn, NeoTaste) and health/AI start-ups (Vara, CELUS, sunhat, GoStudent, Lexware/Haufe); OWL/Lower Saxony/Bremen employers (Diebold Nixdorf, DMG MORI, Lenze, JDE Peet's, ATLAS ELEKTRONIK, NTT DATA Business Solutions); trainee programmes 2027 (Deloitte, PwC, MAN, DKB – known); Ashby/Lever/Recruitee/Teamtailor site searches for data working students; expat "best job sites Germany" lists (hallogermany, wmtips, lingoda, expatrio).
+
+**Added to boards.json (2):** Workday – ista SE ("ista.wd3.myworkdayjobs.com" / site "ista", Essen Data Engineer Platform / Analytics Engineer roles; ista.com IT career page links there); Personio – Vara ("vara", Berlin, Data Engineer fixed-term/internship). Board APIs not reachable from the sandbox (proxy blocks Workday/Greenhouse hosts), so Job Hunter's own test decides.
+
+**Looked at, not added:** Techem (Eschborn, Data Analyst Marketing Automation, Business Analyst Digital Services; own techem.com career pages, ATS not identified); HAMBURG WASSER (Data Engineer – Data Catalog Specialist; ads only on aggregators); E.ON / Schleswig-Holstein Netz, EnBW/Netze BW, TenneT, Uniper, 50Hertz (covered or seen before); GoStudent, Haufe/Lexware, Clariness, Intermate (already via Arbeitnow/covered); mymuesli (easycruit, not supported); NeoTaste (only via VC job boards, ATS hidden); DMG MORI Digital, Diebold Nixdorf, NTT DATA Business Solutions (ads only on aggregators, ATS not confirmed); sparkasse.de/jobboerse and praktischkommune.de (suggested earlier).
+
+**Suggested:**
+- devjobsscanner.com – English tech-job aggregator (15+ boards), ~7,800 data-analyst jobs listed for Germany (e.g. Sparkassen Rating und Risikosysteme Berlin, Helios Berlin, Canyon); no email alerts or API seen; robots.txt not checked. Mostly duplicates of boards already read.
+- talent.berlin – Berlin Partner's talent platform with Berlin employers' jobs; not checked further.
+- germanystartupjobs.com – start-up job board for Germany (sister of berlinstartupjobs); probably overlaps with Arbeitnow.

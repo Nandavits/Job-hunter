@@ -2934,6 +2934,22 @@
       "slug": "informatec",
       "found": "2026-12-15",
       "why": "Data & AI consultancy; Data & AI Consultant (Microsoft Fabric / Power BI), Freiburg or remote in Germany, on Personio"
+    },
+    {
+      "name": "ista SE (Essen)",
+      "ats": "workday",
+      "host": "ista.wd3.myworkdayjobs.com",
+      "tenant": "ista",
+      "site": "ista",
+      "found": "2026-12-15",
+      "why": "Energy-data/metering company HQ Essen; (Senior) Data Engineer Platform, Specialist Analytics Engineer, Manager Data Engineer roles; ista.com IT career page links its job offers to this Workday site"
+    },
+    {
+      "name": "Vara (Berlin)",
+      "ats": "personio",
+      "slug": "vara",
+      "found": "2026-12-15",
+      "why": "AI breast-cancer-screening start-up in Berlin; Data Engineer (fixed-term or internship) and AI/ops roles on Personio"
     }
   ]
 }
