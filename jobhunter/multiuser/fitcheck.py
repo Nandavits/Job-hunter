@@ -90,7 +90,7 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
                         (postings.c.uid == only) if only else True,
                         (matches.c.status.in_(OPEN)) |
                         ((matches.c.status == "skipped") & matches.c.excluded_reason.like("low match score%")
-                         & ai_checks.c.result.is_(None) & recheck_low),     # once, before it counts as skipped
+                         & recheck_low),       # a keyword-score skip is provisional until the AI has decided once
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
             .order_by(matches.c.score.desc())).mappings()]
     if not prof or not (sealed or client):
