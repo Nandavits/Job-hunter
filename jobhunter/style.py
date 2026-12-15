@@ -41,14 +41,31 @@ BANNED = re.compile(
     r"welcome the opportunity|look forward to the opportunity", re.I)
 
 
-NOT_EXPECTED = re.compile(r"\s*\((?:expected|voraussichtlich)\)|\b(?:expected|voraussichtlich)\s+(?=(?:in |im )?"
-                          r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|märz|mai|okt|dez|\d{4}))", re.I)
+_EXP = r"(?:expected|anticipated)"
+_EXPECTED_RULES = [
+    (re.compile(r"\s*\((?:expected|anticipated|voraussichtlich)\)", re.I), ""),                    # "(expected)"
+    (re.compile(r"\((?:expected|anticipated|voraussichtlich)(?:\s+(?:graduation|completion|abschluss))?:?\s+(?:in\s+|im\s+)?", re.I), "("),
+    (re.compile(r"\b(?:am|is|are)\s+" + _EXP + r"\s+to\s+(graduate|finish|complete)", re.I), r"\1"),  # "I am expected to graduate"
+    (re.compile(r"\b" + _EXP + r"\s+to\s+(graduate|finish|complete)", re.I), r"\1"),
+    (re.compile(r"\b" + _EXP + r"\s+graduation(?:\s+date)?:?\s*(?:in\s+)?", re.I), "graduating in "),
+    (re.compile(r"\b" + _EXP + r"\s+completion(?:\s+date)?:?\s*(?:in\s+)?", re.I), "completing in "),
+    (re.compile(r"\b(?:voraussichtliche[rn]?|erwartete[rn]?)\s+(Abschluss|Studienabschluss)", re.I), r"\1"),
+    (re.compile(r"\b(?:expected|voraussichtlich)\s+(?=(?:in |im )?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|"
+                r"dec|märz|mai|okt|dez|\d{4}))", re.I), ""),
+]
+
+
+def drop_expected(text: str) -> str:
+    """Never "expected" next to the degree: 'M.Sc. (expected Dec 2026)' -> 'M.Sc. (Dec 2026)'."""
+    for rx, new in _EXPECTED_RULES:
+        text = rx.sub(new, text)
+    return text
 
 
 def tidy(text: str) -> str:
     """Remove dash punctuation and exclamation marks that make text read as machine-written, and the word
     'expected' before the degree date (the CV says 'December 2026', not 'expected December 2026')."""
-    text = NOT_EXPECTED.sub("", text)
+    text = drop_expected(text)
     text = re.sub(r"\s*[—–]\s*", ", ", text)
     text = re.sub(r"\s+-\s+", ", ", text)
     text = text.replace("!", ".")

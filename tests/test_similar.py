@@ -175,3 +175,13 @@ def test_muse_is_told_in_every_answer_that_similar_tools_jobs_are_fits():
     assert _has_similar({"notes": "Ad keywords: 9 you have · 2 via similar tools (AWS) · 0 missing"})
     assert not _has_similar({"notes": "Ad keywords: 9 you have · 0 via similar tools · 1 missing"})
     assert "make_cv" in SIMILAR_HINT and "comparable to" in SIMILAR_HINT
+
+
+def test_never_expected_next_to_the_degree():
+    from jobhunter.style import drop_expected, tidy
+    assert drop_expected("M.Sc. Data Science (expected Dec 2026)") == "M.Sc. Data Science (Dec 2026)"
+    assert drop_expected("Apr 2024 – Dec 2026 (expected)") == "Apr 2024 – Dec 2026"
+    assert "expected" not in tidy("Master student, expected graduation: March 2027.").lower()
+    assert tidy("I am expected to graduate in March 2027.") == "I graduate in March 2027."
+    assert drop_expected("Voraussichtlicher Abschluss: März 2027") == "Abschluss: März 2027"
+    assert drop_expected("I expected the team to grow.") == "I expected the team to grow."
