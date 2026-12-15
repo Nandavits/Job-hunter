@@ -94,6 +94,16 @@ def _profile_text(profile: dict) -> dict:
 
 
 def key_for(job: dict, profile: dict) -> str:
+    """Fingerprint of ad + profile: when it changes the ad is read again. The skills list is left out: adding or
+    removing a tool must not pay for reading every ad again (verdict() counts newly listed tools for free)."""
+    p = {k: v for k, v in _profile_text(profile).items() if k != "skills"}
+    blob = json.dumps([job.get("title"), job.get("description"), p, MODEL, CHECK_VERSION, "k2"],
+                      ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def legacy_key_for(job: dict, profile: dict) -> str:
+    """The fingerprint used before 'k2' (it included the skills list)."""
     blob = json.dumps([job.get("title"), job.get("description"), _profile_text(profile), MODEL, CHECK_VERSION],
                       ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
@@ -223,6 +233,11 @@ def learnable(skill: str, search: dict | None = None) -> bool:
 def verdict(result: dict, search: dict) -> dict:
     """{'skip': reason or '', 'score': 0-100, 'have': [...], 'missing': [...], 'optional_missing': [...]}."""
     reqs = result.get("requirements") or []
+    prof = search.get("_profile") or {}
+    if prof:                                                       # a tool added to your profile since the ad was read
+        from .similar import now_owned
+        reqs = [{**r, "candidate_has": True} if not r.get("candidate_has") and not r.get("eligibility")
+                and now_owned(r.get("skill", ""), prof) else r for r in reqs]
     required = [r for r in reqs if r.get("required")]
     optional = [r for r in reqs if not r.get("required")]
     have = [r["skill"] for r in reqs if r.get("candidate_has")]
@@ -230,7 +245,6 @@ def verdict(result: dict, search: dict) -> dict:
     to_learn = [m for m in missing if learnable(m, search)]       # Jira, Confluence ...: picked up on the job
     missing = [m for m in missing if m not in to_learn]
     similar = []                                                   # Snowflake asked, you use PostgreSQL
-    prof = search.get("_profile") or {}
     if missing and prof.get("similar_tools"):
         from .similar import covered, similar_map
         smap = similar_map(prof)

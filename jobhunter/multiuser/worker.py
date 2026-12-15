@@ -260,4 +260,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     engine = make_engine(database_url())
     migrate(engine)
+    try:
+        from .fitcheck import rekey_checks
+        rekey_checks(engine)                         # once: keep today's fit checks, nothing is read again
+    except Exception as exc:
+        logging.getLogger("jobhunter").warning("Keeping fit checks failed: %s", exc)
     Worker(engine).loop()

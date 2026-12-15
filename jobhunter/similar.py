@@ -81,6 +81,18 @@ def owned(profile: dict, tool: str) -> bool:
     return _has_word(profile_text(profile), _norm(tool))
 
 
+def now_owned(requirement: str, profile: dict) -> bool:
+    """True when every tool the requirement names ('GitHub', 'Git or GitHub') is in your profile now."""
+    text = requirement or ""
+    named = [t for t in TOOL_VOCAB if t not in TRICKY and _has_word(text, t)]
+    named = [t for t in named if not any(t != o and t in o and _has_word(text, o) for o in named)]
+    if not named:
+        return False
+    if " or " in text.lower() or "/" in text:
+        return any(owned(profile, t) for t in named)
+    return all(owned(profile, t) for t in named)
+
+
 def covered(requirement: str, profile: dict, smap: dict | None = None) -> list[tuple[str, list[str]]]:
     """For a requirement you lack ('Snowflake or Redshift'): [(ad tool, your similar tools)] when EVERY tool named in
     it is yours or covered by a similar one; [] when one of them is not (then it stays missing)."""

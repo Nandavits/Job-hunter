@@ -1799,3 +1799,32 @@ def test_dates_in_a_profile_do_not_break_cvs():
     s = user_settings("personal: {first_name: A, last_name: B}\neducation:\n  - {degree: M.Sc., end: 2026-12-01}\n", "")
     assert s.profile["education"][0]["end"] == "2026-12-01"
     _json.dumps(s.profile)                                     # the CV maker sends the profile as JSON
+
+
+def test_adding_a_tool_to_the_profile_does_not_pay_for_reading_ads_again(env):
+    import yaml as _yaml
+    from jobhunter import aicheck
+    from jobhunter.multiuser.collect import user_settings
+    from jobhunter.multiuser.fitcheck import rekey_checks
+    engine, _, box, _ = env
+    prof = {"personal": {"name": "A"}, "skills": {"Tools": "Git, Gitea"}, "experience": [
+        {"title": "Analyst", "company": "X", "dates": "2024", "bullets": [{"text": "Built dbt models."}]}]}
+    text = _yaml.safe_dump(prof)
+    row = {"uid": "p1", "title": "Data Analyst", "company": "C", "description": "full ad " * 50}
+    a = add_user(engine, "a@example.com", profile=text, config="")
+    with engine.begin() as conn:
+        conn.execute(schema.postings.insert().values(uid="p1", title=row["title"], company="C", location="Berlin",
+                                                     region="germany", url="https://e.com", closed=False,
+                                                     description=row["description"], collected_at=time.time()))
+        old = aicheck.legacy_key_for(row, user_settings(text, "").profile)
+        conn.execute(schema.ai_checks.insert().values(user_id=a, posting_uid="p1", at=time.time(), key=old, result="{}"))
+    assert rekey_checks(engine) == 1 and rekey_checks(engine) == 0        # once; then nothing to do
+    prof["skills"]["Tools"] = "Git, GitHub, Gitea"                        # one tool added
+    with engine.connect() as conn:
+        key = conn.execute(select(schema.ai_checks.c.key)).scalar()
+    assert key == aicheck.key_for(row, user_settings(_yaml.safe_dump(prof), "").profile)   # still valid: free
+    prof["experience"][0]["bullets"].append({"text": "Led a Snowflake migration."})          # real change: read again
+    assert key != aicheck.key_for(row, user_settings(_yaml.safe_dump(prof), "").profile)
+    v = aicheck.verdict({"requirements": [{"skill": "GitHub", "required": True, "candidate_has": False}]},
+                        {"_profile": user_settings(_yaml.safe_dump({**prof, "skills": {"Tools": "Git, GitHub"}}), "").profile})
+    assert "GitHub" in v["have"] and not v["skip"]                                          # counted without the AI

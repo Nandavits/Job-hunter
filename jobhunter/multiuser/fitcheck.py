@@ -41,6 +41,36 @@ def _job(row) -> dict:
             "description": row["description"] or ""}
 
 
+def rekey_checks(engine: Engine) -> int:
+    """Once after the 'k2' fingerprint: checks made with today's profile keep counting (no paid re-reading)."""
+    from .. import aicheck
+    moved = 0
+    with engine.connect() as conn:
+        profs = {r["user_id"]: r for r in conn.execute(select(profiles.c.user_id, profiles.c.profile_yaml,
+                                                              profiles.c.config_yaml)).mappings()}
+        rows = [dict(r) for r in conn.execute(
+            select(ai_checks.c.user_id, ai_checks.c.posting_uid, ai_checks.c.key, postings.c.uid, postings.c.title,
+                   postings.c.company, postings.c.description)
+            .join(postings, postings.c.uid == ai_checks.c.posting_uid)).mappings()]
+    cache = {}
+    for row in rows:
+        prof = profs.get(row["user_id"])
+        if not prof or not prof["profile_yaml"]:
+            continue
+        if row["user_id"] not in cache:
+            cache[row["user_id"]] = user_settings(prof["profile_yaml"], prof["config_yaml"]).profile
+        profile = cache[row["user_id"]]
+        if row["key"] == aicheck.legacy_key_for(row, profile):
+            with engine.begin() as conn:
+                conn.execute(update(ai_checks).where(and_(ai_checks.c.user_id == row["user_id"],
+                                                          ai_checks.c.posting_uid == row["posting_uid"]))
+                             .values(key=aicheck.key_for(row, profile)))
+            moved += 1
+    if moved:
+        log.info("Kept %d AI fit checks under the new fingerprint", moved)
+    return moved
+
+
 def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | None = None) -> dict:
     from .. import aicheck
     with engine.connect() as conn:
