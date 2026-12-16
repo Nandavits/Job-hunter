@@ -3003,6 +3003,34 @@
       "site": "zoetis_intl",
       "found": "2026-12-16",
       "why": "Animal-health pharma, German HQ Berlin and Griesheim site; Senior Data Scientist (pharmacovigilance signal management, DE remote), RPA developer and finance roles on the international Workday site (linked from the Data Berlin newsletter)"
+    },
+    {
+      "name": "GUS Germany (Berlin private universities: BSBI, GISMA, UE)",
+      "ats": "personio",
+      "slug": "gus-germany",
+      "found": "2026-12-16",
+      "why": "Berlin education group; Working Student Real Estate Software & Data Integration (Berlin) plus admin/IT roles on Personio gus-germany"
+    },
+    {
+      "name": "HELM AG (Hamburg)",
+      "ats": "successfactors",
+      "host": "jobs.helmag.com",
+      "found": "2026-12-16",
+      "why": "Hamburg chemicals trading group; (Junior) Business Intelligence Developer - Data Warehouse posted (filled now); SAP career site (rmkcdn.successfactors assets)"
+    },
+    {
+      "name": "Playa Games (Hamburg, Stillfront)",
+      "ats": "teamtailor",
+      "slug": "playagames",
+      "found": "2026-12-16",
+      "why": "Hamburg mobile games studio; Senior Data Analyst and Senior Analytics Engineer on its own Teamtailor board (not on stillfrontgroup)"
+    },
+    {
+      "name": "mindsquare AG (Bielefeld/remote)",
+      "ats": "greenhouse",
+      "slug": "mindsquareag",
+      "found": "2026-12-16",
+      "why": "SAP/IT consultancy; quarterly Trainee IT Consultant programmes (ERP, AI/KI, SAP BI) for graduates, remote in Germany; EU Greenhouse mindsquareag"
     }
   ]
 }

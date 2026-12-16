@@ -903,3 +903,15 @@
 
 **Suggested:**
 - workeer.de – job board for international and refugee talent in Germany (~11,000–17,000 jobs, all industries, few data roles), email/WhatsApp job recommendations; no API/RSS seen, robots.txt not checked. Low value for data roles.
+
+## 2026-12-16 (fourth run)
+
+**Searched:** Munich deep-tech and space again (Proxima Fusion, Quantum Systems, The Exploration Company – all via Arbeitnow/VC boards); proptech and private universities in Berlin (GUS Germany, IU, deepimmo, myne); wind energy (Nordex, Enercon – covered; Deutsche Windtechnik); games studios on Teamtailor (Playa Games, Goodgame, Bytro); municipal utilities (Stadtwerke München, SWU Ulm); Hamburg event-tech (CoreGo); Gütersloh data firms (beDirect – Bertelsmann/Creditreform JV); SAP consultancies and trainee programmes (mindsquare, cbs); Frankfurt bank/fintech working students (auxmoney, Finanzguru, Deutsche Börse, ODDO BHF – covered or own sites); Personio/Teamtailor/Recruitee/Lever/EU-Greenhouse/SmartRecruiters/Workday site searches (mostly aggregators); expat/Medium "job search in Germany 2026" guides (only known boards).
+
+**Added to boards.json (4):** Personio – GUS Germany ("gus-germany", Berlin, Working Student Real Estate Software & Data Integration); SAP career site – HELM AG (jobs.helmag.com, Hamburg, Junior BI Developer Data Warehouse posted earlier); Teamtailor – Playa Games ("playagames", Hamburg, Senior Data Analyst / Senior Analytics Engineer – own board, not on stillfrontgroup); Greenhouse – mindsquare AG ("mindsquareag", EU board, Trainee IT Consultant programmes incl. AI, remote Germany). Board feeds not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Deutsche Windtechnik (Hamburg Data Analyst, seen only on getbaito, ATS not identified); beDirect (Gütersloh Data Steward, only on devjobs.de, probably Bertelsmann careers); orbem (Recruitee board gone); msingermany.com (study-agency site re-listing jobs, closed DZ Bank ad); Ecoligo (only finance roles on climate boards); Nordex, Enercon, E.ON, Hamburg Port Authority (covered as big companies).
+
+**Suggested:**
+- Stadtwerke München (swm.de/karriere/jobboerse?id=<n>) – many data roles (Data Platform Engineer, Analytics Engineer, Data Engineer Messdatenmanagement, Senior Energy Data Analyst, Solution Architect Reporting & Analytics); own job board, page could not be opened from the sandbox; the same ads also appear on praktischkommune.de (suggested earlier).
+- CoreGo (Hamburg, event payments/access control) – (Senior) Data Engineer, remote possible; career page not found, ad seen on Arbeitsagentur (already read by Job Hunter).
