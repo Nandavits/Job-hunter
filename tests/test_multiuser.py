@@ -1993,3 +1993,18 @@ def test_low_keyword_score_is_not_a_skip_when_the_ai_can_read_the_ad(env):
     with engine.begin() as conn:
         conn.execute(schema.matches.update().values(status="skipped", excluded_reason="low match score (40)"))
     assert adcheck.low_scores_to_check(engine) == 1 and adcheck.low_scores_to_check(engine) == 0
+
+
+def test_cv_works_when_languages_and_skills_are_written_as_tables():
+    import yaml as _yaml
+    from jobhunter.multiuser.collect import user_settings
+    from jobhunter.tailor import fallback_de, fallback
+    prof = {"personal": {"name": "N", "city": "Berlin"},
+            "languages": [{"language": "German", "level": "B1"}, {"language": "English", "level": "C1"}],
+            "certifications": [{"name": "AWS CCP", "year": 2025}],
+            "skills": {"Tools": [{"name": "Python"}, "SQL"], "BI": "Power BI, Tableau"},
+            "experience": [{"title": "Analyst", "company": "X", "dates": "2024", "bullets": [{"text": "Built SQL."}]}]}
+    p = user_settings(_yaml.safe_dump(prof), "").profile
+    assert p["languages"] == ["German (B1)", "English (C1)"] and p["skills"]["BI"] == ["Power BI", "Tableau"]
+    job = {"title": "Datenanalyst", "company": "Y", "description": "Python und SQL " * 30}
+    assert fallback_de(p, job).letter_paragraphs and fallback(p, job).letter_paragraphs

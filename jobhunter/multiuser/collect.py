@@ -69,8 +69,28 @@ def plain_dates(value):
     return value
 
 
+def plain_lists(profile: dict) -> dict:
+    """Languages, certifications and skills written as small tables ({language: German, level: B1}) become one line
+    of text ('German (B1)'): CVs, letters and checks expect text there."""
+    from ..documents import as_text
+    if not isinstance(profile, dict):
+        return {}
+    out = dict(profile)
+    for key in ("languages", "certifications", "interests", "hobbies"):
+        if isinstance(out.get(key), list):
+            out[key] = [as_text(x) for x in out[key] if as_text(x)]
+    if isinstance(out.get("skills"), dict):
+        out["skills"] = {cat: ([as_text(x) for x in items if as_text(x)] if isinstance(items, list) else
+                               [x.strip() for x in str(items).split(",") if x.strip()] if isinstance(items, str) else
+                               [as_text(items)])
+                         for cat, items in out["skills"].items()}
+    elif isinstance(out.get("skills"), list):
+        out["skills"] = {"Skills": [as_text(x) for x in out["skills"] if as_text(x)]}
+    return out
+
+
 def user_settings(profile_yaml: str, config_yaml: str) -> Settings:
-    profile = plain_dates(yaml.safe_load(profile_yaml or "") or {})
+    profile = plain_lists(plain_dates(yaml.safe_load(profile_yaml or "") or {}))
     mine = plain_dates(yaml.safe_load(config_yaml or "") or {})
     return Settings(config=_merge(default_config(), mine), profile=profile)
 
