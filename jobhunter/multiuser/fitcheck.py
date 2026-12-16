@@ -105,7 +105,12 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
         v = aicheck.verdict(data, search)
         values = {"ai_summary": aicheck.summary(data, search)[:500], "score": v["score"],
                   "matched_skills": ",".join(v["have"])[:2000]}
-        if v["skip"] and row["status"] in OPEN:
+        if v["skip"].startswith(aicheck.NOT_THE_AD) and row["status"] in (*OPEN, "skipped"):
+            # the page read was not the ad (e.g. an Adzuna page): Muse reads it with the user's login instead
+            values.update(status="new", ai_summary="",
+                          excluded_reason="Muse, please read (the page Job Hunter read was not the job ad)")
+            result["for_muse"] = result.get("for_muse", 0) + 1
+        elif v["skip"] and row["status"] in OPEN:
             values.update(status="skipped", excluded_reason=v["skip"])
             result["hidden"] += 1
         elif not v["skip"] and row["status"] == "skipped":          # your profile or settings changed
@@ -169,7 +174,9 @@ def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str,
         if not mine:
             return {"skipped": "not in this user's list"}
         current = conn.execute(select(postings.c.description).where(postings.c.uid == posting_uid)).scalar() or ""
-        if len(current) <= 200 and len(text) > len(current):
+        waiting = conn.execute(select(matches.c.excluded_reason).where(and_(
+            matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))).scalar() or ""
+        if (len(current) <= 200 or waiting.startswith("Muse, please read")) and len(text) > 200:
             conn.execute(update(postings).where(postings.c.uid == posting_uid).values(description=text))
         conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid,
                                                 matches.c.excluded_reason.like("Muse, please read%")))

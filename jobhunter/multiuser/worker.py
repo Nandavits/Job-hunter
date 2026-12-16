@@ -269,6 +269,8 @@ def main() -> None:
         low_scores_to_check(engine)                  # low keyword score: the ad is read and the AI decides
         from .adcheck import drop_search_pages
         drop_search_pages(engine)                    # search-result pages from alert emails are not jobs
+        from .adcheck import undo_wrong_ai_skips
+        undo_wrong_ai_skips(engine)                  # wrong page read / office days are not reasons to skip
     except Exception as exc:
         logging.getLogger("jobhunter").warning("Keeping fit checks failed: %s", exc)
     Worker(engine).loop()

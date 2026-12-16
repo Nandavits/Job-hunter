@@ -262,8 +262,7 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
     elif status == "unchecked":                       # open, but not read and fit-checked yet
         q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), unchecked))
     elif status == "to_read":                         # waiting for Muse to read the ad with the user's login
-        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad,
-                         m.excluded_reason.like("Muse, please read%")))
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), m.excluded_reason.like("Muse, please read%")))
     elif status == "prepared":                        # ready to apply: a tailored CV exists and the job is open
         q = q.where(and_(m.status.in_(OPEN), func.coalesce(m.cv_key, "") != "", p.closed.is_(False)))
     elif status in STATUSES:
@@ -285,7 +284,7 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
     tail = ""
     if status in ("open", "to_read"):
         waiting = conn.execute(select(func.count()).select_from(matches).join(postings, p.uid == m.posting_uid).where(
-            and_(m.user_id == user_id, m.status.in_(OPEN), p.closed.is_(False), short_ad,
+            and_(m.user_id == user_id, m.status.in_(OPEN), p.closed.is_(False),
                  m.excluded_reason.like("Muse, please read%")))).scalar() or 0
         if waiting and status == "open":
             tail = (f"\n\n📖 {waiting} more job(s) wait for you to read their ad (sign-in pages Job Hunter cannot "

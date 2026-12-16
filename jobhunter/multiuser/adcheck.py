@@ -76,6 +76,32 @@ def to_muse(engine) -> int:
     return moved
 
 
+def undo_wrong_ai_skips(engine) -> int:
+    """Once: 'no requirements found' (the page read was not the ad) goes to Muse to read; 'not eligible' only
+    because of office days / hybrid in Germany is checked again (free: the AI's reading is reused)."""
+    from ..aicheck import OFFICE_ONLY
+    n = 0
+    with engine.begin() as conn:
+        rows = conn.execute(select(matches.c.user_id, matches.c.posting_uid, matches.c.excluded_reason)
+                            .join(postings, postings.c.uid == matches.c.posting_uid)
+                            .where(and_(matches.c.status == "skipped", postings.c.closed.is_(False),
+                                        matches.c.excluded_reason.like("AI check: %")))).all()
+        for uid, puid, why in rows:
+            values = None
+            if why.startswith("AI check: no requirements found"):
+                values = {"status": "new", "ai_summary": "",
+                          "excluded_reason": NEEDS_READING + " (the page Job Hunter read was not the job ad)"}
+            elif why.startswith("AI check: not eligible - "):
+                items = [x.strip() for x in why[len("AI check: not eligible - "):].split(",") if x.strip()]
+                if items and all(OFFICE_ONLY.search(x) for x in items):
+                    values = {"status": "new", "excluded_reason": ""}
+            if values:
+                conn.execute(update(matches).where(and_(matches.c.user_id == uid, matches.c.posting_uid == puid))
+                             .values(**values))
+                n += 1
+    return n
+
+
 def drop_search_pages(engine) -> int:
     """Once: open 'jobs' that are really search-result pages from alert emails are skipped with that reason."""
     from ..collectors.email_alerts import not_a_job

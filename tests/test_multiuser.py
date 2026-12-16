@@ -2018,3 +2018,13 @@ def test_search_result_pages_from_alert_emails_are_not_jobs():
     assert not_a_job(J("Data Analyst,", "", "https://postoffice.hirist.com/CL0/https:%2F%2Fwww.hirist.com%2Fk%2F"
                                            "data-analyst-jobs-17730.html%3Fref=ep_weekly"))
     assert not not_a_job(J("Data Analyst (m/w/d)", "HyPlus Solutions GmbH"))
+
+
+def test_office_days_are_not_an_eligibility_problem_and_wrong_pages_go_to_muse():
+    from jobhunter import aicheck
+    reqs = lambda skill: {"requirements": [{"skill": "SQL", "required": True, "candidate_has": True},   # noqa: E731
+                                           {"skill": skill, "required": True, "candidate_has": False,
+                                            "eligibility": True}]}
+    assert not aicheck.verdict(reqs("Presence at Berlin office (hybrid, 3 days/week)"), {})["skip"]
+    assert aicheck.verdict(reqs("EU citizenship"), {})["skip"].startswith("AI check: not eligible")
+    assert aicheck.verdict({"requirements": []}, {})["skip"].startswith(aicheck.NOT_THE_AD)

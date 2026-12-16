@@ -65,7 +65,9 @@ an ad written in German without saying = B2).
 Eligibility: also list requirements about citizenship, work authorization, security clearance or where
 the candidate must live or work (e.g. "U.S. citizen or Green Card", "must reside in the UK", "EU
 citizenship", "Sicherheitsüberprüfung") with eligibility: true. The candidate lives in Germany with a
-German work permit (no sponsorship needed) and is not an EU, US or UK citizen.
+German work permit (no sponsorship needed) and is not an EU, US or UK citizen. Working in an office in
+Germany (hybrid, on-site, "3 days a week in the Berlin office", relocating within Germany) is NOT an
+eligibility problem: candidate_has true for those.
 all_required_needed: false only if the ad says applicants don't need to meet every requirement
 ("you don't need to tick every box", "nicht alle Anforderungen erfüllen").
 Call the save_check tool."""
@@ -231,9 +233,19 @@ def learnable(skill: str, search: dict | None = None) -> bool:
     return not FILLER.sub(" ", text).strip()
 
 
+NOT_THE_AD = "AI check: no requirements found"
+# "3 days a week in the Berlin office", "hybrid", "vor Ort in München": where to WORK in Germany is not a
+# work-permit question (the candidate lives in Germany and can work on site or move within Germany)
+OFFICE_ONLY = re.compile(r"office|hybrid|on[- ]?site|onsite|in[- ]person|presence|präsenz|vor ort|büro|"
+                         r"days?\s*(?:a|per|/)\s*week|tage?\s*(?:pro|die)\s*woche|commut|relocat|umzug|"
+                         r"berlin|munich|münchen|hamburg|frankfurt|cologne|köln|stuttgart|düsseldorf|germany|deutschland",
+                         re.I)
+
+
 def verdict(result: dict, search: dict) -> dict:
     """{'skip': reason or '', 'score': 0-100, 'have': [...], 'missing': [...], 'optional_missing': [...]}."""
-    reqs = result.get("requirements") or []
+    reqs = [{**r, "candidate_has": True} if r.get("eligibility") and OFFICE_ONLY.search(str(r.get("skill") or ""))
+            else r for r in (result.get("requirements") or [])]     # office days in Germany: the candidate can
     prof = search.get("_profile") or {}
     if prof:                                                       # a tool added to your profile since the ad was read
         from .similar import now_owned
@@ -259,9 +271,10 @@ def verdict(result: dict, search: dict) -> dict:
     max_years = search.get("max_years_experience")
     skip = ""
     if not required and not optional:                               # nothing to check: that text was not the ad
-        skip = "AI check: no requirements found (the text read was not the job ad)"
+        skip = NOT_THE_AD + " (the text read was not the job ad)"
     allowed = int(search.get("ai_max_missing", 0) or 0)            # "show jobs missing 1 required skill"
-    blocked = [r["skill"] for r in reqs if r.get("eligibility") and not r.get("candidate_has")]
+    blocked = [r["skill"] for r in reqs if r.get("eligibility") and not r.get("candidate_has")
+               and not OFFICE_ONLY.search(r.get("skill") or "")]        # office days / hybrid: fine in Germany
     if blocked:                                                     # citizenship / permit / must live elsewhere
         skip = "AI check: not eligible - " + ", ".join(blocked[:3])
     elif skip:
