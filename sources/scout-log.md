@@ -892,3 +892,14 @@
 **Suggested:**
 - "/offer/<slug>/<uuid>" career-site reader – 4flow (careers.4flow.com, Berlin data-science/supply-chain working students) uses the same page pattern as 50Hertz (career.50hertz.com, suggested earlier); one reader would cover both once the software is identified.
 - Factorial HR reader – Terra One (terra-one.factorialhr.de, Berlin Working Student Data Analytics) joins OceanScore; public job_posting pages.
+
+## 2026-12-16 (third run)
+
+**Searched:** football clubs and sports data (BVB, Bundesliga data roles – covered or own portals); agritech (klim, Stenon, Hexafarms, CROX); legal tech (Xayn/Noxtua, Legalhero – covered); ad-tech and martech (Verve Group, The Trade Desk, Adform, Mapp, Brevo, Pepper/mydealz); insurers/banks not yet named (Baloise, Itzehoer, Münchener Verein, TeamBank); Haniel, Rosenberger, KNDS; public research (Robert Koch Institute, Deutsche Rentenversicherung – via Interamt/Arbeitsagentur); EU-Greenhouse/Ashby/Lever/Workable/Teamtailor site searches for data working students and analytics engineers (mostly aggregators or covered companies); Data Berlin newsletter issues #30, #44, #45 (job picks); German "Jobbörse Absolventen Data Science" and expat "how I found a data job" posts (only known boards).
+
+**Added to boards.json (1):** Workday – Zoetis (zoetis.wd5 / zoetis_intl; German HQ Berlin, Senior Data Scientist pharmacovigilance DE remote). Workday pages render by script only, so Job Hunter's own test decides.
+
+**Looked at, not added:** Verve Group (Recruitee "vervegroup", Berlin Senior Data Engineer / Data Scientist – already via Arbeitnow; Greenhouse "verve" could not be opened), Distribusion (Recruitee custom domain careers.distribusion.com, Analytics Engineer / BI Data Analyst – already via Arbeitnow), Galvany (via Arbeitnow), Brevo (Lever "brevo", Berlin roles are sales/support, data roles in Paris), The Trade Desk (Greenhouse, Hamburg/Munich roles are trading/sales), Haniel (Personio "haniel", investment/tax roles only), TeamBank (Data Platform Engineer Databricks, Nuremberg – ads on Arbeitsagentur, already read), Rosenberger (SAP SF behind webtools.rosenberger.com, career-site host not found), Abacus Medicine Group (Berlin BI/data-science roles, ATS not identified; its Berlin jobs come via Data Berlin), m3connect (PDF ads), Hörmann (softgarden), Pennylane/Supabase/Fivetran/Storyblok (seen only via Data Berlin, which Job Hunter already reads).
+
+**Suggested:**
+- workeer.de – job board for international and refugee talent in Germany (~11,000–17,000 jobs, all industries, few data roles), email/WhatsApp job recommendations; no API/RSS seen, robots.txt not checked. Low value for data roles.

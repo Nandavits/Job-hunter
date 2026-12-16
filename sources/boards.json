@@ -2994,6 +2994,15 @@
       "slug": "xibix-solutions-gmbh",
       "found": "2026-12-16",
       "why": "Cloud/data consultancy; (Senior) Data Engineer roles in Germany (hybrid/remote) and Porto on xibix-solutions-gmbh.jobs.personio.de; not seen on Arbeitnow"
+    },
+    {
+      "name": "Zoetis Deutschland (Berlin)",
+      "ats": "workday",
+      "host": "zoetis.wd5.myworkdayjobs.com",
+      "tenant": "zoetis",
+      "site": "zoetis_intl",
+      "found": "2026-12-16",
+      "why": "Animal-health pharma, German HQ Berlin and Griesheim site; Senior Data Scientist (pharmacovigilance signal management, DE remote), RPA developer and finance roles on the international Workday site (linked from the Data Berlin newsletter)"
     }
   ]
 }
