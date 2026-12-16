@@ -25,7 +25,8 @@ from .config import DATA_DIR
 
 log = logging.getLogger("jobhunter")
 FOLDER = None                                    # default: data/ai-checks
-MODEL = "claude-sonnet-5-5"                      # careful reading: about 1-2 cents per ad, each ad read once
+MODEL = "claude-haiku-5-5"                       # fit check: the smaller, cheaper Claude (CVs and letters keep Sonnet)
+KEY_MODEL = "claude-sonnet-5-5"                  # frozen in the fingerprint: checks made before the switch stay valid
 CHECK_VERSION = 2                                # raise when the reading rules change: ads are read again
 LEVELS = ["none", "A1", "A2", "B1", "B2", "C1", "C2"]
 
@@ -97,14 +98,14 @@ def key_for(job: dict, profile: dict) -> str:
     """Fingerprint of ad + profile: when it changes the ad is read again. The skills list is left out: adding or
     removing a tool must not pay for reading every ad again (verdict() counts newly listed tools for free)."""
     p = {k: v for k, v in _profile_text(profile).items() if k != "skills"}
-    blob = json.dumps([job.get("title"), job.get("description"), p, MODEL, CHECK_VERSION, "k2"],
+    blob = json.dumps([job.get("title"), job.get("description"), p, KEY_MODEL, CHECK_VERSION, "k2"],
                       ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
 
 
 def legacy_key_for(job: dict, profile: dict) -> str:
     """The fingerprint used before 'k2' (it included the skills list)."""
-    blob = json.dumps([job.get("title"), job.get("description"), _profile_text(profile), MODEL, CHECK_VERSION],
+    blob = json.dumps([job.get("title"), job.get("description"), _profile_text(profile), KEY_MODEL, CHECK_VERSION],
                       ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:16]
 
