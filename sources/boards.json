@@ -2957,6 +2957,36 @@
       "host": "jobs.cmacgm-group.com",
       "found": "2026-12-15",
       "why": "Shipping group, Hamburg BI & Transformation Analyst (VIE), Business Control Analyst and working-student analyst roles (SAP career site)"
+    },
+    {
+      "name": "Rödl & Partner (Nuremberg)",
+      "ats": "successfactors",
+      "host": "jobs.roedl.com",
+      "found": "2026-12-16",
+      "why": "Audit/tax/consulting firm (~5,000 staff in Germany); AI Expert/Architect and Data Analyst Online Marketing roles; SAP career site (rmkcdn.successfactors assets)"
+    },
+    {
+      "name": "Magna (Germany)",
+      "ats": "workday",
+      "host": "magna.wd3.myworkdayjobs.com",
+      "tenant": "magna",
+      "site": "Magna",
+      "found": "2026-12-16",
+      "why": "Automotive supplier with many German sites (Sailauf, Untergruppenbach, Meerane…); data analyst/data processing roles; jobs.magna.com redirects to Workday tenant magna, site Magna (wd3)"
+    },
+    {
+      "name": "Berlin Brands Group",
+      "ats": "greenhouse",
+      "slug": "berlinbrands",
+      "found": "2026-12-16",
+      "why": "Berlin e-commerce brand group; BI Data Analyst, Senior Data Analyst and Finance Business Analyst roles on Greenhouse berlinbrands"
+    },
+    {
+      "name": "plentyONE (Kassel)",
+      "ats": "personio",
+      "slug": "plentyone",
+      "found": "2026-12-16",
+      "why": "E-commerce software (ex plentymarkets), Kassel/remote; Data Analyst and AI engineer roles; careers page links to plentyone.jobs.personio.de"
     }
   ]
 }
