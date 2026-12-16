@@ -256,10 +256,11 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
          .join(postings, p.uid == m.posting_uid).where(m.user_id == user_id))
     status = args.get("status") or ("all" if query else "open")
     short_ad = func.length(func.coalesce(p.description, "")) <= 200
+    unchecked = or_(short_ad, func.coalesce(m.ai_summary, "") == "")      # ad not read, or not fit-checked yet
     if status == "open":                              # Pocket's owner: open = ads that were read and fit-checked
-        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), ~short_ad if checked_only else True))
-    elif status == "unchecked":                       # open, but Job Hunter could not read the ad
-        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad))
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), ~unchecked if checked_only else True))
+    elif status == "unchecked":                       # open, but not read and fit-checked yet
+        q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), unchecked))
     elif status == "to_read":                         # waiting for Muse to read the ad with the user's login
         q = q.where(and_(m.status.in_(OPEN), p.closed.is_(False), short_ad,
                          m.excluded_reason.like("Muse, please read%")))

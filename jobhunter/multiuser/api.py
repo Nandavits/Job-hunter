@@ -665,7 +665,8 @@ def create_app(engine=None, files=None, box=None, http=None):
                         p.collected_at, p.source, p.sources, p.via, func.length(p.description).label("adlen"))
                  .join(postings, postings.c.uid == m.posting_uid).where(m.user_id == uid))
             checked_only = pocket_user(user)        # Pocket's owner: Open = ads that were read and fit-checked
-            short_ad = func.length(func.coalesce(p.description, "")) <= 200
+            short_ad = or_(func.length(func.coalesce(p.description, "")) <= 200,
+                           func.coalesce(m.ai_summary, "") == "")          # not read, or not fit-checked yet
             unchecked_n = conn.execute(select(func.count()).select_from(matches).join(postings, p.uid == m.posting_uid)
                                        .where(and_(m.user_id == uid, m.status.in_(OPEN), p.closed.is_(False),
                                                    short_ad))).scalar() if checked_only else 0
