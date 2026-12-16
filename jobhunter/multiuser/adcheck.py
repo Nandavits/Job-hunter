@@ -76,6 +76,26 @@ def to_muse(engine) -> int:
     return moved
 
 
+def drop_search_pages(engine) -> int:
+    """Once: open 'jobs' that are really search-result pages from alert emails are skipped with that reason."""
+    from ..collectors.email_alerts import not_a_job
+    from ..models import Job
+    n = 0
+    with engine.begin() as conn:
+        rows = conn.execute(select(matches.c.user_id, matches.c.posting_uid, postings.c.title, postings.c.company,
+                                   postings.c.url)
+                            .join(postings, postings.c.uid == matches.c.posting_uid)
+                            .where(matches.c.status == "new")).mappings().all()
+        for r in rows:
+            if not_a_job(Job(source="email", external_id="x", company=r["company"] or "", title=r["title"] or "",
+                             url=r["url"] or "")):
+                conn.execute(update(matches).where(and_(matches.c.user_id == r["user_id"],
+                                                        matches.c.posting_uid == r["posting_uid"]))
+                             .values(status="skipped", excluded_reason="not a job ad (a page of search results)"))
+                n += 1
+    return n
+
+
 def low_scores_to_check(engine, days: int = 14) -> int:
     """Once: recent jobs skipped only for a low keyword score, never read by the AI, go back to be read and checked
     (users with an AI key). After that the AI's decision is final."""

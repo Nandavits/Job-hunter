@@ -11,7 +11,7 @@ The jobs that pass get the AI's score, and only those get a CV and letter.
 
 Each job is read once; the result is stored with the match and read again only when the ad or your
 profile changes. Settings changes (years, German) are applied again for free. A daily limit per user
-(MULTI_DAILY_CHECKS, default 60) keeps the cost on your key small: about 1-2 cents per ad.
+(MULTI_DAILY_CHECKS, default 200) keeps the cost on your key small: about 1-2 cents per ad.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ log = logging.getLogger("jobhunter")
 
 OPEN = ("new", "prepared")
 PER_TASK = 15
-DAILY = int(os.environ.get("MULTI_DAILY_CHECKS", "60"))
+DAILY = int(os.environ.get("MULTI_DAILY_CHECKS", "200"))      # Haiku: a fraction of a cent per ad
 MODEL = os.environ.get("MULTI_CHECK_MODEL", "")          # "" = aicheck.MODEL
 
 

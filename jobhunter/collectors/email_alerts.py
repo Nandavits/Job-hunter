@@ -372,6 +372,21 @@ def sender_site(sender: str) -> str:
     return parts[-2] if len(parts) >= 2 else host[:30]
 
 
+SEARCH_PAGE = re.compile(r"suchergebnisse|search results|jobs? (?:für|for) you$|^(?:alle|all) jobs|weekly job digest", re.I)
+
+
+def not_a_job(job: Job) -> bool:
+    """Links in alert emails that lead to a list of search results, not to one job ad (StepStone 'Deine
+    Suchergebnisse für …', hirist '…-jobs-17730.html' newsletter pages)."""
+    text = f"{job.title} {job.company}"
+    if SEARCH_PAGE.search(job.company or "") or SEARCH_PAGE.search(job.title or ""):
+        return True
+    url = (job.url or "").lower()
+    if "hirist" in url and re.search(r"/k/[a-z0-9-]+-jobs-\d+\.html", url.replace("%2f", "/")):
+        return True
+    return bool(re.fullmatch(r"\s*[^,–]{3,60},\s*–?\s*", text))     # "Data Analyst, –": a heading, no company
+
+
 def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
     if not (address and app_password):
         log.warning("Email alerts enabled but GMAIL_ADDRESS / GMAIL_APP_PASSWORD not set")
@@ -415,4 +430,4 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
                     job.posted_at = job.posted_at or sent      # alert emails list jobs from the last day
                     jobs.setdefault(job.external_id, job)
     log.info("Email alerts: %d jobs", len(jobs))
-    return list(jobs.values())
+    return [j for j in jobs.values() if not not_a_job(j)]

@@ -267,6 +267,8 @@ def main() -> None:
         to_muse(engine)                              # unread ads (sign-in pages) wait for Muse, not skipped
         from .adcheck import low_scores_to_check
         low_scores_to_check(engine)                  # low keyword score: the ad is read and the AI decides
+        from .adcheck import drop_search_pages
+        drop_search_pages(engine)                    # search-result pages from alert emails are not jobs
     except Exception as exc:
         logging.getLogger("jobhunter").warning("Keeping fit checks failed: %s", exc)
     Worker(engine).loop()

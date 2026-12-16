@@ -2008,3 +2008,13 @@ def test_cv_works_when_languages_and_skills_are_written_as_tables():
     assert p["languages"] == ["German (B1)", "English (C1)"] and p["skills"]["BI"] == ["Power BI", "Tableau"]
     job = {"title": "Datenanalyst", "company": "Y", "description": "Python und SQL " * 30}
     assert fallback_de(p, job).letter_paragraphs and fallback(p, job).letter_paragraphs
+
+
+def test_search_result_pages_from_alert_emails_are_not_jobs():
+    from jobhunter.collectors.email_alerts import not_a_job
+    from jobhunter.models import Job
+    J = lambda t, c, u="https://x": Job(source="email", external_id="1", company=c, title=t, url=u)   # noqa: E731
+    assert not_a_job(J("Data Scientist / Berlin / Festanstellung", "Deine Suchergebnisse für (Junior Data Engineer)"))
+    assert not_a_job(J("Data Analyst,", "", "https://postoffice.hirist.com/CL0/https:%2F%2Fwww.hirist.com%2Fk%2F"
+                                           "data-analyst-jobs-17730.html%3Fref=ep_weekly"))
+    assert not not_a_job(J("Data Analyst (m/w/d)", "HyPlus Solutions GmbH"))
