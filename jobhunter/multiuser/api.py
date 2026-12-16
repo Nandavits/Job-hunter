@@ -1076,7 +1076,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             return RedirectResponse("/account?err=" + quote(problem), status_code=303)
         save_profile_field(user["id"], "profile_yaml", text)
         rematch(user["id"])
-        return RedirectResponse("/account?msg=" + quote("Profile saved. Your jobs are being scored again."), status_code=303)
+        return RedirectResponse("/account?msg=" + quote("Profile saved. New jobs and new CVs use it; skipped jobs stay skipped."), status_code=303)
 
     @app.post("/account/config")
     def save_config(request: Request, text: str = Form("")):
@@ -1758,8 +1758,9 @@ def create_app(engine=None, files=None, box=None, http=None):
         with engine.connect() as conn:
             alive = [json.loads(v) for (v,) in conn.execute(select(service_settings.c.value)
                                                              .where(service_settings.c.name.like("alive:%")))]
+            alive = [x for x in alive if now() - x["at"] < 86400]   # a worker from an older version: not shown
         workers_html = ('<div class="card"><h3>Background workers</h3><p class="muted">Each worker says it is alive '
-                        'once a minute. Older than 3 minutes: it has stopped.</p><table><tr><th>Tasks</th><th>Worker</th>'
+                        'once a minute. Older than 3 minutes: it has stopped (shown for a day).</p><table><tr><th>Tasks</th><th>Worker</th>'
                         '<th>Last seen</th><th>Doing</th></tr>' + "".join(
             f"<tr><td>{esc(x['lane'])}</td><td class='muted'>{esc(x['worker'])}</td>"
             f"<td>{'❌ ' if now() - x['at'] > 180 else '✅ '}{ago(x['at'])}</td><td>{esc(x.get('busy') or '–')}</td></tr>"

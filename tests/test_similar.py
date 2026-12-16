@@ -190,3 +190,9 @@ def test_never_expected_next_to_the_degree():
 def test_letter_cleanup_keeps_msc_in_lowercase():
     from jobhunter.humanize import plain
     assert plain("My M.Sc. in Data Science finishes. then I start.") == "My M.Sc. in Data Science finishes. Then I start."
+
+
+def test_similar_label_is_not_shown_when_a_required_skill_is_missing():
+    from jobhunter.multiuser.mcp import _has_similar
+    assert not _has_similar({"ai_summary": "You have: SQL · MISSING REQUIRED: SAP BW · Similar tools: X ← Y"})
+    assert _has_similar({"ai_summary": "You have: SQL · All required skills: yes · Similar tools: Snowflake ← PostgreSQL"})

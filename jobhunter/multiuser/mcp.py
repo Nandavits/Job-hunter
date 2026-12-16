@@ -234,7 +234,10 @@ def _salary_line(conn, uid: str, d: dict) -> str:
 
 
 def _has_similar(d) -> bool:
-    if "Similar tools:" in (d.get("ai_summary") or ""):
+    summary = d.get("ai_summary") or ""
+    if "MISSING REQUIRED" in summary:                # something required is missing: not "a fit"
+        return False
+    if "Similar tools:" in summary:
         return True
     m = re.search(r"(\d+) via similar tools", d.get("notes") or "")
     return bool(m and int(m.group(1)))
