@@ -880,3 +880,15 @@
 - Avature reader (again) – now also ESMC/TSMC Dresden (careers.tsmc.com/…/careers/JobDetail/, e.g. "Experienced Engineer Data Analysis") besides Rohde & Schwarz, TenneT, Bain, BNP Paribas.
 - rexx reader (again) – Würth Elektronik (Applied AI Developer / Data Engineer) and RSG Group join Hetzner, Conrad, TGW, State of Berlin.
 - PATRIZIA (patrizia.ag/en/careers/jobs) – real-estate investor, Data Engineer and BI & Reporting Manager roles in Augsburg/Frankfurt/Hamburg; own job list, would need a small custom reader or the hidden ATS found in a browser.
+
+## 2026-12-16 (second run)
+
+**Searched:** media and telecom names (ZEIT ONLINE, United Internet / GMX-WEB.DE, congstar, Ströer – all covered); data/BI consultancies no list had (x1F/accantec, it-novum, msg, XIBIX, Arsipa); quantum and energy-trading start-ups (Kipu Quantum, Entelios, Terra One, Rabot Energy); Personio/Recruitee/Ashby/EU-Greenhouse/Lever/Teamtailor/SmartRecruiters/Workday site searches for data working students and analysts in Berlin, Munich, Hamburg, Stuttgart, Leipzig, Münster/Bielefeld (mostly aggregators or covered companies); trainee programmes 2027 (Deloitte, PwC, MAN, Bundesbank, DKB – known); "Jobbörse Data Science" and expat "best job sites Germany 2026" posts (careerboom, lingoda, expatrio – only known boards).
+
+**Added to boards.json (1):** Personio – XIBIX IT Group ("xibix-solutions-gmbh", cloud/data consultancy, (Senior) Data Engineer roles in Germany and Porto). Board not reachable from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Arsipa (Recruitee "arsipa", Berlin Data Engineer – already via Arbeitnow), Kipu Quantum (Personio "kipu-quantum", Junior Business Analyst – via Arbeitnow), juna.ai (Personio, via Arbeitnow); Entelios (Munich energy-market data working students, ATS not found); Terra One (Factorial HR, Berlin working student data analytics – joins OceanScore, not supported); Rabot Energy (Rippling, not supported); x1F, it-novum (ads only on aggregators); 4flow (Berlin supply-chain science/data science working students; careers.4flow.com/offer/<slug>/<uuid>, software not identified); Stromnetz Berlin (data analyst, Vattenfall group – covered); vr.de, jobs.tagesspiegel.de (seen before); Andercore (Atomico/Getro, job closed).
+
+**Suggested:**
+- "/offer/<slug>/<uuid>" career-site reader – 4flow (careers.4flow.com, Berlin data-science/supply-chain working students) uses the same page pattern as 50Hertz (career.50hertz.com, suggested earlier); one reader would cover both once the software is identified.
+- Factorial HR reader – Terra One (terra-one.factorialhr.de, Berlin Working Student Data Analytics) joins OceanScore; public job_posting pages.
