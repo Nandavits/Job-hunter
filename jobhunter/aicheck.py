@@ -67,7 +67,8 @@ the candidate must live or work (e.g. "U.S. citizen or Green Card", "must reside
 citizenship", "Sicherheitsüberprüfung") with eligibility: true. The candidate lives in Germany with a
 German work permit (no sponsorship needed) and is not an EU, US or UK citizen. Working in an office in
 Germany (hybrid, on-site, "3 days a week in the Berlin office", relocating within Germany) is NOT an
-eligibility problem: candidate_has true for those.
+eligibility problem: candidate_has true for those. The candidate also applies to jobs in India and can work
+there: a job located in India is not an eligibility problem either.
 all_required_needed: false only if the ad says applicants don't need to meet every requirement
 ("you don't need to tick every box", "nicht alle Anforderungen erfüllen").
 Call the save_check tool."""
@@ -238,7 +239,9 @@ NOT_THE_AD = "AI check: no requirements found"
 # work-permit question (the candidate lives in Germany and can work on site or move within Germany)
 OFFICE_ONLY = re.compile(r"office|hybrid|on[- ]?site|onsite|in[- ]person|presence|präsenz|vor ort|büro|"
                          r"days?\s*(?:a|per|/)\s*week|tage?\s*(?:pro|die)\s*woche|commut|relocat|umzug|"
-                         r"berlin|munich|münchen|hamburg|frankfurt|cologne|köln|stuttgart|düsseldorf|germany|deutschland",
+                         r"berlin|munich|münchen|hamburg|frankfurt|cologne|köln|stuttgart|düsseldorf|germany|deutschland|"
+                         r"india|bangalore|bengaluru|hyderabad|pune|chennai|mumbai|delhi|gurgaon|gurugram|noida|kolkata|"
+                         r"ahmedabad|vadodara|coimbatore|kochi|job location|work location|based in",
                          re.I)
 
 

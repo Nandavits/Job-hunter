@@ -2028,3 +2028,11 @@ def test_office_days_are_not_an_eligibility_problem_and_wrong_pages_go_to_muse()
     assert not aicheck.verdict(reqs("Presence at Berlin office (hybrid, 3 days/week)"), {})["skip"]
     assert aicheck.verdict(reqs("EU citizenship"), {})["skip"].startswith("AI check: not eligible")
     assert aicheck.verdict({"requirements": []}, {})["skip"].startswith(aicheck.NOT_THE_AD)
+
+
+def test_a_job_in_india_is_not_an_eligibility_problem():
+    from jobhunter import aicheck
+    r = {"requirements": [{"skill": "SQL", "required": True, "candidate_has": True},
+                          {"skill": "Based in Bangalore, India (job location)", "required": True,
+                           "candidate_has": False, "eligibility": True}]}
+    assert not aicheck.verdict(r, {})["skip"]
