@@ -25,7 +25,7 @@ from .config import DATA_DIR
 
 log = logging.getLogger("jobhunter")
 FOLDER = None                                    # default: data/ai-checks
-MODEL = "claude-haiku-5-5"                       # fit check: the smaller, cheaper Claude (CVs and letters keep Sonnet)
+MODEL = "claude-sonnet-5-5"                      # fit check: the careful model (Haiku made wrong skips)
 KEY_MODEL = "claude-sonnet-5-5"                  # frozen in the fingerprint: checks made before the switch stay valid
 CHECK_VERSION = 2                                # raise when the reading rules change: ads are read again
 LEVELS = ["none", "A1", "A2", "B1", "B2", "C1", "C2"]
