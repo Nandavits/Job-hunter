@@ -507,8 +507,10 @@ def run_match(engine: Engine, user_id: str) -> dict:
     with engine.connect() as conn:
         ai_on = conn.execute(select(secrets_table.c.name).where(and_(
             secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first() is not None
-    if ai_on:          # "3 years" in a full ad is often a benefit, not a requirement: the AI reads the years instead
-        for j in [j for j in dropped if YEARS_RULE.match(j.excluded_reason or "") and len(j.description or "") >= 200]:
+    if ai_on:          # "3 years" in a full ad is often a benefit, not a requirement: the AI reads the years instead;
+        # a low keyword score is only a guess from the title and snippet: the ad is read and the AI decides
+        for j in [j for j in dropped if (YEARS_RULE.match(j.excluded_reason or "") and len(j.description or "") >= 200)
+                  or (j.excluded_reason or "").startswith("low match score")]:
             j.excluded_reason = ""
             dropped.remove(j)
             kept.append(j)

@@ -265,6 +265,8 @@ def main() -> None:
         rekey_checks(engine)                         # once: keep today's fit checks, nothing is read again
         from .adcheck import to_muse
         to_muse(engine)                              # unread ads (sign-in pages) wait for Muse, not skipped
+        from .adcheck import low_scores_to_check
+        low_scores_to_check(engine)                  # low keyword score: the ad is read and the AI decides
     except Exception as exc:
         logging.getLogger("jobhunter").warning("Keeping fit checks failed: %s", exc)
     Worker(engine).loop()

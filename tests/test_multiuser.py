@@ -1978,3 +1978,18 @@ def test_muse_must_say_why_it_skips_and_sees_ads_to_read(env):
     assert adcheck.to_muse(engine) == 1 and adcheck.to_muse(engine) == 0
     text, _ = mcp.call_tool(engine, as_user, user, "list_jobs", {"status": "to_read"})
     assert job(2).uid[:10] in text and "save_ad_text" in text
+
+
+def test_low_keyword_score_is_not_a_skip_when_the_ai_can_read_the_ad(env):
+    from jobhunter.multiuser import adcheck
+    engine, _, box, _ = env
+    a = add_user(engine, "a@example.com", config=CONFIG.replace("min_score: 0", "min_score: 99"))
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=a, name="ai_key", value=box.seal("k" * 30), hint=""))
+    save_postings(engine, [job(1)], "germany")
+    run_match(engine, a)
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "new"          # read and checked first
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().values(status="skipped", excluded_reason="low match score (40)"))
+    assert adcheck.low_scores_to_check(engine) == 1 and adcheck.low_scores_to_check(engine) == 0

@@ -22,7 +22,7 @@ from datetime import date
 
 from sqlalchemy import and_, select, update
 
-from .schema import matches, postings
+from .schema import ai_checks, matches, postings, secrets_table
 
 log = logging.getLogger("jobhunter")
 OPEN = ("new", "prepared")
@@ -73,6 +73,29 @@ def to_muse(engine) -> int:
                                                     matches.c.posting_uid == r["posting_uid"]))
                          .values(status="new", excluded_reason=NEEDS_READING + r["excluded_reason"][len(COULD_NOT_READ):]))
             moved += 1
+    return moved
+
+
+def low_scores_to_check(engine, days: int = 14) -> int:
+    """Once: recent jobs skipped only for a low keyword score, never read by the AI, go back to be read and checked
+    (users with an AI key). After that the AI's decision is final."""
+    import time as _t
+    moved = 0
+    with engine.begin() as conn:
+        with_key = {r[0] for r in conn.execute(select(secrets_table.c.user_id).where(secrets_table.c.name == "ai_key"))}
+        rows = conn.execute(select(matches.c.user_id, matches.c.posting_uid)
+                            .join(postings, postings.c.uid == matches.c.posting_uid)
+                            .outerjoin(ai_checks, and_(ai_checks.c.user_id == matches.c.user_id,
+                                                       ai_checks.c.posting_uid == matches.c.posting_uid))
+                            .where(and_(matches.c.status == "skipped", postings.c.closed.is_(False),
+                                        matches.c.excluded_reason.like("low match score%"),
+                                        ai_checks.c.posting_uid.is_(None),
+                                        postings.c.collected_at >= _t.time() - days * 86400))).all()
+        for uid, puid in rows:
+            if uid in with_key:
+                conn.execute(update(matches).where(and_(matches.c.user_id == uid, matches.c.posting_uid == puid))
+                             .values(status="new", excluded_reason=""))
+                moved += 1
     return moved
 
 
