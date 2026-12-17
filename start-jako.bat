@@ -45,9 +45,8 @@ fc /b requirements-hands.txt .venv-hands\installed.txt >nul 2>&1 || (
 )
 powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | Where-Object { $_.CommandLine -like '*jako.hands*' } | ForEach-Object { Invoke-CimMethod -InputObject $_ -MethodName Terminate | Out-Null }"
 powershell -NoProfile -Command "Start-Process -FilePath '.venv-hands\Scripts\pythonw.exe' -ArgumentList '-m','jako.hands' -WorkingDirectory '%CD%' -WindowStyle Hidden -RedirectStandardError 'logs\jako-hands.log'"
-rem "Hey Pocket" at any time, without a browser page (JAKO_WAKE=off in .env turns it off)
+rem the "Hey Pocket" listener is switched off (it was not reliable enough): stop it if it is still running
 powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | Where-Object { $_.CommandLine -like '*jako.wake*' } | ForEach-Object { Invoke-CimMethod -InputObject $_ -MethodName Terminate | Out-Null }"
-powershell -NoProfile -Command "Start-Process -FilePath '.venv-hands\Scripts\pythonw.exe' -ArgumentList '-m','jako.wake' -WorkingDirectory '%CD%' -WindowStyle Hidden -RedirectStandardError 'logs\jako-wake.log'"
 
 :docker
 if exist data\jako-cloud.json (

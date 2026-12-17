@@ -306,11 +306,16 @@ def run(base: str, token: str, data_dir: Path) -> None:
     voice = Voice()
 
     def on_wake(interrupted: bool) -> None:
+        log.info("Woke up%s.", " (while speaking: stopped talking)" if interrupted else "")
         if interrupted:
             talker.interrupt()
         beep(True)
 
-    wake = Wake(spotter, jobs.append, on_wake=on_wake)
+    def on_command(clip) -> None:
+        log.info("Command recorded (%.1f s): sending it to Pocket.", len(clip) / RATE)
+        jobs.append(clip)
+
+    wake = Wake(spotter, on_command, on_wake=on_wake)
     talker = Talker(wake, voice, lambda clip: ask_pocket_stream(base, token, clip), sound=beep)
 
     def worker() -> None:
@@ -323,13 +328,27 @@ def run(base: str, token: str, data_dir: Path) -> None:
 
     threading.Thread(target=worker, daemon=True).start()
 
+    level = {"peak": 0.0, "blocks": 0}
+
     def audio(indata, frames, when, status) -> None:
-        wake.feed(np.asarray(indata[:, 0], dtype=np.float32).copy())
+        block = np.asarray(indata[:, 0], dtype=np.float32).copy()
+        level["peak"], level["blocks"] = max(level["peak"], float(np.abs(block).max()) if len(block) else 0.0), level["blocks"] + 1
+        try:
+            wake.feed(block)
+        except Exception:
+            log.exception("listening failed on a block of sound")
 
     log.info("Listening for 'Hey Pocket' (nothing is recorded until you say it).")
+    try:
+        log.info("Microphone: %s", sd.query_devices(kind="input").get("name"))
+    except Exception as exc:
+        log.info("Microphone: unknown (%s)", exc)
     with sd.InputStream(samplerate=RATE, channels=1, dtype="float32", blocksize=BLOCK, callback=audio):
         while True:
-            time.sleep(1)
+            time.sleep(60)                                # once a minute: is sound arriving at all? (levels only)
+            log.info("Still listening: %d blocks of sound, loudest %.3f (speech is about 0.05 or more), state %s.",
+                     level["blocks"], level["peak"], wake.mode)
+            level["peak"], level["blocks"] = 0.0, 0
 
 
 def main() -> None:
