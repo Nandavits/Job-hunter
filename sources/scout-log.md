@@ -927,3 +927,17 @@
 **Suggested:**
 - rexx reader (again) – Thomann (jobs.thomann.de/en/career/…-eng-j<id>.html; a "Data Division" in Burgebrach with English Senior Data Analyst Product Analytics / Technical Data Analyst roles) and Lampenwelt (jobs.lampenwelt.de/…-de-j<id>.html) join Hetzner, Conrad, TGW, Würth Elektronik, RSG Group and the State of Berlin – eight employers on one system now.
 - justjoin.it – large Polish tech board that also lists Germany/remote offers (e.g. Link Group Data Analyst Berlin); English ads, public JSON behind the site; mostly Poland, low value for Germany.
+
+## 2026-12-17 (second run)
+
+**Searched:** Karlsruhe, Leipzig/Dresden and Nuremberg/Erlangen data roles on Personio/Ashby/Greenhouse/Lever (results almost all StepStone/aggregators or covered companies); fintech/proptech/climate names no list had (Vivid Money, Plan A, Alasco, casavi, immomio, Evana, heycar, Compeon, Numbat); Workday/SmartRecruiters/Teamtailor/Recruitee/Workable site searches for data working students; research institutes and health-system bodies (Max Delbrück Center, BITMARCK, IQWiG, Zi, GKV-Spitzenverband, Deutsche Rentenversicherung); Mittelstand/retail names not yet covered (Hoffmann Group, Unite/Mercateo, Cornelsen, Klett, Westermann, K+S, medac, Berner); 2026 Berlin/Munich funding rounds (Integral, Kombo, Almetra, Tower, finway, voiceline); trainee programmes 2027 (Deloitte, MAN, DKB, Bertelsmann – known); "Nischen-Jobbörse Data Science" and Reddit/Blind "job search Germany" posts (only known boards).
+
+**Added to boards.json (1):** Workable – Plan A ("plana", Berlin/Munich carbon-accounting software; Senior Data Engineer / Senior Analytics Engineer ads; careers page links apply.workable.com/plana). Board not opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Vivid Money (Personio "vivid"), meinUnterricht (Personio "meinunterricht", Berlin Senior Data Engineer), Integral (Personio "integral") – all already via Arbeitnow; MobiLab (Personio, only a Portugal data role); Alasco (Breezy HR, no data roles); Max Delbrück Center (own Drupal job pages, few data/IT roles, no feed); BITMARCK, medac, K+S (Workday tenant not found), Cornelsen/Klett/Holtzbrinck (ads only on aggregators); Venture Up / InnovateEngineers (recruiter ads on remotely.de).
+
+**Suggested:**
+- rexx reader (again) – Hoffmann Group (career.hoffmann-group.com/…-de-j<id>.html; Munich Senior Analytics Engineer, Senior/Lead Data Platform Engineer) joins Thomann, Lampenwelt, Hetzner, Conrad, TGW, Würth Elektronik, RSG Group and the State of Berlin – nine employers.
+- Unite (ex-Mercateo, Leipzig/Munich B2B procurement platform) – Data Scientist and engineering roles on jobs.unite.eu/Vacancies/<id>/Description/<n> (Abacus umantis); would need an umantis reader.
+- GKV-Spitzenverband (Berlin) – Data Scientist Krankenhausversorgung and several Werkstudent posts on gkv-spitzenverband.de/…/stellenausschreibung_<id>.jsp; German-only, own list page, small custom reader.
+- remotely.de – German remote/home-office board (~18,000 jobs, many English titles, few pure data roles, many recruiter ads); email alerts only with paid Premium; robots.txt/terms not checked. Low value.
