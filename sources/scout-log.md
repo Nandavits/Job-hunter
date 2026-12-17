@@ -953,3 +953,14 @@
 **Suggested:**
 - rexx reader (again) – Aroundtown (karriere.aroundtown.de/…-de-j<id>.html; Berlin, English ads: Senior Power BI Engineer (Fabric/Azure), Environmental Data Analyst, Junior Data KYC Analyst, Business Analyst with AI) joins Hoffmann Group, Thomann, Lampenwelt, Hetzner, Conrad, TGW, Würth Elektronik, RSG Group and the State of Berlin – ten employers.
 - Covivio Immobilien (Berlin) – karriere.covivio.immo/jobs/<id>/<title> (looks like softgarden); BI Analyst Real Estate & Portfolio Controlling, Teamleiter BI & Power BI, English finance-analyst ads.
+
+## 2026-12-17 (fourth run)
+
+**Searched:** Berlin state-owned and public firms (infraVelo, BSR, Berliner Stadtwerke, rbb, IBB – own portals, onlyfy or mein-check-in); exchanges and rating/finance firms (Boerse Stuttgart, Fitch, Nasdaq, Amundi); large names missing from all lists (Red Bull, Porsche Consulting, Symrise, Rhenus, Hermes, HanseMerkur, badenova); 2026 Berlin/Munich funding rounds (Rencore, Asclea, VARM, mika, rematiq – no data roles or via Arbeitnow/JOIN); Recruitee/Personio/Lever/EU-Greenhouse/Ashby/Teamtailor site searches for data analysts in smaller cities (Freiburg, Mannheim, Rostock, Magdeburg …) – results almost all aggregators or covered companies; graduate programmes 2027 (Deutsche Bank, Deloitte – known); German working-student job-search tips (jobrise, campusjaeger – known).
+
+**Added to boards.json (2):** SmartRecruiters – Red Bull ("RedBull"; Red Bull Germany HQ Munich plus Berlin/Frankfurt/Hamburg/Cologne; Munich Working Student Data Strategy & Analytics seen; many group data roles are in Austria). SAP career site – Fitch Group (careers.fitch.group, Frankfurt analyst / market-research / working-student roles). Boards not opened from the sandbox (proxy blocks), so Job Hunter's own test decides.
+
+**Looked at, not added:** Boerse Stuttgart Group (via Arbeitnow); Amundi Deutschland (Talentsoft, jobs.amundi.com – Munich Werkstudent Fixed Income Data Scientist, Data Management Analyst; not supported); Symrise (Applied Data Scientist / Data & Analytics Engineer Holzminden; already via Arbeitnow); Rhenus (Workday "JR" ids, tenant still hidden); Porsche Consulting (only StepStone/aggregators); Nasdaq (no German data roles); infraVelo, rbb (only on getbaito/StepStone); IBB (mein-check-in, not supported); Berlin Recycling (onlyfy); Rencore, VARM (Personio, no data roles); Asclea, mika (JOIN/Arbeitnow).
+
+**Suggested:**
+- Talentsoft reader – Amundi Deutschland (jobs.amundi.com/job/…_<id>.aspx; Munich Werkstudent Fixed Income Data Scientist, Data Management Analyst, Senior Reporting Manager). Few German roles; low-medium value.
