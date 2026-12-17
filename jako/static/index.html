@@ -765,7 +765,7 @@ async function say(parts, lang, talk) {
   hideTyping(); speechSynthesis.cancel(); hush = false;
   const voice = talk === undefined ? voiceReply : talk; voiceReply = false;
   for (const p of parts) { if (hush) break; add('bot', p.text, p.who);
-                           if (voice && !DESKTOP) await speak(spokenPart(p.text), p.who, p.lang || lang); }
+                           if (voice && !DESKTOP && !p.spoken) await speak(spokenPart(p.text), p.who, p.lang || lang); }
   setTimeout(() => { if (!speaking) captionEl.textContent = ''; }, 5000);
   if (voice && running && !hush) goAwake('Your turn — just talk, no need to say “Pocket”.', 12000);   // follow-up questions
   else setState(running ? 'listening' : 'idle', running ? 'Say “Hey Pocket …” when you need me.' : '');
@@ -781,13 +781,42 @@ async function ask(text, lang, spoken = true) {
   const slow = setTimeout(() => setState('thinking', 'Still working on it — the team is checking…'), 12000);
   const stop = setTimeout(() => ctl.abort(), 90000);
   try {
-    const data = await (await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, lang: lang || null }), signal: ctl.signal })).json();
+    const data = await askLive(text, lang, ctl, spoken, () => { clearTimeout(stop); });
     busy = false; busySince = 0; await say(data.parts && data.parts.length ? data.parts : [{ who:'jako', text:data.reply }], data.lang || lang);
   } catch (e) {
     busy = false; busySince = 0; hideTyping();
     if (hush) { startRec(); return; }                                  // the user said "stop" while Pocket was working
     await say([{ who:'jako', text: e.name === 'AbortError' ? 'Sorry, that took too long. Please ask me again.' : 'I can’t reach my brain right now. I’ll keep trying — ask me again in a moment.' }]);
   } finally { clearTimeout(slow); clearTimeout(stop); askCtl = null; }
+}
+// The answer comes sentence by sentence while Pocket is still thinking and working: each sentence is spoken the
+// moment it arrives. What was spoken this way is marked, so it is shown at the end but not spoken twice.
+async function askLive(text, lang, ctl, spoken, alive) {
+  const opts = { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text, lang: lang || null }), signal: ctl.signal };
+  let res;
+  try { res = await fetch('/api/ask/stream', opts); } catch (e) { if (e.name === 'AbortError') throw e; res = null; }
+  if (!res || !res.ok || !res.body || !(res.headers.get('content-type') || '').includes('event-stream'))
+    return res && res.ok ? await res.json() : await (await fetch('/api/ask', opts)).json();
+  const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '', done = null, line = Promise.resolve();
+  while (!done) {
+    const { value, done: end } = await reader.read();
+    if (end) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const row = buf.slice(0, i); buf = buf.slice(i + 2);
+      if (!row.startsWith('data:')) continue;
+      let ev; try { ev = JSON.parse(row.slice(5)); } catch (e) { continue; }
+      if (ev.say) { alive(); hideTyping();
+                    if (spoken && !DESKTOP) line = line.then(() => hush ? null : speak(ev.say, 'jako', ev.lang || lang));
+                    else captionEl.textContent = ev.say; }
+      else if (ev.done) done = ev;
+    }
+  }
+  if (!done) throw new Error('the answer stopped half way');
+  await line;                                                           // let the last sentence finish
+  if (!spoken || DESKTOP) for (const p of done.parts || []) p.spoken = false;   // nothing was spoken: normal rules
+  return done;
 }
 function goAwake(msg, ms) {
   awake = true; setState('listening', msg || 'Listening — what can I do for you?'); clearTimeout(awakeTimer);

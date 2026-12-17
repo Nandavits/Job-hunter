@@ -206,6 +206,55 @@ def as_text(parts: list[dict]) -> str:
     return "\n\n".join(f"{AGENTS[p['who']]['emoji']} {AGENTS[p['who']]['name']}: {p['text']}" for p in parts)
 
 
+class Sentences:
+    """Collects the AI's words while it is still writing and hands on whole sentences, so Pocket can start speaking
+    before the answer is finished. Only the spoken part is handed on (nothing after a line with only ---).
+    lag=1 keeps the newest sentence back until the next one starts (it can still be dropped)."""
+    END = re.compile(r"[.!?…।]+[\"')\]]*\s+|\n+")
+    CUT = re.compile(r"(?:^|\n)[ \t]*---")
+
+    def __init__(self, emit, lag: int = 0):
+        self.emit, self.lag, self.buf, self.held, self.closed = emit, lag, "", [], False
+
+    def feed(self, delta: str) -> None:
+        if self.closed or not delta:
+            return
+        self.buf += delta
+        cut = self.CUT.search(self.buf)
+        if cut:                                       # the written part starts: the rest is shown, not spoken
+            self.buf, self.closed = self.buf[:cut.start()] + "\n", True
+        start = 0
+        for m in self.END.finditer(self.buf):
+            if len(self.buf[start:m.end()].strip()) < 12 or (m.end() == len(self.buf) and not self.closed):
+                continue                              # "1." or "Yes." joins the next sentence; the end may still grow
+            self._out(self.buf[start:m.end()])
+            start = m.end()
+        self.buf = self.buf[start:]
+
+    def _out(self, piece: str) -> None:
+        piece = " ".join(re.sub(r"[*_#`]", "", piece).split())
+        if not piece:
+            return
+        self.held.append(piece)
+        while len(self.held) > self.lag:
+            self._send(self.held.pop(0))
+
+    def _send(self, piece: str) -> None:
+        try:
+            self.emit(piece)
+        except Exception:                             # speaking early must never break the answer itself
+            log.exception("could not hand a sentence on")
+
+    def flush(self) -> None:
+        self._out(self.buf)
+        self.buf = ""
+        while self.held:
+            self._send(self.held.pop(0))
+
+    def drop(self) -> None:
+        self.buf, self.held, self.closed = "", [], True
+
+
 class Brain:
     def __init__(self, cfg: JakoConfig, memory: Memory, skills: Skills | None = None, client=None, team=None):
         self.cfg, self.mem = cfg, memory
@@ -217,6 +266,7 @@ class Brain:
         self.jobs: dict[str, dict] = {}               # questions still being worked on
         self._stop_gen = 0                            # goes up when Nan says stop: running work ends at its next step
         self._jobs_lock = threading.Lock()
+        self._voice = threading.local()               # .emit = who gets the sentences of the answer being written
         self.recall = Recall(memory, getattr(cfg, "data_dir", None) or "data")
         if not getattr(cfg, "no_recall", False):
             self.recall.sync_later()
@@ -256,6 +306,36 @@ class Brain:
             self.jobs[jid]["detached"] = True
         short = text if len(text) < 60 else text[:57] + "..."
         return [{"who": "jako", "text": ON_IT.get(lang or "", ON_IT["en"]).format(short=short)}]
+
+    def talk_stream(self, text: str, emit, channel: str = "voice", lang: str | None = None) -> list[dict]:
+        """Like talk(), but emit(sentence) gets every spoken sentence the moment the AI has written it (also the
+        short remarks before a tool runs), so the answer starts within about a second. Returns the same parts."""
+        if STOP_TASK.match(text):
+            return [{"who": "jako", "text": self.stop_all()}]
+        if WORKING.search(text) and len(text.split()) <= 10:
+            return self.working_now()
+        jid = uuid.uuid4().hex[:8]
+        with self._jobs_lock:
+            self.jobs[jid] = {"text": text, "started": time.time(), "detached": False}
+        self._voice.emit = emit
+        try:
+            return self.talk(text, channel, lang=lang) if lang else self.talk(text, channel)
+        finally:
+            self._voice.emit = None
+            with self._jobs_lock:
+                self.jobs.pop(jid, None)
+
+    def _create(self, lag: int = 0, **kw):
+        """One AI call. When someone is listening (talk_stream), the words are read as they come.
+        Returns (message, sentences or None)."""
+        emit, client = getattr(self._voice, "emit", None), self._client()
+        if emit is None or not hasattr(client.messages, "stream"):
+            return client.messages.create(**kw), None
+        said = Sentences(emit, lag)
+        with client.messages.stream(**kw) as stream:
+            for delta in stream.text_stream:
+                said.feed(delta)
+            return stream.get_final_message(), said
 
     def stop_all(self) -> str:
         """Nan said stop: every running job ends at its next step."""
@@ -317,14 +397,18 @@ class Brain:
         """A quick conversation with the fast model. None = it needs tools: the full Pocket answers."""
         tools = [t for t in TOOLS if t["name"] in ("remember", "forget")] + [HAND_OVER]
         for _ in range(3):
-            msg = self._client().messages.create(model=self.cfg.fast_model, max_tokens=3000, system=self._cached(system),
-                                                 tools=tools, messages=messages)
+            msg, said = self._create(lag=1, model=self.cfg.fast_model, max_tokens=3000, system=self._cached(system),
+                                     tools=tools, messages=messages)
             calls = [b for b in msg.content if getattr(b, "type", "") == "tool_use"]
             reply = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text").strip()
+            if any(c.name == "hand_over" for c in calls):
+                if said:
+                    said.drop()                       # the full Pocket answers: don't speak a half answer first
+                return None
+            if said:
+                said.flush()
             if not calls:
                 return reply
-            if any(c.name == "hand_over" for c in calls):
-                return None
             results = [{"type": "tool_result", "tool_use_id": c.id, "content": self.skills.run(c.name, dict(c.input))[:2000]}
                        for c in calls]
             messages = messages + [{"role": "assistant", "content": msg.content}, {"role": "user", "content": results}]
@@ -394,8 +478,10 @@ class Brain:
             if self._stop_gen != gen:                 # Nan said stop
                 reply = "Stopped."
                 break
-            msg = self._client().messages.create(model=self.cfg.model, max_tokens=4000, system=self._cached(system),
-                                                 tools=JAKO_TOOLS, messages=messages)
+            msg, said = self._create(model=self.cfg.model, max_tokens=4000, system=self._cached(system),
+                                     tools=JAKO_TOOLS, messages=messages)
+            if said:
+                said.flush()                          # "I'll check your email." is spoken while the tool runs
             reply = "".join(getattr(b, "text", "") for b in msg.content if getattr(b, "type", "") == "text").strip()
             if getattr(msg, "stop_reason", "") == "pause_turn":          # a long web search: let it continue
                 messages = messages + [{"role": "assistant", "content": msg.content}]

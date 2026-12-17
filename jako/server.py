@@ -1,6 +1,9 @@
 """Pocket's laptop page and API. Only reachable from this computer (Docker maps it to 127.0.0.1)."""
 from __future__ import annotations
 
+import json
+import queue
+import re
 import threading
 import time
 import logging
@@ -9,10 +12,10 @@ from pathlib import Path
 import secrets
 
 from fastapi import Body, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
-from .brain import Brain, as_text
+from .brain import ON_IT, Brain, as_text
 from .team import voices
 from .voice import VoiceGate, decode
 from .hearing import Ears
@@ -133,6 +136,89 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
             log.exception("ask failed: %s", text[:80])
             parts = [{"who": "jako", "text": "Sorry, something went wrong on my side. Please ask me again."}]
         return {"reply": as_text(parts), "parts": parts, "lang": body.lang}
+
+    # ---- answers that start at once: each sentence is sent the moment the AI has written it
+    def _same(text: str) -> str:
+        return re.sub(r"\W+", "", text or "").lower()
+
+    def _events(text: str, lang: str | None, first: dict | None = None, slow_after: float = 20.0):
+        """Server-sent events: {"say": sentence} while Pocket thinks and works, then {"done": true, "parts": [...]}.
+        A part that was already spoken sentence by sentence has "spoken": true. If the listener goes away before
+        the end, the result is kept for the next time the page asks (outbox), like every long job."""
+        q: queue.Queue = queue.Queue()
+        streamed: list[str] = []
+        gone = threading.Event()
+
+        def emit(sentence: str) -> None:
+            streamed.append(sentence)
+            q.put({"say": sentence})
+
+        def run() -> None:
+            try:
+                fn = getattr(brain, "talk_stream", None)
+                if fn:
+                    parts = fn(text, emit, lang=lang)
+                else:
+                    parts = brain.talk(text, channel="voice", lang=lang) if lang else brain.talk(text, channel="voice")
+            except Exception:
+                log.exception("ask failed: %s", text[:80])
+                parts = [{"who": "jako", "text": "Sorry, something went wrong on my side. Please ask me again."}]
+            said = _same(" ".join(streamed))
+            out = [{**p, "spoken": bool(said) and _same(p.get("text", "").split("\n---")[0]) in said} for p in parts]
+            if gone.is_set():
+                mem = getattr(brain, "mem", None)
+                for p in out:
+                    if mem is not None and not p["spoken"]:
+                        mem.say_later(f"[{p['who']}|{lang}] {p['text']}" if lang else f"[{p['who']}] {p['text']}")
+            q.put({"done": True, "parts": out, "reply": as_text(parts), "lang": lang})
+
+        threading.Thread(target=run, daemon=True, name="jako-stream").start()
+
+        def line(ev: dict) -> str:
+            return "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
+
+        def gen():
+            started, finished, told = time.time(), False, False
+            try:
+                if first:
+                    yield line(first)
+                while True:
+                    try:
+                        ev = q.get(timeout=2.0)
+                    except queue.Empty:
+                        if not told and not streamed and time.time() - started > slow_after:
+                            told = True                # nothing to say yet after 20 s: tell him it is being worked on
+                            short = text if len(text) < 60 else text[:57] + "..."
+                            yield line({"say": ON_IT.get(lang or "", ON_IT["en"]).format(short=short), "wait": True})
+                        else:
+                            yield ": still working\n\n"
+                        continue
+                    yield line(ev)
+                    if ev.get("done"):
+                        finished = True
+                        return
+            finally:
+                if not finished:
+                    gone.set()
+
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/api/ask/stream")
+    def ask_stream(body: Ask):
+        text = body.text.strip()[:2000]
+        if not text:
+            return {"reply": "", "parts": []}
+        return _events(text, body.lang)
+
+    @app.post("/api/wake/stream")
+    def wake_stream(body: Clip, x_jako_token: str | None = Header(default=None)):
+        _hands(x_jako_token)                                   # same secret as the laptop link
+        heard = hear(body)
+        text = (heard.get("text") or "").strip()
+        if not heard.get("owner") or not text:
+            return {"owner": bool(heard.get("owner")), "heard": "", "reply": ""}
+        return _events(text[:2000], heard.get("lang"), first={"owner": True, "heard": text, "lang": heard.get("lang")})
 
     hud = {"at": 0.0, "data": {}, "lock": threading.Lock()}
 

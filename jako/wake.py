@@ -6,6 +6,8 @@ How it works (python -m jako.wake, started by jako-laptop-link.bat next to the l
 - After the wake word it records what you say until you stop talking (at most 15 seconds), sends only that clip
   to your Pocket, and speaks the answer. Pocket checks that it is your voice (if you set that up), writes down
   what you said and does it.
+- The answer is spoken sentence by sentence while Pocket is still thinking and working, so it starts at once.
+- Say "Hey Pocket" while it is speaking and it stops talking and listens to you ("Hey Pocket, stop").
 - For a few seconds after the answer you can go on talking without the wake word ("send", "yes", a follow-up).
 
 Settings (.env): JAKO_WAKE=off turns it off · JAKO_WAKE_SENSITIVITY=low|normal|high · JAKO_WAKE_VOICE=off (no
@@ -95,6 +97,11 @@ class Wake:
         self.follow_until = 0.0
         self.muted_until = 0.0                    # while Pocket itself is speaking
         self.recent = []                          # the last half second, so the first word after "Hey Pocket" is kept
+        try:                                      # on_wake(interrupted) or the older on_wake()
+            import inspect
+            self.wants_flag = bool(on_wake) and len(inspect.signature(on_wake).parameters) >= 1
+        except (TypeError, ValueError):
+            self.wants_flag = False
 
     def mute(self, seconds: float) -> None:
         self.muted_until = self.clock() + seconds
@@ -110,10 +117,11 @@ class Wake:
         return level > max(self.noise * 3.0, 0.012)
 
     def feed(self, block) -> None:
-        if self.clock() < self.muted_until:
+        speaking = self.clock() < self.muted_until
+        if speaking and self.mode != "idle":
             return
         if self.mode == "idle":
-            loud = self._loud(block)
+            loud = False if speaking else self._loud(block)          # Pocket's own voice is not a follow-up
             if self.clock() < self.follow_until and loud:            # follow-up without the wake word
                 self._start(block)
                 return
@@ -123,10 +131,12 @@ class Wake:
                 self.spotter.decode_stream(self.stream)
                 if self.spotter.get_result(self.stream):
                     self.spotter.reset_stream(self.stream)
+                    self.muted_until = 0.0
                     if self.on_wake:
-                        self.on_wake()
+                        self.on_wake(speaking) if self.wants_flag else self.on_wake()
                     self._start(None)
-                    self.clip = list(self.recent)
+                    self.clip = [] if speaking else list(self.recent)    # not Pocket's own last words
+                    self.recent = []
                     return
             return
         self.clip.append(block)
@@ -165,21 +175,71 @@ def ask_pocket(base: str, token: str, samples, opener=None) -> dict:
         return json.loads(r.read() or b"{}")
 
 
-def speak(text: str) -> float:
-    """Say it with the Windows voice. Returns about how long it takes (the microphone is ignored meanwhile)."""
-    text = " ".join(str(text or "").split())[:900]
-    if not text or sys.platform != "win32" or os.environ.get("JAKO_WAKE_VOICE", "").lower() == "off":
-        return 0.0
-    script = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-              "$s.Rate = 1; $s.Speak([Console]::In.ReadToEnd())")
-    try:                                                   # the text goes in through stdin, never the command line
-        p = subprocess.Popen(["powershell", "-NoProfile", "-Command", script], stdin=subprocess.PIPE,  # nosec B603 B607
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        threading.Thread(target=lambda: p.communicate(text.encode("utf-8", "ignore")), daemon=True).start()
-    except OSError as exc:
-        log.warning("Could not speak: %s", exc)
-        return 0.0
-    return 1.0 + len(text) / 14.0
+def ask_pocket_stream(base: str, token: str, samples, opener=None):
+    """Send the clip; yields what comes back while Pocket works: {"heard"}, {"say": sentence}..., {"done", "parts"}.
+    An older Pocket (or "not your voice") answers in one piece: that is yielded as it is."""
+    body = json.dumps({"audio": to_b64(samples)}).encode()
+    req = urllib.request.Request(f"{base}/api/wake/stream", data=body, method="POST",
+                                 headers={"X-Jako-Token": token, "Content-Type": "application/json"})
+    with (opener or urllib.request.urlopen)(req, timeout=180) as r:  # nosec B310 - the user's own Pocket address
+        if "event-stream" not in (r.headers.get("Content-Type") or ""):
+            yield json.loads(r.read() or b"{}")
+            return
+        for raw in r:
+            row = raw.decode("utf-8", "ignore").strip()
+            if row.startswith("data:"):
+                try:
+                    yield json.loads(row[5:])
+                except ValueError:
+                    continue
+
+
+STOP_MARK = "\x01stop"
+SPEAKER = ("[Console]::InputEncoding = [Text.Encoding]::UTF8; Add-Type -AssemblyName System.Speech; "
+           "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; "
+           "while (($l = [Console]::In.ReadLine()) -ne $null) { "
+           "if ($l -eq ([string][char]1 + 'stop')) { $s.SpeakAsyncCancelAll() } elseif ($l) { [void]$s.SpeakAsync($l) } }")
+
+
+class Voice:
+    """The Windows voice, kept open: sentences are spoken one after the other as they arrive, and stop() cuts it
+    off at once. `until` is about when it will have finished (the microphone ignores Pocket's own voice till then)."""
+
+    def __init__(self, start=None, clock=time.monotonic):
+        self.start, self.clock, self.proc, self.until = start or self._start, clock, None, 0.0
+        self.lock = threading.Lock()
+        self.off = sys.platform != "win32" or os.environ.get("JAKO_WAKE_VOICE", "").lower() == "off"
+
+    def _start(self):
+        return subprocess.Popen(["powershell", "-NoProfile", "-Command", SPEAKER], stdin=subprocess.PIPE,  # nosec B603 B607
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    def _line(self, text: str) -> bool:
+        with self.lock:
+            for _ in range(2):                             # start it (again) when it is not running
+                try:
+                    if self.proc is None or self.proc.poll() is not None:
+                        self.proc = self.start()
+                    self.proc.stdin.write((text + "\n").encode("utf-8", "ignore"))   # through stdin, never the command line
+                    self.proc.stdin.flush()
+                    return True
+                except (OSError, ValueError) as exc:
+                    log.warning("Could not speak: %s", exc)
+                    self.proc = None
+        return False
+
+    def say(self, text: str) -> float:
+        """Queue one sentence. Returns the seconds until everything queued has been spoken."""
+        text = " ".join(str(text or "").replace("\x01", " ").split())[:900]
+        if not text or self.off or not self._line(text):
+            return max(0.0, self.until - self.clock())
+        self.until = max(self.until, self.clock() + 0.4) + len(text) / 14.0
+        return self.until - self.clock()
+
+    def stop(self) -> None:
+        self.until = 0.0
+        if not self.off and self.proc is not None:
+            self._line(STOP_MARK)
 
 
 def beep(up: bool = True) -> None:
@@ -191,35 +251,69 @@ def beep(up: bool = True) -> None:
             pass
 
 
+class Talker:
+    """Takes the commands one at a time, sends each to Pocket and speaks the answer while it comes in.
+    interrupt() (the user said "Hey Pocket" again) silences the answer that is being spoken."""
+
+    def __init__(self, wake, voice, ask, sound=None):
+        self.wake, self.voice, self.ask, self.sound = wake, voice, ask, sound or (lambda up: None)
+        self.turn = 0
+
+    def interrupt(self) -> None:
+        self.turn += 1
+        self.voice.stop()
+
+    def _say(self, text: str, turn: int) -> None:
+        if text and turn == self.turn:
+            left = self.voice.say(text)
+            self.wake.mute(left)
+            self.wake.follow_up(left + FOLLOW_UP_SECONDS)
+
+    def handle(self, clip) -> None:
+        self.turn += 1
+        turn = self.turn
+        self.sound(False)
+        try:
+            for ev in self.ask(clip):
+                if turn != self.turn:
+                    return                                 # interrupted: the rest of this answer is not spoken
+                if ev.get("owner") is False:
+                    return                                 # not your voice: stay quiet
+                if ev.get("say"):
+                    self._say(ev["say"], turn)
+                elif ev.get("done"):
+                    for p in ev.get("parts") or []:        # what was not spoken sentence by sentence
+                        if not p.get("spoken"):
+                            self._say((p.get("text") or "").split("\n---")[0], turn)
+                elif "reply" in ev:                        # an older Pocket: the whole answer at once
+                    self._say(ev.get("reply") or "", turn)
+        except Exception as exc:
+            log.warning("Pocket did not answer: %s", exc)
+            self._say("I can't reach Pocket right now.", turn)
+
+
 def run(base: str, token: str, data_dir: Path) -> None:
     import numpy as np
     import sounddevice as sd
     spotter = make_spotter(model_files(data_dir), os.environ.get("JAKO_WAKE_SENSITIVITY", "normal").lower())
     jobs: list = []
+    voice = Voice()
 
-    def on_command(clip) -> None:
-        jobs.append(clip)
+    def on_wake(interrupted: bool) -> None:
+        if interrupted:
+            talker.interrupt()
+        beep(True)
 
-    wake = Wake(spotter, on_command, on_wake=lambda: beep(True))
+    wake = Wake(spotter, jobs.append, on_wake=on_wake)
+    talker = Talker(wake, voice, lambda clip: ask_pocket_stream(base, token, clip), sound=beep)
 
     def worker() -> None:
         while True:
             if not jobs:
                 time.sleep(0.05)
                 continue
-            clip = jobs.pop(0)
-            beep(False)
-            try:
-                out = ask_pocket(base, token, clip)
-            except Exception as exc:
-                log.warning("Pocket did not answer: %s", exc)
-                wake.mute(speak("I can't reach Pocket right now."))
-                continue
-            if out.get("owner") is False or not (out.get("heard") or "").strip():
-                continue                                   # not your voice, or nothing understood: stay quiet
-            log.info("Heard a command (%d characters); answered.", len(out.get("heard", "")))
-            wake.mute(speak(out.get("reply") or ""))
-            wake.follow_up(wake.muted_until - wake.clock() + FOLLOW_UP_SECONDS)
+            # each command on its own, so "Hey Pocket, stop" gets through while an earlier task is still running
+            threading.Thread(target=talker.handle, args=(jobs.pop(0),), daemon=True).start()
 
     threading.Thread(target=worker, daemon=True).start()
 
