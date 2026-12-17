@@ -941,3 +941,15 @@
 - Unite (ex-Mercateo, Leipzig/Munich B2B procurement platform) – Data Scientist and engineering roles on jobs.unite.eu/Vacancies/<id>/Description/<n> (Abacus umantis); would need an umantis reader.
 - GKV-Spitzenverband (Berlin) – Data Scientist Krankenhausversorgung and several Werkstudent posts on gkv-spitzenverband.de/…/stellenausschreibung_<id>.jsp; German-only, own list page, small custom reader.
 - remotely.de – German remote/home-office board (~18,000 jobs, many English titles, few pure data roles, many recruiter ads); email alerts only with paid Premium; robots.txt/terms not checked. Low value.
+
+## 2026-12-17 (third run)
+
+**Searched:** Ashby/EU-Greenhouse/Personio/Teamtailor/SmartRecruiters/Workday/SuccessFactors site searches for data working students and analysts (Berlin, Hamburg, Düsseldorf, Köln, Stuttgart, Bremen, Leipzig/Dresden – results almost all aggregators or covered companies); cybersecurity start-ups (VMRay, cygrid, RedMimicry – seen or join.com); graduate programmes 2027 (Deutsche Bank, Deloitte, Scope – known); real-estate firms no list had (Aroundtown, TAG Immobilien, Covivio, BEB+, Sirius Facilities); fintech Payhawk; Berlin public sector (Rechnungshof, Senatsverwaltung, DRV – via Berlin portal/Arbeitsagentur); NGOs, think tanks and research consultancies (Agora, Kiron, Wikimedia, Campact, Technologiestiftung/CityLAB, Prognos, adelphi, Ecologic, NewClimate, Öko-Institut, Aurora Energy Research); Reddit/Medium "data jobs Germany" guides (only known boards).
+
+**Added to boards.json (3):** Personio – BEB+ ("beb-immobilien-gmbh", Berlin Data & ML Engineer); Personio – Kiron ("kiron", Berlin MEL & Data Specialist, English); Personio – Agora Think Tanks ("agora-thinktanks", recurring English student energy-data roles; skipped earlier because ads had expired, but they come back). Boards not opened as lists from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** medmix (SmartRecruiters "medmix", BI data engineer is Spain-based with Stuttgart as alternate only); A2MAC1 (Workable, Munich RevOps data working student – already via Arbeitnow); AssetMetrix (Personio, via Arbeitnow); Payhawk (EU Greenhouse "payhawkio", BI roles in Barcelona/Sofia, Berlin only sales/marketing); MSR Consulting Group Cologne (Junior/Senior Data Analyst, seen only on devjobs/StepStone, ATS not identified); Sirius Facilities (join.com, not supported); Wildstyle Network Dresden (Personio, automation student only); Prognos, Ecologic (PDF ads); adelphi (careers.adelphi.de/jobposting/<hash>, software not identified, few data roles).
+
+**Suggested:**
+- rexx reader (again) – Aroundtown (karriere.aroundtown.de/…-de-j<id>.html; Berlin, English ads: Senior Power BI Engineer (Fabric/Azure), Environmental Data Analyst, Junior Data KYC Analyst, Business Analyst with AI) joins Hoffmann Group, Thomann, Lampenwelt, Hetzner, Conrad, TGW, Würth Elektronik, RSG Group and the State of Berlin – ten employers.
+- Covivio Immobilien (Berlin) – karriere.covivio.immo/jobs/<id>/<title> (looks like softgarden); BI Analyst Real Estate & Portfolio Controlling, Teamleiter BI & Power BI, English finance-analyst ads.
