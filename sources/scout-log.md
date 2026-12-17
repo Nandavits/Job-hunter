@@ -915,3 +915,15 @@
 **Suggested:**
 - Stadtwerke München (swm.de/karriere/jobboerse?id=<n>) – many data roles (Data Platform Engineer, Analytics Engineer, Data Engineer Messdatenmanagement, Senior Energy Data Analyst, Solution Architect Reporting & Analytics); own job board, page could not be opened from the sandbox; the same ads also appear on praktischkommune.de (suggested earlier).
 - CoreGo (Hamburg, event payments/access control) – (Senior) Data Engineer, remote possible; career page not found, ad seen on Arbeitsagentur (already read by Job Hunter).
+
+## 2026-12-17
+
+**Searched:** logistics/post-purchase SaaS (parcelLab, everstox); climate-data start-ups (Cozero, Sweep, ceezer, Climatiq – covered or via Arbeitnow); online retailers and Mittelstand no list had (Thomann, Takko, Lampenwelt, Alternate, Euronics, toom, NOWEDA, igus, Faber-Castell); semiconductors (Nexperia Hamburg); health IT (NEXUS AG, Dedalus HealthCare); Data/AI consultancies (coac, KI group); trainee programmes 2027 (Deloitte, MAN, DKB – known); Ashby/Personio/Teamtailor/Lever/Greenhouse site searches for data working students in Berlin, Munich, Hamburg, Cologne, Frankfurt (mostly aggregators or covered companies); Medium/blog "data analyst jobs Germany 2026" guides (jobrise, lingoda – known).
+
+**Added to boards.json (3):** Teamtailor – parcelLab ("parcellab", Munich, Technical Business Analyst roles, earlier Data Engineering Working Student); Teamtailor – coac GmbH ("coacgmbh-1728891424", Cologne/Berlin industrial-AI firm, Werkstudent BI & Analytics); Personio – atrain ("atrain-gmbh", remote/Bamberg Working Student Business & Data Analyst). Boards not tested from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** NEXUS AG (careers.nexus-ag.de, SuccessFactors-like pages, but jobs already via Arbeitnow/join.com); KI group (Recruitee "kigroup", already via Arbeitnow); Nexperia Germany (Hamburg working students incl. Data Automation & AI; ATS not identified, ads reach the Arbeitsagentur); Takko, igus, NOWEDA, Dedalus (ads only on aggregators, ATS not found); momox (d.vinci, suggested earlier); parcelLab's old Lever board (replaced by Teamtailor).
+
+**Suggested:**
+- rexx reader (again) – Thomann (jobs.thomann.de/en/career/…-eng-j<id>.html; a "Data Division" in Burgebrach with English Senior Data Analyst Product Analytics / Technical Data Analyst roles) and Lampenwelt (jobs.lampenwelt.de/…-de-j<id>.html) join Hetzner, Conrad, TGW, Würth Elektronik, RSG Group and the State of Berlin – eight employers on one system now.
+- justjoin.it – large Polish tech board that also lists Germany/remote offers (e.g. Link Group Data Analyst Berlin); English ads, public JSON behind the site; mostly Poland, low value for Germany.
