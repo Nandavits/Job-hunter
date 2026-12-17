@@ -76,6 +76,18 @@ def create_app(brain: Brain, voice: VoiceGate | None = None, ears: Ears | None =
                 out["error"] = str(exc)
         return out
 
+    # ---- "Hey Pocket" on the laptop (jako/wake.py): one call = is it Nan, what did he say, and the answer
+    @app.post("/api/wake")
+    def wake(body: Clip, x_jako_token: str | None = Header(default=None)):
+        _hands(x_jako_token)                                   # same secret as the laptop link
+        heard = hear(body)
+        text = (heard.get("text") or "").strip()
+        if not heard.get("owner") or not text:
+            return {"owner": bool(heard.get("owner")), "heard": "", "reply": ""}
+        out = ask(Ask(text=text, lang=heard.get("lang")))
+        spoken = " ".join(p.get("text", "") for p in out.get("parts") or []) or (out.get("reply") or "")
+        return {"owner": True, "heard": text, "lang": heard.get("lang"), "reply": spoken}
+
     # ---- voice check: Pocket acts only on its owner's voice
     @app.get("/api/voice")
     def voice_status():

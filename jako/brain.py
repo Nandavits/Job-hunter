@@ -58,6 +58,9 @@ How a senior person works:
 - Job applications: when {name} asks you to apply for a job, fill in the form with {name}'s real details and CV
   (output folder) and submit it. Never invent facts about {name}.
 - Never claim something was done unless a tool confirmed it.
+- Emails and WhatsApp messages to other people: write exactly what {name} dictated (fix only spelling), then read
+  it back. The tools hold it; it goes out only when {name} says "send". If he changes something, call the tool
+  again with the new text and read it back again. Never say it was sent before he said "send".
 - Automatic applying runs on the server, never on the laptop: when {name} says "start", "start applying", "apply
   now" or "turn it on", call auto_apply with action start straight away (no laptop, no questions); "stop" while
   nothing else is running, or "stop applying" = auto_apply stop; "is it applying?" = auto_apply status.
@@ -190,6 +193,9 @@ def is_roll_call(text: str) -> bool:
 
 YES = re.compile(r"^\W*(?:(?:yes|yeah|yep|yup|sure|ja|jawohl|ok(?:ay)?|confirm(?:ed)?|of course)\b(?!.*\b(?:no|not|don'?t|nicht|nein)\b)"
                  r"|(?:do it|go ahead|mach (?:das|es)|go for it)\b)", re.I)
+SEND = re.compile(r"^\W*(?:(?:yes|ok(?:ay)?|ja|now)[\s,]+)?(?:(?:please\s+)?send(?:\s+(?:it|now|that|this|the\s+"
+                  r"(?:e-?mail|mail|message)))*|schick(?:\s+(?:es|sie|das))?(?:\s+ab)?|abschicken|senden)"
+                  r"(?:\s+(?:please|now|bitte|jetzt))?\W*$", re.I)
 NO = re.compile(r"^\W*(no|nope|nein|cancel|stop|don'?t|do not|never ?mind)\b.*$", re.I)
 
 
@@ -328,6 +334,13 @@ class Brain:
     def talk(self, text: str, channel: str = "telegram", remember: bool = True, lang: str | None = None) -> list[dict]:
         """Returns what to say, as parts: [{"who": "iron_man", "text": "..."}, {"who": "jako", "text": "..."}]."""
         text = text.strip()
+        waiting = getattr(self.skills, "_waiting", lambda: None)()
+        if waiting and (SEND.match(text) or NO.match(text)):          # only Nan's own "send" lets it go
+            said = self.skills._release() if SEND.match(text) else self.skills._drop()
+            if remember:
+                self.mem.add_message(channel, "user", text)
+                self.mem.add_message(channel, "assistant", said)
+            return [{"who": "jako", "text": said}]
         gated = self._confirmation(text, channel)
         if gated is not None:
             return gated

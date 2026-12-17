@@ -193,7 +193,8 @@ def test_jako_sends_email_with_a_cv(tmp_path, monkeypatch):
     monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSMTP)
     s = Skills(cfg, Memory(tmp_path / "data" / "j.db"))
     out = s.send_email("hr@company.de", "Application", "Hello", attachments=["C:\\\\Users\\\\HP\\\\Documents\\\\job-hunter\\\\output\\\\CV_Nan.pdf"])
-    assert out == "Sent to hr@company.de: “Application” with CV_Nan.pdf."
+    assert out.startswith("NOT SENT YET") and "msg" not in sent            # held until Nan says "send"
+    assert s._release() == "Sent to hr@company.de: “Application” with CV_Nan.pdf." and s._waiting() is None
     assert sent["host"] == "smtp.gmail.com" and sent["login"] == "nan@gmail.com"
     assert [p.get_filename() for p in sent["msg"].iter_attachments()] == ["CV_Nan.pdf"]
     assert "only" in s.run("send_email", {"to": "a@b.de", "subject": "x", "body": "y", "attachments": ["data/.env"]})
@@ -256,3 +257,12 @@ def test_windows_commands_never_flash_a_console_window():
     runs = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "run"
             and getattr(n.func.value, "id", "") == "subprocess"]
     assert runs and all(any(k.arg == "creationflags" for k in n.keywords) for n in runs)
+
+
+def test_only_the_word_send_lets_a_message_go():
+    from jako.brain import NO, SEND
+    for ok in ("send", "Send it.", "yes send it", "ok, send now", "send the email", "please send", "schick es ab"):
+        assert SEND.match(ok), ok
+    for no in ("send it to Ravi instead", "don't send", "sounds good", "yes", "send him my CV too"):
+        assert not SEND.match(no), no
+    assert NO.match("cancel")

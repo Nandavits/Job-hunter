@@ -7,3 +7,4 @@ powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='ms
 docker compose stop jako >nul 2>&1
 echo Jako is off. Double-click the Jako icon on your desktop to start it again.
 timeout /t 5 >nul
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | Where-Object { $_.CommandLine -like '*jako.wake*' } | ForEach-Object { Invoke-CimMethod -InputObject $_ -MethodName Terminate | Out-Null }"

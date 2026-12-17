@@ -190,7 +190,7 @@ LAPTOP_TOOLS = GUI_TOOLS + [
     {"name": "whatsapp_forget_contact", "description": "Delete a saved WhatsApp contact by name.",
      "input_schema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}},
     {"name": "whatsapp_message", "description": "Send a WhatsApp message from the laptop to a saved contact, by "
-     "the name the user said. Sends right away (the user asked for it). Use the user's exact words for the text; "
+     "the name the user said. It is held and goes out only when the user says 'send': read it back first. Use the user's exact words for the text; "
      "if no single contact matches, the tool says so: ask the user which one, or for the number to save.",
      "input_schema": {"type": "object", "required": ["contact", "text"], "properties": {
          "contact": {"type": "string"}, "text": {"type": "string"}}}},
@@ -432,6 +432,16 @@ class Team:
         if allowed and call.name in allowed or agent in HANDS_TOOLS:
             if call.name not in allowed:
                 return {"type": "tool_result", "tool_use_id": call.id, "content": "Not your tool.", "is_error": True}
+            if call.name == "whatsapp_message":        # to another person: held until Nan says "send"
+                held = dict(args)
+                who = held.get("contact") or held.get("name") or held.get("to") or "the contact"
+                msg = held.get("text") or held.get("message") or ""
+
+                def send(held=held) -> str:
+                    r = self.hands.do("whatsapp_message", held)
+                    return r.get("error") or r.get("text") or "Sent."
+                return {"type": "tool_result", "tool_use_id": call.id,
+                        "content": self.skills._hold(f"WhatsApp to {who}: {msg}", send)}
             out = self.hands.do(call.name, args)
             if out.get("pending"):
                 pending.append({"code": out["pending"], "summary": out.get("text", "")})
