@@ -211,7 +211,10 @@ class Voice:
         self.off = sys.platform != "win32" or os.environ.get("JAKO_WAKE_VOICE", "").lower() == "off"
 
     def _start(self):
+        # stdout/stderr must be given: the listener runs without a console (pythonw), and Windows refuses to
+        # start a program with the missing ones ("WinError 50")
         return subprocess.Popen(["powershell", "-NoProfile", "-Command", SPEAKER], stdin=subprocess.PIPE,  # nosec B603 B607
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def _line(self, text: str) -> bool:
@@ -279,9 +282,12 @@ class Talker:
                     return                                 # interrupted: the rest of this answer is not spoken
                 if ev.get("owner") is False:
                     return                                 # not your voice: stay quiet
+                if "heard" in ev:
+                    log.info("Heard: %s", str(ev.get("heard"))[:120])
                 if ev.get("say"):
                     self._say(ev["say"], turn)
                 elif ev.get("done"):
+                    log.info("Answered: %s", " | ".join(str(p.get("text"))[:160] for p in ev.get("parts") or []))
                     for p in ev.get("parts") or []:        # what was not spoken sentence by sentence
                         if not p.get("spoken"):
                             self._say((p.get("text") or "").split("\n---")[0], turn)
