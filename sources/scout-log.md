@@ -986,3 +986,13 @@
 
 **Suggested:**
 - Kassenärztliche Bundesvereinigung (KBV, Berlin) – Data Engineer, Solution Architect, Product Owner and a dual study programme Informatik/Data Science; own TYPO3 career site karriere.kbv.de (page not opened from the sandbox), German-only; small custom reader, like GKV-Spitzenverband suggested earlier.
+
+## 2026-12-18 (third run)
+
+**Searched:** AI/LLM start-ups (deepset, Heilbronn IPAI/appliedAI – seen or covered); automotive software (Elektrobit – rexx-style own site, seen); market research (Kantar, Ipsos – seen); Ashby/EU-Greenhouse/Lever/Personio/Teamtailor/Recruitee/Workday/SmartRecruiters site searches for junior data analysts, analytics engineers and BI working students (results almost all aggregators or covered companies: ABOUT YOU, Statista, Appinio, Circus, Contabo, Eraneos, everdrop, CHECK24, TK Elevator); smaller cities (Regensburg, Würzburg, Jena, Potsdam, Saarbrücken, Kassel – StepStone/aggregators only); research institutes in Berlin/Potsdam (Fraunhofer, HZB, Weizenbaum, HPI); December 2026 Berlin funding/hiring (Payrails, Kittl, Superchat, Planet A – seen or covered); trainee programmes 2027 (Deloitte, DKB, LBBW, PwC, RWE – known); Reddit/blog "best job sites Germany 2026" lists (findenglish, jobrise, join.com, lingoda – known).
+
+**Added to boards.json (1):** SAP career site – Hasso Plattner Institute (jobs.plattnerfoundation.org; Potsdam English student-assistant and data/research-support roles). Feed not opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Huzzle (Workable "huzzle", UK recruiter posting for an unnamed Berlin client – agency, skipped); Forward Earth (Recruitee "forwardearth" board gone); Hornetsecurity, ablefy, AMBOSS, deepset (looked at before); visa-sponsored-jobs GitHub list (Lamiiine/Zapply – tiny, Germany only N26 rows, promotional).
+
+**Suggested:** nothing new (TU/HTW Stellenticket and DFKI were suggested earlier).

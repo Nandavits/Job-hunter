@@ -3101,6 +3101,13 @@
       "slug": "imb-mainz",
       "found": "2026-12-18",
       "why": "English-speaking research institute on the Mainz university campus; Personio board had Data Manager (#VWDM02), plus bioinformatics/research-IT roles; not on Arbeitnow"
+    },
+    {
+      "name": "Hasso Plattner Institute (HPI, Potsdam)",
+      "ats": "successfactors",
+      "host": "jobs.plattnerfoundation.org",
+      "found": "2026-12-18",
+      "why": "Potsdam CS/data institute next to Berlin; SAP career site (/HPI/job/<city>-<title>/<id>/, rmkcdn assets) with English student-assistant roles, e.g. Mobile Application & Data Infrastructure, Strategic Analyst, research-group assistants"
     }
   ]
 }
