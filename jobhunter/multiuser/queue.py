@@ -151,6 +151,24 @@ def counts(engine: Engine) -> dict:
     return out
 
 
+def failures(engine: Engine, day: float = 86400.0) -> dict:
+    """{kind: {"last": error line, "at": when, "recent": failed in the last 24 hours}} for the admin page.
+    On PostgreSQL through a view without user data (the web app cannot read other people's tasks)."""
+    out: dict[str, dict] = {}
+    with engine.connect() as conn:
+        if conn.dialect.name == "postgresql":
+            rows = conn.execute(text("SELECT kind, finished_at, error FROM task_failures ORDER BY id DESC LIMIT 2000"))
+        else:
+            rows = conn.execute(select(tasks.c.kind, tasks.c.finished_at, tasks.c.error)
+                                .where(tasks.c.status == "failed").order_by(tasks.c.id.desc()).limit(2000))
+        for kind, at, error in rows:
+            line = ((error or "").strip().splitlines() or [""])[-1][:160]
+            row = out.setdefault(kind, {"last": line, "at": at, "recent": 0})
+            if at and now() - at < day:
+                row["recent"] += 1
+    return out
+
+
 def purge_done(engine: Engine, older_than_days: int = 7) -> int:
     with engine.begin() as conn:
         result = conn.execute(tasks.delete().where(and_(tasks.c.status == "done",

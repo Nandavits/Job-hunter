@@ -86,6 +86,34 @@ def plain_lists(profile: dict) -> dict:
                          for cat, items in out["skills"].items()}
     elif isinstance(out.get("skills"), list):
         out["skills"] = {"Skills": [as_text(x) for x in out["skills"] if as_text(x)]}
+    if out.get("projects"):
+        out["projects"] = plain_projects(out["projects"])
+    return out
+
+
+def plain_projects(projects) -> list[dict]:
+    """Every project as {name, stack, bullet, more}, however the user wrote it: without 'stack', with 'tools' as a
+    list, with 'description' or several 'bullets', or just a name. A project without a name is left out."""
+    from ..documents import as_text
+
+    def words(value) -> str:
+        return ", ".join(as_text(x) for x in value if as_text(x)) if isinstance(value, list) else as_text(value)
+
+    def first(p: dict, *keys):
+        return next((p[k] for k in keys if p.get(k)), "")
+    out = []
+    for p in projects if isinstance(projects, list) else []:
+        if not isinstance(p, dict):
+            p = {"name": as_text(p)}
+        name = as_text(first(p, "name", "title", "project"))
+        if not name:
+            continue
+        lines = first(p, "bullets", "points", "highlights")
+        lines = [as_text(x) for x in lines if as_text(x)] if isinstance(lines, list) else ([as_text(lines)] if lines else [])
+        bullet = as_text(first(p, "bullet", "description", "summary", "details")) or (lines.pop(0) if lines else "")
+        more = p.get("more") if isinstance(p.get("more"), list) else ([p["more"]] if p.get("more") else [])
+        out.append({**p, "name": name, "stack": words(first(p, "stack", "tools", "tech", "technologies", "skills")),
+                    "bullet": bullet, "more": [as_text(x) for x in more if as_text(x)] + lines})
     return out
 
 

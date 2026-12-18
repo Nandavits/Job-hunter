@@ -1750,11 +1750,7 @@ def create_app(engine=None, files=None, box=None, http=None):
                                     .where(and_(tasks.c.status == "queued", tasks.c.attempts > 0,
                                                 func.coalesce(tasks.c.error, "") != ""))
                                     .order_by(tasks.c.id.desc()).limit(10)).all()
-        with engine.connect() as conn:                       # the newest error of each kind that failed (no content)
-            last_fail = {}
-            for kind, err, at in conn.execute(select(tasks.c.kind, tasks.c.error, tasks.c.created_at)
-                                              .where(tasks.c.status == "failed").order_by(tasks.c.id.desc()).limit(200)):
-                last_fail.setdefault(kind, (err or "", at))
+        last_fail = queue.failures(engine)                   # per kind: newest error, when, and how many in 24 h
         with engine.connect() as conn:
             alive = [json.loads(v) for (v,) in conn.execute(select(service_settings.c.value)
                                                              .where(service_settings.c.name.like("alive:%")))]
@@ -1795,7 +1791,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         irows = "".join(f"<tr><td>{esc(i['note'] or '–')}</td><td>{esc(i['email'] or 'any')}</td><td>{inv_state(i)}</td></tr>"
                         for i in inv)
         qrows = "".join(f"<tr><td>{esc(k)}</td>" + "".join(f"<td>{v.get(s, 0)}</td>" for s in ("queued", "running", "done", "failed"))
-                        + f"<td class='muted'>{esc(last_fail[k][0].splitlines()[-1][:160]) + ' (' + ago(last_fail[k][1]) + ')' if k in last_fail and last_fail[k][0] else ''}</td>"
+                        + f"<td>{last_fail[k]['recent'] if k in last_fail else 0}</td>"
+                        + f"<td class='muted'>{esc(last_fail[k]['last'] or 'no error text') + (' (' + ago(last_fail[k]['at']) + ')' if last_fail[k]['at'] else '') if k in last_fail else ''}</td>"
                         + "</tr>" for k, v in sorted(q.items()))
         urows = "".join(
             f"<tr><td>{esc(u['email'])}</td><td>{'yes' if u['email_verified'] else 'no'}</td><td>{esc(u['role'])}</td>"
@@ -1806,7 +1803,7 @@ def create_app(engine=None, files=None, box=None, http=None):
         flash = (f'<div class="ok">{esc(msg[:300])}</div>' if msg else "") + (f'<div class="err">{esc(err[:300])}</div>' if err else "")
         return page("Admin", f"""{flash}<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
-          <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed</th><th>Last error</th></tr>{qrows}</table>
+          <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed (all)</th><th>failed (24 h)</th><th>Last error</th></tr>{qrows}</table>
           <form method="post" action="/admin/retry-failed" style="margin:8px 0"><button class="btn g sm">↻ Retry failed tasks</button></form>
           <p class="muted">Admins cannot read anyone's jobs, profile or key through this page.</p>
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes

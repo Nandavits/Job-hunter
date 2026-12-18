@@ -487,12 +487,23 @@ def _m24_first_test_run(conn: Connection) -> None:
     conn.execute(text("UPDATE apply_log SET outcome = 'test-' || outcome WHERE outcome NOT LIKE :p"), {"p": "test%"})
 
 
+def _m25_task_failures(conn: Connection) -> None:
+    """The admin page shows when and why tasks failed: only the kind, the time and the error line (no user, no job)."""
+    if conn.dialect.name != "postgresql":
+        return
+    conn.exec_driver_sql(
+        "CREATE OR REPLACE VIEW task_failures AS SELECT id, kind, finished_at, left(error, 300) AS error "
+        "FROM tasks WHERE status = 'failed'")
+    conn.exec_driver_sql(f"GRANT SELECT ON task_failures TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
               _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
-              _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors, _m22_clean_locations, _m23_autoapply, _m24_first_test_run]
+              _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors, _m22_clean_locations, _m23_autoapply, _m24_first_test_run,
+              _m25_task_failures]
 
 
 def migrate(engine: Engine) -> int:

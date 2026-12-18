@@ -2036,3 +2036,22 @@ def test_a_job_in_india_is_not_an_eligibility_problem():
                           {"skill": "Based in Bangalore, India (job location)", "required": True,
                            "candidate_has": False, "eligibility": True}]}
     assert not aicheck.verdict(r, {})["skip"]
+
+
+def test_admin_sees_when_and_why_tasks_failed(client):
+    """49 failed CV tasks showed no error and no time: the page could not tell old failures from new ones."""
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+        old = queue.enqueue(conn, "tailor", {}, None, dedupe_key="old")
+        new = queue.enqueue(conn, "tailor", {}, None, dedupe_key="new")
+    with engine.begin() as conn:
+        conn.execute(schema.tasks.update().where(schema.tasks.c.id == old).values(
+            status="failed", error="TypeError: old one", finished_at=schema.now() - 3 * 86400))
+        conn.execute(schema.tasks.update().where(schema.tasks.c.id == new).values(
+            status="failed", error="Traceback ...\nKeyError: 'stack'", finished_at=schema.now() - 600))
+    seen = queue.failures(engine)["tailor"]
+    assert seen["recent"] == 1 and seen["last"] == "KeyError: 'stack'"
+    page_ = c.get("/admin").text
+    assert "failed (24 h)" in page_ and "KeyError: &#x27;stack&#x27; (10 min ago)" in page_

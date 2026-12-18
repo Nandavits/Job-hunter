@@ -342,10 +342,17 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
             return
         w.heading(h["projects"])
         for proj in profile["projects"]:
-            w.para([(f"{proj['name']} | {proj['stack']}", {"bold": True})], before=1, keep_next=True)
-            w.bullet(tr(f"project.{proj['name']}", proj["bullet"]), bold=asked)
-            for k, extra in enumerate(proj.get("more") or []):   # students: a second line per project
-                w.bullet(tr(f"project_more.{proj['name']}.{k}", str(extra)))
+            if not isinstance(proj, dict) or not proj.get("name"):
+                continue
+            name, stack, bullet = proj["name"], as_text(proj.get("stack") or ""), proj.get("bullet") or ""
+            more = proj.get("more") or []
+            # a project without tools shows only its name; one without any text is just the name line
+            w.para([(f"{name} | {stack}" if stack else str(name), {"bold": True})], before=1,
+                   keep_next=bool(bullet or more))
+            if bullet:
+                w.bullet(tr(f"project.{name}", bullet), bold=asked)
+            for k, extra in enumerate(more):                     # students: a second line per project
+                w.bullet(tr(f"project_more.{name}.{k}", str(extra)))
 
     def education():
         w.heading(h["education"])

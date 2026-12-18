@@ -124,3 +124,30 @@ def test_no_expected_on_the_cv(tmp_path):
     build_cv(prof, t, tmp_path / "cv.docx")
     text = "\n".join(p.text for p in Document(tmp_path / "cv.docx").paragraphs)
     assert "Dec 2026" in text and "expected" not in text.lower()
+
+
+def test_cv_is_made_when_a_project_has_no_stack_or_is_written_differently(tmp_path):
+    """A user wrote projects without 'stack' (or with 'description' / 'bullets'): every CV failed with KeyError 'stack'."""
+    import yaml
+    from docx import Document
+    from jobhunter.config import ROOT
+    from jobhunter.documents import build_cv
+    from jobhunter.multiuser.collect import plain_lists
+    from jobhunter.tailor import Tailoring
+    prof = yaml.safe_load((ROOT / "tests" / "fixtures" / "profile.yaml").read_text())
+    prof["projects"] = [
+        {"name": "Sales dashboard", "bullet": "Built a dashboard for weekly sales."},                 # no stack
+        {"title": "Churn model", "tools": ["Python", "scikit-learn"], "description": "Predicted churn."},
+        {"name": "Thesis", "stack": "R", "bullets": ["Analysed survey data.", "Presented the results."]},
+        "Portfolio website",                                                                           # just a name
+        {"stack": "Excel"},                                                                            # nothing to show
+    ]
+    prof = plain_lists(prof)
+    t = Tailoring(title="Data Analyst", summary="s", bullet_order={}, skills_order=list(prof["skills"]),
+                  letter_paragraphs=["a"])
+    build_cv(prof, t, tmp_path / "cv.docx")
+    text = "\n".join(p.text for p in Document(tmp_path / "cv.docx").paragraphs)
+    assert "Sales dashboard" in text and "Sales dashboard |" not in text          # no empty " | " without tools
+    assert "Churn model | Python, scikit-learn" in text and "Predicted churn." in text
+    assert "Thesis | R" in text and "Analysed survey data." in text and "Presented the results." in text
+    assert "Portfolio website" in text
