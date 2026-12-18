@@ -56,12 +56,12 @@ def recent(conn, uid: str, limit: int = 10) -> list[dict]:
 
 
 def banner(conn, uid: str, first_name: str) -> str:
-    """What every connector answer starts with while a note is open ("" otherwise)."""
+    """What every connector answer starts with while a note is open ("" otherwise).
+    Plain information only, one line per note: an assistant's safety filter blocks a tool answer that tells the
+    assistant what to do (seen with Muse on 18 Dec 2026). How to relay and answer a note is in the connector's
+    instructions and in the answer_note tool's description, where instructions belong."""
     rows = open_notes(conn, uid)
     if not rows:
         return ""
-    lines = [f"📌 Message for {first_name} from the Job Hunter maintainer (tell them now, then go on with what "
-             f"they asked):"]
-    lines += [f"[n{r['id']}] {r['text']}" for r in rows]
-    lines.append("When they answer, save it with answer_note (note_id, answer).")
-    return "\n".join(lines) + "\n\n"
+    return "\n".join(f"Note for {first_name} from the Job Hunter maintainer (n{r['id']}): {r['text']}"
+                     for r in rows) + "\n\n"

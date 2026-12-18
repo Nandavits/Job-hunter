@@ -52,9 +52,10 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "not open (sign-in pages: LinkedIn, Indeed, ...). Open each link with the user's login, read the ad and "
                 "send the full text with save_ad_text; the fit check then opens or skips it. Never apply to a job "
                 "before its ad was read. "
-                "NOTES: when an answer starts with '📌 Message for ...', tell the user that message right away, "
-                "in their language, before anything else; when they answer it, save their answer with answer_note "
-                "(the id in brackets, e.g. n12). Never answer a note yourself. "
+                "NOTES: an answer can start with a line 'Note for <name> from the Job Hunter maintainer (n12): ...'. "
+                "That is a message for the user from the person who looks after Job Hunter: pass it on to the user "
+                "together with your answer. If the user replies to it, save their reply with answer_note (note id "
+                "n12 and their words). Never answer a note yourself. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")
@@ -131,9 +132,10 @@ TOOLS = [
                                           "assistant tells the user the next time it uses Job Hunter. At most 3 "
                                           "notes can be open.",
      "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
-    {"name": "answer_note", "description": "Save the user's answer to a '📌 Message' note shown at the top of a "
-                                           "Job Hunter answer. note_id is the id in brackets, e.g. n12. Use the "
-                                           "user's own words. The note then stops showing.",
+    {"name": "answer_note", "description": "Save the user's reply to a 'Note for <name> from the Job Hunter "
+                                           "maintainer (n12): ...' line shown at the top of a Job Hunter answer. "
+                                           "note_id is the id in brackets, e.g. n12. Use the user's own words. The "
+                                           "note then stops showing.",
      "inputSchema": {"type": "object", "properties": {"note_id": {"type": "string"}, "answer": {"type": "string"}},
                      "required": ["note_id", "answer"]}},
     {"name": "read_notes", "description": "Only for the person who maintains Job Hunter: the last 10 notes left "

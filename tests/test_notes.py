@@ -66,14 +66,15 @@ def test_dismiss(two):
 
 
 def test_banner(two):
+    """Plain information only: an assistant's safety filter blocks tool answers that tell it what to do."""
     engine, a, _ = two
     with engine.begin() as conn:
         assert notes.banner(conn, a, "Nan") == ""
         nid = notes.leave(conn, a, "Say 'install the fix' in the Claude chat")
         text = notes.banner(conn, a, "Nan")
-        assert text.startswith("📌 Message for Nan from the Job Hunter maintainer")
-        assert f"[n{nid}] Say 'install the fix' in the Claude chat" in text
-        assert "answer_note" in text and text.endswith("\n\n")
+        assert text == f"Note for Nan from the Job Hunter maintainer (n{nid}): Say 'install the fix' in the Claude chat\n\n"
+        for word in ("📌", "tell them", "answer_note", "save it", "you must", "now"):
+            assert word not in text.replace("Say 'install the fix' in the Claude chat", "")
 
 
 # ------------------------------------------------------------------ the connector (what Muse talks to)
@@ -98,13 +99,13 @@ def admin(two):
 def test_admin_leaves_note_and_every_answer_carries_it(admin):
     engine, nan, _ = admin
     text, err = call(engine, nan, "leave_note", text="Install the fix")
-    assert not err and "📌" not in text
+    assert not err and "Note for Nan" not in text
     with as_user(engine, nan["id"]) as conn:
         nid = notes.open_notes(conn, nan["id"])[0]["id"]
     assert f"n{nid}" in text
     text, err = call(engine, nan, "stats")
-    assert not err and text.startswith("📌 Message for Nan from the Job Hunter maintainer")
-    assert f"[n{nid}] Install the fix" in text and "Open:" in text
+    assert not err and text.startswith("Note for Nan from the Job Hunter maintainer (n")
+    assert f"(n{nid}): Install the fix" in text and "Open:" in text
 
 
 def test_answer_note_saves_and_banner_stops(admin):
@@ -118,7 +119,7 @@ def test_answer_note_saves_and_banner_stops(admin):
         text, err = call(engine, nan, "answer_note", note_id=given, answer=said)
         assert not err, text
     text, _ = call(engine, nan, "stats")
-    assert "📌" not in text
+    assert "Note for Nan" not in text
     text, err = call(engine, nan, "read_notes")
     assert not err and "yes" in text and "no" in text and "later" in text and "three" in text
 
@@ -158,13 +159,13 @@ def test_failing_tool_still_carries_the_note(admin, monkeypatch):
     engine, nan, _ = admin
     call(engine, nan, "leave_note", text="Please answer me")
     text, err = call(engine, nan, "no_such_tool")
-    assert err and text.startswith("📌 Message for Nan") and "Unknown tool" in text
+    assert err and text.startswith("Note for Nan from") and "Unknown tool" in text
 
     def boom(*a, **k):
         raise RuntimeError("database on fire")
     monkeypatch.setattr(mcp, "call_tool", boom)
     text, err = call(engine, nan, "stats")
-    assert err and text.startswith("📌 Message for Nan") and "could not do that" in text
+    assert err and text.startswith("Note for Nan from") and "could not do that" in text
 
 
 def test_a_notes_problem_never_breaks_an_answer(admin, monkeypatch):
@@ -181,7 +182,7 @@ def test_user_without_a_name_is_addressed_as_you(admin):
     engine, nan, _ = admin
     call(engine, nan, "leave_note", text="hello")
     text, _ = call(engine, {**nan, "name": ""}, "stats")
-    assert text.startswith("📌 Message for you from")
+    assert text.startswith("Note for you from")
 
 
 def test_tools_list_has_the_three_tools(admin):
