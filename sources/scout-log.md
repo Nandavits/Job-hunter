@@ -996,3 +996,13 @@
 **Looked at, not added:** Huzzle (Workable "huzzle", UK recruiter posting for an unnamed Berlin client – agency, skipped); Forward Earth (Recruitee "forwardearth" board gone); Hornetsecurity, ablefy, AMBOSS, deepset (looked at before); visa-sponsored-jobs GitHub list (Lamiiine/Zapply – tiny, Germany only N26 rows, promotional).
 
 **Suggested:** nothing new (TU/HTW Stellenticket and DFKI were suggested earlier).
+
+## 2026-12-18 (fourth run)
+
+**Searched:** adtech (adsquare, MRGE, adjoe, Almedia – covered); HR-tech and people-analytics working students; sports betting (Tipico, Betsson – Malta-based); cyber-security data roles (VMRay, Cygrid – seen); food tech (Lanch, Nosh, KoRo, Choco – covered or via Arbeitnow); funding news Dec 2026 (BEO/Co-Power – via Arbeitnow; Pliant, sennder – covered); VC talent boards on Greenhouse/Getro (Cherry Ventures, Project A, Atomico, Silversmith); mobile-games studios Berlin/Hamburg (Kolibri, Tripledot, applike, wooga – covered; Metacore); Berlin/federal public-sector portals (karriereportal-stellen.berlin.de, service.bund – suggested before); NGOs (Albert-Schweitzer-Stiftung, Campact – via Arbeitnow; Welthungerhilfe – seen); construction/proptech (GROPYUS, Aroundhome, Cosuno – covered); Ashby/Lever/Workable/SmartRecruiters/Recruitee/Teamtailor site searches (results mostly aggregators or covered companies).
+
+**Added to boards.json (2):** Greenhouse – Cherry Ventures ("cherryventures", Berlin VC that posts hires for its German portfolio start-ups, e.g. Data Scientist and Senior Growth Analyst in Munich); Greenhouse – Metacore ("metacore", Merge Mansion games studio with a Berlin office; has posted Berlin Data Analyst roles). The job pages were opened, but not the boards' job lists (the sandbox blocks them), so Job Hunter's own test decides.
+
+**Looked at, not added:** EnopAI (Personio "enopai", Munich, one energy-optimisation engineer role, no data role); Nosh Biofoods (Personio, food-science roles only); Nexi graduate programme (expired again); Andercore, BEO Energy, Albert-Schweitzer-Stiftung (already via Arbeitnow); Swift Games (seen before).
+
+**Suggested:** nothing new (Getro VC boards, Berlin/federal job portals and JobTeaser were suggested earlier).

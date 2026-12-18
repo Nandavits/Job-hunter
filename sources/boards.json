@@ -3108,6 +3108,20 @@
       "host": "jobs.plattnerfoundation.org",
       "found": "2026-12-18",
       "why": "Potsdam CS/data institute next to Berlin; SAP career site (/HPI/job/<city>-<title>/<id>/, rmkcdn assets) with English student-assistant roles, e.g. Mobile Application & Data Infrastructure, Strategic Analyst, research-group assistants"
+    },
+    {
+      "name": "Cherry Ventures (portfolio hiring)",
+      "ats": "greenhouse",
+      "slug": "cherryventures",
+      "found": "2026-12-18",
+      "why": "Berlin VC posts hires for its German portfolio start-ups (e.g. Data Scientist and Senior Growth Analyst for Munich start-ups) on EU Greenhouse cherryventures"
+    },
+    {
+      "name": "Metacore (Merge Mansion)",
+      "ats": "greenhouse",
+      "slug": "metacore",
+      "found": "2026-12-18",
+      "why": "Games studio with a Berlin office; has posted Data Analyst (Merge Mansion) Berlin roles; EU Greenhouse metacore (Berlin Build Engineer open now)"
     }
   ]
 }
