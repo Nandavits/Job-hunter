@@ -189,6 +189,17 @@ audit = Table(
 
 schema_version = Table("schema_version", metadata, Column("version", Integer, primary_key=True))
 
+notes = Table(                                          # short notes for one user, relayed by their assistant
+    "notes", metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("user_id", String(24), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False),
+    Column("text", Text, nullable=False),
+    Column("created_at", Float, nullable=False),
+    Column("answer", Text, default=""),
+    Column("answered_at", Float),
+    Column("dismissed_at", Float),
+)
+
 PERSONAL = ["matches", "profiles", "user_secrets", "usage", "tasks"]   # row-level security on these
 APP_ROLE = "jobhunter_app"
 
@@ -497,13 +508,25 @@ def _m25_task_failures(conn: Connection) -> None:
     conn.exec_driver_sql(f"GRANT SELECT ON task_failures TO {APP_ROLE}")
 
 
+def _m26_notes(conn: Connection) -> None:
+    """Notes for one user that their assistant relays (own rows only, like apply_log)."""
+    notes.create(conn, checkfirst=True)
+    if conn.dialect.name == "postgresql":
+        conn.exec_driver_sql("ALTER TABLE notes ENABLE ROW LEVEL SECURITY")
+        conn.exec_driver_sql("DROP POLICY IF EXISTS own_rows ON notes")
+        conn.exec_driver_sql("CREATE POLICY own_rows ON notes USING (user_id = current_setting('app.user_id', true)) "
+                             "WITH CHECK (user_id = current_setting('app.user_id', true))")
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE ON notes TO {APP_ROLE}")
+        conn.exec_driver_sql(f"GRANT USAGE, SELECT ON SEQUENCE notes_id_seq TO {APP_ROLE}")
+
+
 MIGRATIONS = [_m1_tables, _m2_row_level_security, _m3_app_role, _m4_admin_view, _m5_audit_returning, _m6_invites,
               _m7_expiry_columns, _m8_service_settings, _m9_ai_checks, _m10_ad_language, _m11_country_by_location,
               _m12_search_history, _m13_task_started,
               _m14_orphan_view, _m15_reconnect_orphans,
               _m16_dedupe, _m17_merge_old_duplicates, _m18_via,
               _m19_unhide_short_ads, _m20_mcp_tokens, _m21_auto_cvs_and_named_connectors, _m22_clean_locations, _m23_autoapply, _m24_first_test_run,
-              _m25_task_failures]
+              _m25_task_failures, _m26_notes]
 
 
 def migrate(engine: Engine) -> int:
