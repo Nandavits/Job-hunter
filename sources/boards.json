@@ -3094,6 +3094,13 @@
       "host": "careers.fitch.group",
       "found": "2026-12-17",
       "why": "Ratings/data firm; SAP career site (/job/<city>-<title>/<id>/ pages, 'Apply now »'); Frankfurt analyst, Market Research Associate and working-student roles"
+    },
+    {
+      "name": "Institute of Molecular Biology (IMB, Mainz)",
+      "ats": "personio",
+      "slug": "imb-mainz",
+      "found": "2026-12-18",
+      "why": "English-speaking research institute on the Mainz university campus; Personio board had Data Manager (#VWDM02), plus bioinformatics/research-IT roles; not on Arbeitnow"
     }
   ]
 }

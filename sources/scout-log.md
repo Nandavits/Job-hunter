@@ -975,3 +975,14 @@
 
 **Suggested:**
 - Ampli Berlin (ampli.substack.com) – free weekly Substack newsletter with curated Berlin tech jobs (links mostly to LinkedIn), funding news and events; could go into the email-alert reader. Low value: few data roles per issue.
+
+## 2026-12-18 (second run)
+
+**Searched:** Personio/Ashby/Greenhouse/Teamtailor/Recruitee site searches for data roles in smaller cities (Bremen, Münster, Aachen, Bonn, Kiel, Lübeck, Hannover – results almost all StepStone/aggregators); biotech and research institutes (Mainz, Heidelberg, Martinsried; Max Planck, Leibniz, Fraunhofer, LRZ); energy trading Essen/Düsseldorf (E.ON, RWE, Uniper – covered); health-system bodies (Medizinischer Dienst Berlin-Brandenburg, MD Bund, KBV); travel tech (Holidu, HolidayCheck, Smoobu, HomeToGo, Tourlane – covered); FMCG Hamburg/Düsseldorf (Beiersdorf, natsana, The Quality Group – covered); trainee programmes 2027 (Deloitte, DKB, Berliner Sparkasse, LBBW – known); Reddit/blog "where to find data jobs in Germany" posts (only known boards).
+
+**Added to boards.json (1):** Personio – Institute of Molecular Biology Mainz ("imb-mainz", English research institute, Data Manager role). Board not opened as a list from the sandbox (proxy blocks), so Job Hunter's own test decides.
+
+**Looked at, not added:** LRZ Leibniz Supercomputing Centre (Personio "lrz", Senior Data Management Expert – already via Arbeitnow); Stadtwerke Bonn (Werkstudent Datenanalyse & Reporting / Energy Analytics – seen only on getbaito/workingstudentjobs, ATS not identified); Medizinischer Dienst Berlin-Brandenburg (Werkstudent Data – only on workingstudentjobs/devjobs/medi-karriere, ATS not identified); deepeye Medical and AIPTO TechBio (join.com, via Arbeitnow); Global Health Hub Germany marketplace (members-only login, skipped); BioM Munich biotech job board (few data roles).
+
+**Suggested:**
+- Kassenärztliche Bundesvereinigung (KBV, Berlin) – Data Engineer, Solution Architect, Product Owner and a dual study programme Informatik/Data Science; own TYPO3 career site karriere.kbv.de (page not opened from the sandbox), German-only; small custom reader, like GKV-Spitzenverband suggested earlier.
