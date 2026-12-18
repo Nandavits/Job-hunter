@@ -52,6 +52,9 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "not open (sign-in pages: LinkedIn, Indeed, ...). Open each link with the user's login, read the ad and "
                 "send the full text with save_ad_text; the fit check then opens or skips it. Never apply to a job "
                 "before its ad was read. "
+                "NOTES: when an answer starts with '📌 Message for ...', tell the user that message right away, "
+                "in their language, before anything else; when they answer it, save their answer with answer_note "
+                "(the id in brackets, e.g. n12). Never answer a note yourself. "
                 "FORM QUESTIONS: call form_answers before filling a form and use the saved answers; when a form asks "
                 "something new that only the user can answer, ask the user and save it with save_form_answer so "
                 "it is never asked again.")
@@ -122,6 +125,19 @@ TOOLS = [
          "question": {"type": "string"}, "answer": {"type": "string"}}}},
     {"name": "stats", "description": "The user's numbers: open, applied, interviews, rejected, skipped, new jobs "
                                      "today and this week, and where they came from.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "leave_note", "description": "Only for the person who maintains Job Hunter: leave a short note "
+                                          "(a question or a report, at most 500 characters) that the user's "
+                                          "assistant tells the user the next time it uses Job Hunter. At most 3 "
+                                          "notes can be open.",
+     "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
+    {"name": "answer_note", "description": "Save the user's answer to a '📌 Message' note shown at the top of a "
+                                           "Job Hunter answer. note_id is the id in brackets, e.g. n12. Use the "
+                                           "user's own words. The note then stops showing.",
+     "inputSchema": {"type": "object", "properties": {"note_id": {"type": "string"}, "answer": {"type": "string"}},
+                     "required": ["note_id", "answer"]}},
+    {"name": "read_notes", "description": "Only for the person who maintains Job Hunter: the last 10 notes left "
+                                          "for the user and the user's answers.",
      "inputSchema": {"type": "object", "properties": {}}},
 ]
 
@@ -302,10 +318,70 @@ def _list(conn, user_id: str, args: dict, query: str = "", checked_only: bool = 
 _FILES = {"store": None}
 
 
+NOTE_TOOLS = ("leave_note", "answer_note", "read_notes")
+NO_BANNER = ("leave_note", "read_notes")          # the maintainer's own calls: do not echo the notes back
+
+
+def _note_tool(engine, as_user, user: dict, name: str, args: dict) -> tuple[str, bool]:
+    """Notes the maintainer leaves for the user, which the user's assistant relays and answers."""
+    from datetime import datetime
+    from . import notes
+    uid = user["id"]
+    if name != "answer_note" and user.get("role") != "admin":
+        return "Only the maintainer of Job Hunter can do that.", True
+    with as_user(engine, uid) as conn:
+        if name == "leave_note":
+            text = " ".join(str(args.get("text") or "").split())
+            if not text:
+                return "The note has no text.", True
+            nid = notes.leave(conn, uid, text)
+            if nid is None:
+                return (f"{notes.MAX_OPEN} notes are already open: wait for an answer (read_notes) before leaving "
+                        f"another."), True
+            return (f"Note n{nid} is saved. The user's assistant shows it the next time it uses Job Hunter; "
+                    f"read_notes shows the answer."), False
+        if name == "answer_note":
+            raw, said = str(args.get("note_id") or "").strip().lstrip("nN#"), str(args.get("answer") or "").strip()
+            if not raw.isdigit():
+                return "note_id is the id shown in brackets before the note, e.g. n12.", True
+            if not said:
+                return "The answer is empty: ask the user and send their answer.", True
+            if not notes.answer(conn, uid, int(raw), said):
+                return f"There is no open note n{raw} (it may be answered already).", True
+            return f"Saved the answer to note n{raw}. Thank you - go on with what the user asked.", False
+        rows = notes.recent(conn, uid)
+        if not rows:
+            return "No notes yet.", False
+
+        def when(ts) -> str:
+            return datetime.fromtimestamp(ts).strftime("%d %b %H:%M") if ts else ""
+        lines = []
+        for r in rows:
+            state = (f"answered {when(r['answered_at'])}: {r['answer']}" if r["answered_at"]
+                     else "dismissed by the user" if r["dismissed_at"]
+                     else "no answer yet" if r["created_at"] > now() - notes.KEEP else "no answer (older than 7 days)")
+            lines.append(f"[n{r['id']}] {when(r['created_at'])} - {r['text']}\n    → {state}")
+        return "\n".join(lines), False
+
+
+def _notes_banner(engine, as_user, user: dict) -> str:
+    """The open notes, to put before a tool answer. A problem here must never break the answer itself."""
+    try:
+        from . import notes
+        with as_user(engine, user["id"]) as conn:
+            first = (str(user.get("name") or "").split() or ["you"])[0]
+            return notes.banner(conn, user["id"], first)
+    except Exception:
+        log.exception("could not read the notes for an answer")
+        return ""
+
+
 def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = "") -> tuple[str, bool]:
     """(text, is_error) for one tool call, acting only on this user's list. base: this connector's own address,
     for file links."""
     uid = user["id"]
+    if name in NOTE_TOOLS:
+        return _note_tool(engine, as_user, user, name, args)
     if name == "list_documents":
         from . import mydocs
         store = _FILES["store"]
@@ -497,6 +573,8 @@ def handle(engine, as_user, user: dict, message: dict, base: str = ""):
             text, err = call_tool(engine, as_user, user, str(name), args, base)
         except Exception as exc:                            # a tool error, not a protocol error
             text, err = f"Job Hunter could not do that: {type(exc).__name__}", True
+        if name not in NO_BANNER:                          # the user must hear an open note even when a call fails
+            text = _notes_banner(engine, as_user, user) + text
         return ok({"content": [{"type": "text", "text": text}], "isError": err})
     return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"Method not found: {method}"}}
 
