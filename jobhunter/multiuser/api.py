@@ -1769,6 +1769,9 @@ def create_app(engine=None, files=None, box=None, http=None):
                       f"the maintainer. Your assistant (Muse) tells you an open note the next time it uses Job Hunter "
                       f"and saves your answer.</p><table><tr><th>Note</th><th></th></tr>{nrows}</table></div>"
                       if my_notes else "")
+        note_form = ('<form method="post" action="/admin/notes" style="margin:8px 0">'
+                     '<input name="text" maxlength="500" placeholder="Leave a note for yourself (your assistant '
+                     'reads it out)" style="width:60%"> <button class="btn g sm">Leave note</button></form>')
         with engine.connect() as conn:
             alive = [json.loads(v) for (v,) in conn.execute(select(service_settings.c.value)
                                                              .where(service_settings.c.name.like("alive:%")))]
@@ -1823,6 +1826,7 @@ def create_app(engine=None, files=None, box=None, http=None):
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed (all)</th><th>failed (24 h)</th><th>Last error</th></tr>{qrows}</table>
           <form method="post" action="/admin/retry-failed" style="margin:8px 0"><button class="btn g sm">↻ Retry failed tasks</button></form>
+          {note_form}
           <p class="muted">Admins cannot read anyone's jobs, profile or key through this page.</p>
           <h3 style="margin-top:18px">Last job searches</h3><p class="muted">A new search starts every 30 minutes
           when the last one has finished. A task that hangs is stopped automatically and tried again.</p>
@@ -1932,6 +1936,22 @@ def create_app(engine=None, files=None, box=None, http=None):
         return RedirectResponse("/admin?msg=" + quote("Keys saved. They are used from the next search (within 30 minutes)."),
                                 status_code=303)
 
+    @app.post("/admin/notes")
+    def admin_leave_note(request: Request, text: str = Form("")):
+        """The admin leaves a note for themselves; their assistant reads it out the next time it uses Job Hunter."""
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        from . import notes as notes_
+        if not text.strip():
+            return RedirectResponse("/admin?err=" + quote("The note is empty."), status_code=303)
+        with as_user(engine, user["id"]) as conn:
+            nid = notes_.leave(conn, user["id"], text)
+        if nid is None:
+            return RedirectResponse("/admin?err=" + quote(f"{notes_.MAX_OPEN} notes are already open."), status_code=303)
+        log_event(user["id"], "note left", request)
+        return RedirectResponse("/admin?msg=" + quote(f"Note n{nid} saved."), status_code=303)
+
     @app.post("/admin/notes/{note_id}/dismiss")
     def admin_dismiss_note(note_id: int, request: Request):
         """The admin closes one of their own notes without answering it."""
@@ -1941,6 +1961,8 @@ def create_app(engine=None, files=None, box=None, http=None):
         from . import notes as notes_
         with as_user(engine, user["id"]) as conn:
             gone = notes_.dismiss(conn, user["id"], note_id)
+        if gone:
+            log_event(user["id"], "note dismissed", request)
         return RedirectResponse("/admin?msg=" + quote("Note dismissed." if gone else "That note is not open."),
                                 status_code=303)
 

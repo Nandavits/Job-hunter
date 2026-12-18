@@ -226,3 +226,24 @@ def test_only_an_admin_can_dismiss_and_only_own_notes(client):
     c.post(f"/admin/notes/{theirs}/dismiss", follow_redirects=False)      # admin, but not their note
     with as_user(engine, other) as conn:
         assert len(notes.open_notes(conn, other)) == 1
+
+
+def test_admin_can_leave_a_note_from_the_admin_page(client):
+    """The maintainer's own chat may not have the connector tool: the Admin page can leave a note too."""
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    assert c.post("/admin/notes", data={"text": "hi"}, follow_redirects=False).status_code == 403   # not an admin
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+        uid = conn.execute(schema.users.select()).mappings().first()["id"]
+    assert 'action="/admin/notes"' in c.get("/admin").text
+    r = c.post("/admin/notes", data={"text": "  Please say yes or no  "}, follow_redirects=False)
+    assert r.status_code == 303 and "saved" in r.headers["location"]
+    with as_user(engine, uid) as conn:
+        assert [n["text"] for n in notes.open_notes(conn, uid)] == ["Please say yes or no"]
+    c.post("/admin/notes", data={"text": "two"}), c.post("/admin/notes", data={"text": "three"})
+    r = c.post("/admin/notes", data={"text": "four"}, follow_redirects=False)
+    assert "already%20open" in r.headers["location"] or "already+open" in r.headers["location"]
+    assert "empty" in c.post("/admin/notes", data={"text": "   "}, follow_redirects=False).headers["location"]
+    with as_user(engine, uid) as conn:
+        assert len(notes.open_notes(conn, uid)) == 3
