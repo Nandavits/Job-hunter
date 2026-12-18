@@ -964,3 +964,14 @@
 
 **Suggested:**
 - Talentsoft reader – Amundi Deutschland (jobs.amundi.com/job/…_<id>.aspx; Munich Werkstudent Fixed Income Data Scientist, Data Management Analyst, Senior Reporting Manager). Few German roles; low-medium value.
+
+## 2026-12-18
+
+**Searched:** Ashby/EU-Greenhouse/Lever/SmartRecruiters/Workday/Workable/Teamtailor site searches for data analysts and working students in Hamburg, Düsseldorf, Stuttgart, Leipzig/Dresden, Heidelberg/Mannheim/Karlsruhe, Frankfurt/Cologne (results almost all aggregators or covered companies); insurtech (simplesurance, thinksurance, getolo, Insify – seen); defence tech Munich (STARK, Autonomous Teaming); 2026 funded-startup lists (theberlinlife.com, Ampli Berlin newsletter: LiveEO, Qdrant, Tower – seen); trainee programmes 2027 (Deloitte, MAN, DKB – known); international firms with German offices (Spotify, Mistral AI, Paysafe, ICON plc, Kroll, Computop); Reddit/blog "best job sites Germany" guides (only known boards).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:** Spotify (Lever "spotify" is now empty; jobs moved to lifeatspotify.com; Berlin roles are marketing/editorial); Mistral AI (moved from Lever to Ashby "mistral.ai"; Munich roles already via Arbeitnow as "mistralai"); Autonomous Teaming (Personio, Munich ML Data Engineer – already via Arbeitnow); Paysafe (jobs.paysafe.com now redirects to HiBob, not supported; data analysts are in Sofia/London/Dublin); ICON plc (iCIMS, clinical roles); Kroll (careers.kroll.com, Frankfurt/Berlin finance-analyst roles, not data); Currenta (Leverkusen, own WordPress job pages with PDFs, IT/data working students); HDI, Mercedes-Benz Tech Innovation, GEA, Wieland (covered or seen).
+
+**Suggested:**
+- Ampli Berlin (ampli.substack.com) – free weekly Substack newsletter with curated Berlin tech jobs (links mostly to LinkedIn), funding news and events; could go into the email-alert reader. Low value: few data roles per issue.
