@@ -1751,6 +1751,24 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                 func.coalesce(tasks.c.error, "") != ""))
                                     .order_by(tasks.c.id.desc()).limit(10)).all()
         last_fail = queue.failures(engine)                   # per kind: newest error, when, and how many in 24 h
+        from . import notes as notes_
+        try:
+            with as_user(engine, user["id"]) as conn:        # the admin's own notes only
+                my_notes, open_ids = notes_.recent(conn, user["id"]), {n["id"] for n in notes_.open_notes(conn, user["id"])}
+        except Exception:
+            log.exception("could not read the notes for the admin page")
+            my_notes, open_ids = [], set()
+        nrows = "".join(
+            f"<tr><td>{esc(n['text'])}</td><td class='muted'>"
+            + (f"<form method='post' action='/admin/notes/{n['id']}/dismiss'><button class='btn g sm'>Dismiss</button></form>"
+               if n["id"] in open_ids else
+               f"you answered: {esc(n['answer'])}" if n["answered_at"] else
+               "dismissed" if n["dismissed_at"] else "no answer (older than 7 days)")
+            + "</td></tr>" for n in my_notes)
+        notes_card = (f"<div class='card'><h3>Notes for you</h3><p class='muted'>Left by the daily health check or "
+                      f"the maintainer. Your assistant (Muse) tells you an open note the next time it uses Job Hunter "
+                      f"and saves your answer.</p><table><tr><th>Note</th><th></th></tr>{nrows}</table></div>"
+                      if my_notes else "")
         with engine.connect() as conn:
             alive = [json.loads(v) for (v,) in conn.execute(select(service_settings.c.value)
                                                              .where(service_settings.c.name.like("alive:%")))]
@@ -1801,7 +1819,7 @@ def create_app(engine=None, files=None, box=None, http=None):
             f"<button class='btn g'>{'Switch on' if u['disabled'] else 'Switch off'}</button></form></td></tr>"
             for u in people)
         flash = (f'<div class="ok">{esc(msg[:300])}</div>' if msg else "") + (f'<div class="err">{esc(err[:300])}</div>' if err else "")
-        return page("Admin", f"""{flash}<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
+        return page("Admin", f"""{flash}{notes_card}<div class="card"><h3>Service</h3><p>{len(people)} users · {n_postings} jobs collected ·
           answered by <code>{esc(os.environ.get('HOSTNAME', 'api'))}</code></p>
           <table><tr><th>Queue</th><th>waiting</th><th>running</th><th>done</th><th>failed (all)</th><th>failed (24 h)</th><th>Last error</th></tr>{qrows}</table>
           <form method="post" action="/admin/retry-failed" style="margin:8px 0"><button class="btn g sm">↻ Retry failed tasks</button></form>
@@ -1912,6 +1930,18 @@ def create_app(engine=None, files=None, box=None, http=None):
                                                              value=box.seal(_json.dumps(keys))))
         log_event(user["id"], "job API keys saved", request, hint)
         return RedirectResponse("/admin?msg=" + quote("Keys saved. They are used from the next search (within 30 minutes)."),
+                                status_code=303)
+
+    @app.post("/admin/notes/{note_id}/dismiss")
+    def admin_dismiss_note(note_id: int, request: Request):
+        """The admin closes one of their own notes without answering it."""
+        user = current(request)
+        if not user or user["role"] != "admin":
+            return PlainTextResponse("not allowed", status_code=403)
+        from . import notes as notes_
+        with as_user(engine, user["id"]) as conn:
+            gone = notes_.dismiss(conn, user["id"], note_id)
+        return RedirectResponse("/admin?msg=" + quote("Note dismissed." if gone else "That note is not open."),
                                 status_code=303)
 
     @app.post("/admin/retry-failed")

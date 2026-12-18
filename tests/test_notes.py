@@ -189,3 +189,40 @@ def test_tools_list_has_the_three_tools(admin):
     out = mcp.handle(engine, as_user, nan, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     names = {t["name"] for t in out["result"]["tools"]}
     assert {"leave_note", "answer_note", "read_notes"} <= names and "stats" in names
+
+
+# ------------------------------------------------------------------ the Admin page
+def test_admin_page_shows_and_dismisses_notes(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="admin"))
+        uid = conn.execute(schema.users.select()).mappings().first()["id"]
+    assert "Notes for you" not in c.get("/admin").text                  # nothing to show yet
+    with as_user(engine, uid) as conn:
+        open_id = notes.leave(conn, uid, "Shall I retry the <b>49</b> failed CVs?")
+        done_id = notes.leave(conn, uid, "Install the fix?")
+        notes.answer(conn, uid, done_id, "yes please")
+    page_ = c.get("/admin").text
+    assert "Notes for you" in page_ and "Shall I retry the &lt;b&gt;49&lt;/b&gt; failed CVs?" in page_
+    assert "<b>49</b>" not in page_                                       # text is escaped
+    assert "Install the fix?" in page_ and "yes please" in page_         # answered ones with their answer
+    r = c.post(f"/admin/notes/{open_id}/dismiss", follow_redirects=False)
+    assert r.status_code == 303
+    with as_user(engine, uid) as conn:
+        assert notes.open_notes(conn, uid) == []
+    assert f"/admin/notes/{open_id}/dismiss" not in c.get("/admin").text   # no button for a closed note
+
+
+def test_only_an_admin_can_dismiss_and_only_own_notes(client):
+    c, engine, tmp = client
+    sign_up(c, tmp)
+    other = add_user(engine, "friend@example.com")
+    with as_user(engine, other) as conn:
+        theirs = notes.leave(conn, other, "for the friend")
+    assert c.post(f"/admin/notes/{theirs}/dismiss", follow_redirects=False).status_code == 403   # not an admin
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.email == "new@example.com").values(role="admin"))
+    c.post(f"/admin/notes/{theirs}/dismiss", follow_redirects=False)      # admin, but not their note
+    with as_user(engine, other) as conn:
+        assert len(notes.open_notes(conn, other)) == 1
