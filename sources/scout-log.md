@@ -1018,3 +1018,13 @@
 **Suggested:**
 - jobtensor.com – German IT/data job platform, ~2,200 active Data Science jobs from ~630 companies; English ads and alerts not confirmed; would need a custom reader. Low-medium value (overlaps StepStone/Indeed).
 - math-jobs.de and trainee-gefluester.de (from Uni Hamburg's job-board list) – niche boards for maths/statistics jobs and trainee programmes; pages not opened from the sandbox, value unknown.
+
+## 2026-12-19 (second run)
+
+**Searched:** SAP SuccessFactors career sites via "Apply now »" + data working-student searches (Munich, Berlin, Hamburg); chemicals/ingredients in Rhine-Main and Rhine-Ruhr (Clariant, Döhler, ALTANA/BYK, Merck, BASF, Bayer, Currenta); Swiss/Austrian groups with German sites (Schindler, ABB, Sika, Holcim, STRABAG/Züblin, Givaudan); Berlin consumer tech not in any list (Quandoo, MBition); Ashby/EU-Greenhouse/Lever/Personio site searches for data analysts and working students (results almost all aggregators or covered companies); trainee programmes 2027 (Deloitte, PwC, MAN, DKB, Bundesbank – known); niche boards and "which job sites worked" posts (jobvector, Blind, join.com guides – known); Berlin data-job newsletters (Data Berlin, Handpicked Berlin – known).
+
+**Added to boards.json (3):** SAP career sites – Clariant (careers.clariant.com; Munich Working Student Data Science / Business Intelligence, Technical Lead Data, AI & Analytics), Döhler (jobs.doehler.com; Darmstadt Working Student Data Platform & Business Analytics), Schindler Deutschland (job.schindler.com; Berlin HQ working students, e.g. Group Sales and Pricing Analyst). Job pages were opened, feeds not (sandbox blocks), so Job Hunter's own test decides.
+
+**Looked at, not added:** Quandoo (SmartRecruiters "QuandooGmbH1" – only old ads found, board activity unclear); MBition (only devjobs/studyflix, ATS not identified); ALTANA (own job portal on altana.com, one data-management lead role); ABB Germany (careers.abb portal, Workday tenant not visible); STRABAG/Züblin (own portal, few data roles); Kühne+Nagel, TK Elevator, Merck, BASF, Bayer (covered).
+
+**Suggested:** nothing new.

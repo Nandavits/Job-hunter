@@ -3129,6 +3129,27 @@
       "slug": "artefact",
       "found": "2026-12-19",
       "why": "Data/AI consultancy with Berlin, Hamburg and Munich offices; Greenhouse 'artefact' lists German AI Strategist, Applied AI Engineer and recurring Junior AI & Data Consultant roles (the older 'artefactlinkedin' board is mostly non-German)"
+    },
+    {
+      "name": "Clariant (Munich/Frankfurt)",
+      "ats": "successfactors",
+      "host": "careers.clariant.com",
+      "found": "2026-12-19",
+      "why": "Specialty chemicals; SAP career site ('Apply now »', /job/<city>-<title>-Bava/<id>/); Munich Working Student Data Science, Intern/Working Student Business Intelligence, Technical Lead Data, AI & Analytics"
+    },
+    {
+      "name": "Döhler (Darmstadt)",
+      "ats": "successfactors",
+      "host": "jobs.doehler.com",
+      "found": "2026-12-19",
+      "why": "Food/beverage ingredients group; SAP career site ('Apply now »', /job/Darmstadt-<title>/<id>); Working Student Data Platform & Business Analytics, Data Analysis / R&D Support, Flavour Chemistry & Data Science"
+    },
+    {
+      "name": "Schindler Deutschland (Berlin)",
+      "ats": "successfactors",
+      "host": "job.schindler.com",
+      "found": "2026-12-19",
+      "why": "Elevator group with German HQ in Berlin; SAP career site (rmkcdn, /Schindler/job/Berlin-<title>-Berl/<id>/); Berlin working students e.g. Group Sales and Pricing Analyst, Marketing Automation"
     }
   ]
 }
