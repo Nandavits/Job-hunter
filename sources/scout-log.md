@@ -1040,3 +1040,15 @@
 **Suggested:**
 - Carnival Maritime / AIDA shore jobs Hamburg (careers.aida.de/en/p/carnival_shore/jobs/<id>, also jobs.carnivalcorp.com) – English working-student roles like "AI & Data Analysis for ISM Management" and "Safety Data Analyst"; own job software, would need a small custom reader. Medium value.
 - revopscareers.com – global RevOps board with a Data & Analytics category (some German roles, e.g. 360T, FREE NOW); RSS feed at /feed/ and email alerts. Low value (mostly non-German).
+
+## 2026-12-19 (fourth run)
+
+**Searched:** new topic – Japanese, Korean and Chinese groups with German/European HQs in Düsseldorf/Ratingen, Frankfurt/Eschborn and Munich (Mitsubishi Electric, Kyocera, Epson, Toshiba, Daikin, Hitachi Energy, Fujitsu, DENSO, Niterra/NGK, Canon, Samsung, Kia, Huawei, TikTok); Scandinavian car makers with German offices (Polestar, Volvo Cars); Indian IT services (TCS, HCLTech); BI consultancies (ceteris, MT AG, viadee, statworx – seen or no ATS); Greenhouse/Ashby/Lever/Personio/Teamtailor/SmartRecruiters/Workday site searches for data working students in mobility, space, sport and gaming (results almost all covered); trainee programmes 2027 (Deloitte, MAN, DKB, RWE – known); Reddit/Blind/Medium "which job sites" posts (only known boards).
+
+**Added to boards.json (6):** SAP career sites – Niterra EMEA (careers.ngkntk.com, Ratingen English working students incl. BI Technical Support, Product & Data Management), Fujitsu (www.jobs.global.fujitsu.com, Munich working students incl. Data Analytics); Teamtailor – Huawei Research Center Germany & Austria ("huaweiresearchcentergermanyaustria", Munich data/AI roles), Huawei Technologies Düsseldorf ("huaweidusseldorf-1719303222", English Graduate Program roles), Polestar ("polestar", Cologne office); SmartRecruiters – DENSO International Europe ("DENSOINTERNATIONALEUROPE", Eching). Feeds/APIs not opened from the sandbox (proxy blocks), so Job Hunter's own test decides.
+
+**Looked at, not added:** Canon Production Printing (Poing; SAP career site jobs.cpp.canon with Working Student Data Preparation and Analysis – but the ".canon" domain ending is not accepted by bigcompanies._valid); Kia Europe (Frankfurt, HireHive – not supported); Samsung Electronics / Samsung SDS (own site / join.com); Hitachi Energy (own careers portal, Mannheim working students); Volvo Cars (SAP site, data roles in Gothenburg); Gamers Only (email applications only); Daikin, Kyocera, Epson, Mitsubishi Electric (ATS not identified, no data roles seen); TCS Germany (own site).
+
+**Suggested:**
+- Allow the ".canon" domain ending in bigcompanies._valid (one-word change), then add Canon Production Printing's SAP site jobs.cpp.canon (Poing near Munich; English working students incl. Data Preparation and Analysis, software/test). Low-medium value.
+- lifeattiktok.com – TikTok's own job site (custom, needs a reader); Berlin has graduate/intern roles like "Strategy & Operations Analyst Graduate – DACH", but most data-analyst internships are in London/Dublin. Low-medium value.

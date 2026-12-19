@@ -3157,6 +3157,48 @@
       "host": "career.deutz.com",
       "found": "2026-12-19",
       "why": "Engine/drive maker HQ Cologne; SAP career site (/job/Köln-<title>-NW-51149/<id>/); data roles e.g. Data Architect (Databricks), Werkstudent CoE Digitalisierung Reporting, Praktikant Datenanalytik"
+    },
+    {
+      "name": "Niterra EMEA (NGK Spark Plug, Ratingen)",
+      "ats": "successfactors",
+      "host": "careers.ngkntk.com",
+      "found": "2026-12-19",
+      "why": "Japanese auto-parts group's EMEA HQ in Ratingen; SAP career site (/job/Ratingen-<title>/<id>/); English working-student roles e.g. BI Technical Support, Product & Data Management, Market Intelligence, Controlling"
+    },
+    {
+      "name": "Huawei Research Center Germany & Austria (Munich)",
+      "ats": "teamtailor",
+      "slug": "huaweiresearchcentergermanyaustria",
+      "found": "2026-12-19",
+      "why": "Munich/Nuremberg/Dresden research centre, ~64 open roles in English; recurring data roles e.g. Engineer Data Analysis and Statistics, Data Engineer Battery Analytics, working students in AI/analysis"
+    },
+    {
+      "name": "Huawei Technologies Deutschland (Düsseldorf)",
+      "ats": "teamtailor",
+      "slug": "huaweidusseldorf-1719303222",
+      "found": "2026-12-19",
+      "why": "German HQ Düsseldorf; English 'Graduate Program' entry roles (IT Engineer, Project Finance Controller, Junior Cloud Business Development, Supply Chain Specialist)"
+    },
+    {
+      "name": "Fujitsu (Germany)",
+      "ats": "successfactors",
+      "host": "www.jobs.global.fujitsu.com",
+      "found": "2026-12-19",
+      "why": "Global SAP career site (rmkcdn); German working students in Munich e.g. Data Analytics, Data Analytics & Systems Integration, Supply Chain Planning"
+    },
+    {
+      "name": "DENSO International Europe",
+      "ats": "smartrecruiters",
+      "slug": "DENSOINTERNATIONALEUROPE",
+      "found": "2026-12-19",
+      "why": "Japanese auto supplier, German sites Eching (Munich) and Wegberg; English ads, has posted Data Analyst (Eching) plus corporate-function roles"
+    },
+    {
+      "name": "Polestar (Germany)",
+      "ats": "teamtailor",
+      "slug": "polestar",
+      "found": "2026-12-19",
+      "why": "EV maker with German office in Cologne; English ads incl. Working Student Commercial Operations (Cologne); data/analytics roles (Data Analyst / Data Scientist AI & ML, People Analytics) mostly Gothenburg"
     }
   ]
 }
