@@ -2056,3 +2056,58 @@ def test_admin_sees_when_and_why_tasks_failed(client):
     assert seen["recent"] == 1 and seen["last"] == "KeyError: 'stack'"
     page_ = c.get("/admin").text
     assert "failed (24 h)" in page_ and "KeyError: &#x27;stack&#x27; (10 min ago)" in page_
+
+
+def _failed_cvs(engine, uid, ages):
+    """One failed CV task per age (seconds ago)."""
+    with engine.begin() as conn:
+        for i, age in enumerate(ages):
+            tid = queue.enqueue(conn, "tailor", {"posting": f"p{i}"}, uid, dedupe_key=f"f{i}")
+            conn.execute(schema.tasks.update().where(schema.tasks.c.id == tid).values(
+                status="failed", finished_at=time.time() - age, error="KeyError: 'stack'"))
+
+
+def test_old_failures_do_not_keep_warning(env):
+    """After a fix the alert kept emailing for a day: it counted failures up to 24 hours old (19 Dec 2026)."""
+    from jobhunter.multiuser import health
+    engine = env[0]
+    a = add_user(engine, "boss@example.com")
+    _failed_cvs(engine, a, [7 * 3600, 9 * 3600, 12 * 3600, 20 * 3600, 23 * 3600])   # many, but none for 7 hours
+    assert "failed" not in health.problems(engine)
+
+
+def test_failures_still_happening_warn_with_the_time_of_the_newest(env):
+    from jobhunter.multiuser import health
+    engine = env[0]
+    a = add_user(engine, "boss@example.com")
+    _failed_cvs(engine, a, [20 * 60, 5 * 3600, 23 * 3600])
+    text = health.problems(engine)["failed"]
+    assert "3 background tasks failed in the last 24 hours" in text and "KeyError: 'stack'" in text
+    assert "newest 20 minutes ago" in text
+
+
+def test_a_fixed_failure_gets_its_all_clear_after_six_quiet_hours_and_no_repeat(env):
+    from jobhunter.multiuser import health
+    engine = env[0]
+    a = add_user(engine, "boss@example.com")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().where(schema.users.c.id == a).values(role="admin"))
+        tid = queue.enqueue(conn, "collect", {}, None)
+        conn.execute(schema.tasks.update().where(schema.tasks.c.id == tid).values(status="done", finished_at=time.time()))
+    _failed_cvs(engine, a, [60, 3600, 2 * 3600])
+    sent = []
+    send = lambda to, subject, body: sent.append(subject) or True                   # noqa: E731
+    health.check(engine, send)
+    assert len(sent) == 1 and "3 background tasks failed" in sent[0]
+    with engine.begin() as conn:                                # the fix is in: five hours later, still inside the day
+        conn.execute(schema.tasks.update().where(schema.tasks.c.kind == "tailor").values(
+            finished_at=schema.tasks.c.finished_at - 5 * 3600))
+    health.check(engine, send)
+    assert len(sent) == 1                                       # 5 hours quiet: not yet called fixed, not repeated
+    with engine.begin() as conn:                                # seven hours after the last failure
+        conn.execute(schema.tasks.update().where(schema.tasks.c.kind == "tailor").values(
+            finished_at=schema.tasks.c.finished_at - 2 * 3600))
+    health.check(engine, send)
+    assert sent[-1] == "Job Hunter: all good again" and len(sent) == 2
+    health.check(engine, send)
+    assert len(sent) == 2

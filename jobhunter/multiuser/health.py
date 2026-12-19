@@ -1,7 +1,8 @@
 """Health checks with email warnings to the admins: problems are reported the same day, not noticed weeks later.
 
 Run by the main worker every 15 minutes. Each problem is emailed once, again after 12 hours if it is still
-there, and an "all good again" email follows when it is gone. Only counts and times are sent, no user data.
+there, and an "all good again" email follows when it is gone. Failed tasks count as a problem only while they
+are still happening (none for six hours = over). Only counts and times are sent, no user data.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ EVERY = 15 * 60                     # how often the checks run
 REPEAT = 12 * 3600                  # a problem still there is emailed again after this
 NO_SEARCH = int(os.environ.get("MULTI_ALERT_NO_SEARCH", str(2 * 3600)))   # no finished search for this long
 FAILED_LIMIT = 3                    # failed tasks in the last 24 hours
+QUIET = 6 * 3600                    # no failure for this long: the failures are over (fixed), stop warning
 
 
 def problems(engine) -> dict[str, str]:
@@ -30,7 +32,7 @@ def problems(engine) -> dict[str, str]:
         first_task = conn.execute(select(func.min(t.created_at))).scalar()
         running = conn.execute(select(func.min(func.coalesce(t.started_at, t.locked_at))).where(and_(
             t.kind == "collect", t.status == "running"))).scalar()
-        failed = conn.execute(select(t.kind, func.count(), func.max(t.error)).where(and_(
+        failed = conn.execute(select(t.kind, func.count(), func.max(t.error), func.max(t.finished_at)).where(and_(
             t.status == "failed", t.finished_at > now() - 86400)).group_by(t.kind)).all()
         orphans = conn.execute(select(func.count()).select_from(
             matches.outerjoin(postings, postings.c.uid == matches.c.posting_uid)).where(postings.c.uid.is_(None))).scalar()
@@ -42,10 +44,15 @@ def problems(engine) -> dict[str, str]:
         out["no-search"] = (f"No job search has finished for {hours:.1f} hours (normally every ~30 minutes)."
                             + (f" One has been running for {int((now() - running) // 60)} minutes." if running else
                                " None is running."))
-    n_failed = sum(n for _, n, _ in failed)
-    if n_failed >= FAILED_LIMIT:
-        detail = "; ".join(f"{k}: {n} (last error: {(e or '')[:150]})" for k, n, e in failed)
-        out["failed"] = f"{n_failed} background tasks failed in the last 24 hours. {detail}"
+    n_failed = sum(n for _, n, _, _ in failed)
+    newest = max((at or 0 for _, _, _, at in failed), default=0)
+    # Only while failures are still happening. Counting every failure of the last day kept the warning (and its
+    # 12-hourly repeat) coming for a day after the cause was fixed.
+    if n_failed >= FAILED_LIMIT and now() - newest < QUIET:
+        detail = "; ".join(f"{k}: {n} (last error: {(e or '')[:150]})" for k, n, e, _ in failed)
+        mins = int((now() - newest) // 60)
+        ago = f"{mins} minutes ago" if mins < 120 else f"{mins // 60} hours ago"
+        out["failed"] = f"{n_failed} background tasks failed in the last 24 hours (newest {ago}). {detail}"
     if orphans:
         out["orphans"] = f"{orphans} list entries point to a job ad that does not exist (they cannot be shown)."
     if stuck_cv:
