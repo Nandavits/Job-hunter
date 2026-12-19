@@ -1028,3 +1028,15 @@
 **Looked at, not added:** Quandoo (SmartRecruiters "QuandooGmbH1" – only old ads found, board activity unclear); MBition (only devjobs/studyflix, ATS not identified); ALTANA (own job portal on altana.com, one data-management lead role); ABB Germany (careers.abb portal, Workday tenant not visible); STRABAG/Züblin (own portal, few data roles); Kühne+Nagel, TK Elevator, Merck, BASF, Bayer (covered).
 
 **Suggested:** nothing new.
+
+## 2026-12-19 (third run)
+
+**Searched:** cross-checked about 250 well-known German employers (automotive suppliers, machinery, chemicals, food/FMCG, retail, media/broadcasters, travel, fintech/banks, insurers) against the lists to find gaps; for the gaps looked up careers pages (Wilo, DEUTZ, Hettich, SWR/MDR, Alnatura, JDE Peet's, Globetrotter, Hochland, DERTOUR, justETF, FNZ, AGENDA); Greenhouse/Ashby/Lever/Teamtailor/Recruitee/Workday/SmartRecruiters site searches for data roles in Hamburg, Munich, Cologne/Düsseldorf, Frankfurt and Leipzig (results almost all aggregators or covered companies); SAP-BI consultancies (cbs Corporate Business Solutions); trainee/graduate programmes 2027 (Deloitte, MAN, DKB – known); Reddit/Medium/LinkedIn "which job sites" posts (only known boards).
+
+**Added to boards.json (1):** SAP career site – DEUTZ AG (career.deutz.com; Cologne Data Architect Databricks, Werkstudent CoE Digitalisierung Reporting, Praktikant Datenanalytik). Feed not opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** JDE Peet's (own site careers-de.jdepeets.com, vendor not identified; old SmartRecruiters "JACOBSDOUWEEGBERTS" is NL-focused; no German data roles); justETF (on Scalable's SmartRecruiters – covered); The Mobility House (Personio "tmh", already via Arbeitnow); Hochland (SAP-style site karriere.hochland-group.com, no data roles seen); cbs Corporate Business Solutions (own career page, ads on get-in-it/JobTeaser; SAP BI / process-mining trainees, Stuttgart/Heidelberg); Wilo, Hettich, Alnatura, SWR/MDR (ATS not identified, ads on studyflix/StepStone/PDFs); energy2market Leipzig (ads only on getbaito/StepStone); Axpo (data roles in Switzerland).
+
+**Suggested:**
+- Carnival Maritime / AIDA shore jobs Hamburg (careers.aida.de/en/p/carnival_shore/jobs/<id>, also jobs.carnivalcorp.com) – English working-student roles like "AI & Data Analysis for ISM Management" and "Safety Data Analyst"; own job software, would need a small custom reader. Medium value.
+- revopscareers.com – global RevOps board with a Data & Analytics category (some German roles, e.g. 360T, FREE NOW); RSS feed at /feed/ and email alerts. Low value (mostly non-German).

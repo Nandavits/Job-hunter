@@ -3150,6 +3150,13 @@
       "host": "job.schindler.com",
       "found": "2026-12-19",
       "why": "Elevator group with German HQ in Berlin; SAP career site (rmkcdn, /Schindler/job/Berlin-<title>-Berl/<id>/); Berlin working students e.g. Group Sales and Pricing Analyst, Marketing Automation"
+    },
+    {
+      "name": "DEUTZ AG (Cologne)",
+      "ats": "successfactors",
+      "host": "career.deutz.com",
+      "found": "2026-12-19",
+      "why": "Engine/drive maker HQ Cologne; SAP career site (/job/Köln-<title>-NW-51149/<id>/); data roles e.g. Data Architect (Databricks), Werkstudent CoE Digitalisierung Reporting, Praktikant Datenanalytik"
     }
   ]
 }
