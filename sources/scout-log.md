@@ -1006,3 +1006,15 @@
 **Looked at, not added:** EnopAI (Personio "enopai", Munich, one energy-optimisation engineer role, no data role); Nosh Biofoods (Personio, food-science roles only); Nexi graduate programme (expired again); Andercore, BEO Energy, Albert-Schweitzer-Stiftung (already via Arbeitnow); Swift Games (seen before).
 
 **Suggested:** nothing new (Getro VC boards, Berlin/federal job portals and JobTeaser were suggested earlier).
+
+## 2026-12-19
+
+**Searched:** legal tech (Xayn/Noxtua, JUPUS, BRYTER – covered); edtech Berlin (Knowunity, gemma, Blinkist – covered); agri/foodtech (KWS, 10folders, CROX, stenon – covered); healthtech Berlin (mamahealth, goreha, Clariness, Nelly – covered); data/BI consultancies (Artefact, Sopra Steria, HMS Analytical, q.beyond, DataClue); Ashby/EU-Greenhouse/SmartRecruiters/Teamtailor/Recruitee/Workday/Personio site searches for working-student and junior data roles in Hamburg, Munich, Cologne, Leipzig/Nuremberg, Düsseldorf/Essen (results almost all aggregators or covered companies); trainee programmes 2027 (Deloitte, Bundesbank IT, RWE IT – known); Reddit/Blind "which job sites worked" posts (only known boards); Uni Hamburg career-centre list of job boards.
+
+**Added to boards.json (1):** Greenhouse – Artefact ("artefact"; data & AI consultancy, Berlin/Hamburg/Munich; AI Strategist, Applied AI Engineer and recurring Junior AI & Data Consultant roles). The older "artefactlinkedin" board looked at earlier is mostly non-German. Board list opened via artefact.com, Job Hunter's own test decides.
+
+**Looked at, not added:** Accurids (Personio "accurids-gmbh" on jobs.personio.com, Cologne, English Junior Data Engineer – Knowledge Graphs & Pharma Data; already via Arbeitnow, only an IDMP consultant open now); AIPERIA (Personio, no data roles); DataClue (join.com); Experteer (own pages, seen before).
+
+**Suggested:**
+- jobtensor.com – German IT/data job platform, ~2,200 active Data Science jobs from ~630 companies; English ads and alerts not confirmed; would need a custom reader. Low-medium value (overlaps StepStone/Indeed).
+- math-jobs.de and trainee-gefluester.de (from Uni Hamburg's job-board list) – niche boards for maths/statistics jobs and trainee programmes; pages not opened from the sandbox, value unknown.
