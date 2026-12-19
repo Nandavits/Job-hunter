@@ -213,3 +213,63 @@ def test_receipts_that_describe_the_process_are_not_invitations():
     assert classify("The next step in the Veeva hiring process is a Rembrandt Personality Assessment.") == "interview"
     assert classify("Hallo, wir möchten dich gerne zu einem Kennenlernen einladen. Bitte wähle einen Termin.") == "interview"
     assert classify("Thank you for your application. We would like to invite you to an interview.") == "interview"
+
+
+# ---- 19 Dec 2026: four jobs showed "interview" without any invitation
+FLACONI = """Nanda Kishore Reddy x flaconi
+Dear Nanda Kishore Reddy,
+
+Thank you again for your application and your continued interest in flaconi!
+
+We know you are eager to hear back from us, but we wanted to proactively let you know about a slight slowdown in our recruitment process due to the holiday season.
+
+Our teams will be stepping away for their winter break and will be back in the office, ready to resume hiring activities, starting on 4.1.27.
+
+We will do our best to provide you with an update or feedback during January, once our teams have returned and aligned on the next steps.
+
+We truly appreciate your patience and understanding during this time. In the meantime, we invite you to follow us on LinkedIn ( https://www.linkedin.com/company/flaconi-gmbh/ ) or TikTok ( https://www.tiktok.com/@flaconi ) for a better taste of life at flaconi!
+
+The Talent Acquisition Team wishes you a wonderful holiday season and a Happy New Year!
+"""
+
+
+def test_an_invitation_to_follow_on_social_media_is_not_an_interview():
+    assert classify(FLACONI) != "interview"
+    assert classify("Wir laden dich ein, uns auf LinkedIn zu folgen. Folge uns auch auf Instagram!") != "interview"
+    assert classify("We invite you to visit our careers page and to subscribe to our job alerts.") != "interview"
+    # real invitations still count, also when the sentence names LinkedIn
+    assert classify("We saw your application via LinkedIn and would like to invite you to an interview.") == "interview"
+    assert classify("We would like to invite you to an interview next week. Please pick a time.") == "interview"
+    assert classify("Hello Nanda, The next step in the Veeva hiring process is a Rembrandt Personality Assessment. "
+                    "Please complete your assessment.") == "interview"
+
+
+def test_a_role_name_stored_as_the_company_never_matches_an_email():
+    """LinkedIn alert jobs are stored as 'Data Engineer (Franklin Fitch)': Ericsson's 'AI & Data Engineer' reminder
+    and another firm's 'Application as Data Scientist' made the Franklin Fitch and Hays jobs 'interview'."""
+    assert company_keys("Data Engineer (Franklin Fitch)") == ["franklin fitch", "franklin"]
+    assert company_keys("Data Scientist (Hays)") == ["hays"]
+    assert company_keys("Junior Data Analyst (m/w/d) (ACME Robotics)") == ["acme robotics"]
+    assert company_keys("Almetra (formerly Deltia)") == ["almetra", "deltia"]          # unchanged
+    assert company_keys("Trade Republic") == ["trade republic", "trade"]               # unchanged
+    jobs = [{"uid": "ff", "company": "Data Engineer (Franklin Fitch)", "title": "Franklin Fitch is hiring ...",
+             "status": "applied", "applied_at": "2026-12-18"},
+            {"uid": "hays", "company": "Data Scientist (Hays)", "title": "Hays is hiring ...",
+             "status": "applied", "applied_at": "2026-12-13"}]
+    assert match_job("Ericsson <no-reply@ericsson.com>",
+                     "Reminder Assessment Invitation for AI & Data Engineer | Early Career Program, 795184",
+                     "Please complete your assessment.", jobs) is None
+    assert match_job("Careers <careers@example.com>", "Thank you for your Application as Data Scientist - 306140",
+                     "We received it.", jobs) is None
+    assert match_job("Marius Born <marius.born@franklinfitch.com>", "Your application", "Hello", jobs)["uid"] == "ff"
+    assert match_job("Hays <noreply_application@hays.de>", "Hays - Vielen Dank für Ihre Bewerbung", "", jobs)["uid"] == "hays"
+
+
+def test_an_assessment_is_noted_as_an_assessment_not_as_an_interview_invitation(store):
+    moss = _by(store, "Moss")
+    assert apply_reply(store, moss, "interview", "Action Required: Complete Your Rembrandt Assessment",
+                       "2026-12-13") == "interview"
+    notes = _by(store, "Moss")["notes"]
+    assert "ASSESSMENT to do: Action Required" in notes and "INTERVIEW invitation" not in notes
+    apply_reply(store, _by(store, "Moss"), "interview", "Einladung zum Vorstellungsgespräch", "2026-12-14")
+    assert "INTERVIEW invitation: Einladung zum Vorstellungsgespräch" in _by(store, "Moss")["notes"]

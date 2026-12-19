@@ -63,6 +63,7 @@ STRONG_INVITE = re.compile(
     r"invite you (?:to|for) (?:an? |the )?(?:interview|call|chat|assessment|meeting)|"
     r"einladung (?:zum|zu einem|zu einer) (?:vorstellungs)?(?:gespräch|interview|kennenlernen)|"
     r"(?:complete|take|start) (?:the|your|an?) (?:assessment|test|challenge|evaluation)|next step[^.!?\n]{0,60}(?:assessment|interview|call)", re.I)
+ASSESSMENT = re.compile(r"assessment|evaluation|\btest\b|challenge|questionnaire|fragebogen|case study|take[- ]home", re.I)
 INCOMPLETE = re.compile(
     r"vervollständigen sie ihre bewerbung|schicken sie ihre bewerbung|complete your application|"
     r"finish your application|your application is (?:not|in)complete", re.I)
@@ -82,8 +83,11 @@ STEP = {"applied": 0, "interview": 1, "rejected": 2, "offer": 3}
 
 
 # "we would gladly invite you to become part of our pool of experts" is not an interview (Constaff)
+# ... and neither is "we invite you to follow us on LinkedIn or TikTok" at the end of a holiday notice (flaconi)
 NOT_AN_INVITATION = re.compile(r"[^.!?\n]*(?:(?:talent|expert|candidate|bewerber|kandidaten)[- ]?pool|pool of "
-                               r"(?:experts|talents?|candidates)|feedback portal|newsletter)[^.!?\n]*[.!?]?", re.I)
+                               r"(?:experts|talents?|candidates)|feedback portal|newsletter|follow us|folge(?:n)? (?:sie )?uns|"
+                               r"uns (?:auf [\w ]{2,20} )?(?:zu )?folgen|"
+                               r"(?:careers?|karriere)[- ]?(?:page|site|seite|website)|job alerts?)[^.!?\n]*[.!?]?", re.I)
 
 
 # "If you don't hear from us within 4 weeks, ... nicht weiter berücksichtigt" is not a rejection (GENO Broker)
@@ -112,12 +116,32 @@ def classify(text: str) -> str:
     return ""
 
 
+# Words of a job title. Jobs from alert emails are stored as 'Data Engineer (Franklin Fitch)': a name made only of
+# these words is the role, not the company, and must never be used to match an email (any firm's 'AI & Data
+# Engineer' email would hit it).
+ROLE_WORDS = {"data", "analyst", "analytics", "engineer", "engineering", "scientist", "science", "developer",
+              "manager", "consultant", "specialist", "architect", "associate", "intern", "trainee", "werkstudent",
+              "working", "student", "junior", "senior", "lead", "principal", "business", "intelligence", "bi", "ai",
+              "ml", "machine", "learning", "software", "product", "pricing", "forecasting", "controller", "controlling",
+              "analytiker", "entwickler", "berater", "referent", "sachbearbeiter", "mitarbeiter", "and", "of", "in",
+              "m", "w", "d", "f", "x", "mwd", "fmd", "mfd", "all", "genders", "gn", "div"}
+
+
+def _is_role(name: str) -> bool:
+    words = re.findall(r"[a-zäöüß]+", name.lower())
+    return bool(words) and all(w in ROLE_WORDS for w in words)
+
+
 def company_keys(company: str) -> list[str]:
-    """'Almetra (formerly Deltia)' -> ['almetra', 'deltia'];  'Trade Republic' -> ['trade republic']."""
+    """'Almetra (formerly Deltia)' -> ['almetra', 'deltia'];  'Trade Republic' -> ['trade republic'];
+    'Data Engineer (Franklin Fitch)' -> ['franklin fitch', 'franklin']  (the role is not a company name)."""
     raw = (company or "").lower()
-    names = [normalize_company(raw)] + [normalize_company(x) for x in re.findall(r"\(([^)]*)\)", raw)]
+    inside = re.findall(r"\(([^)]*)\)", raw)
+    names = [normalize_company(re.sub(r"\([^)]*\)", " ", raw) if inside else raw)] + [normalize_company(x) for x in inside]
     keys = []
     for name in names:
+        if _is_role(name):
+            continue
         name = re.sub(r"^formerly\s+|\s+formerly$", "", name).strip()
         if len(name) >= 3:
             keys.append(name)
@@ -155,6 +179,8 @@ def apply_reply(store, job: dict, kind: str, subject: str, day: str) -> str:
     """Update the job for one reply. Returns what changed ('' if nothing)."""
     note = {"rejected": "rejection", "interview": "INTERVIEW invitation", "received": "application received",
             "incomplete": "the company says your application is NOT complete - check it"}[kind]
+    if kind == "interview" and ASSESSMENT.search(subject) and not re.search(r"interview|gespräch|kennenlernen", subject, re.I):
+        note = "ASSESSMENT to do"                       # a test to take is the next step, but not an interview call
     line = f"[{day}] {note}: {subject[:80]}"
     notes = job.get("notes") or ""
     if line in notes:

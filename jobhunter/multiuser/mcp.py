@@ -261,6 +261,13 @@ def _has_similar(d) -> bool:
     return bool(m and int(m.group(1)))
 
 
+def _history(d) -> str:
+    """Who changed the status and what the email reader saw, so a wrong 'interview' can be traced."""
+    from .history import lines
+    rows = lines(d.get("notes"))
+    return ("\nHistory:" + "".join(f"\n  {row[:160]}" for row in rows)) if rows else ""
+
+
 def _line(r) -> str:
     when = (r.get("posted_at") or "")[:10] or "date unknown"
     note = "" if len(r.get("description") or "") > 200 else (" · ad not checked: read the full ad and send it with "
@@ -469,6 +476,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
                         + "".join(f"\n{l}" for l in (d.get("notes") or "").splitlines()
                                   if l.startswith(("Ad keywords:", "Standard CV used:")))
+                        + _history(d)
                         + _salary_line(conn, uid, d)
                         + f"\nCV + letter: {'ready (cv_files gives the download links)' if d.get('cv_key') else 'not made yet (make_cv)'}"
                         + (SIMILAR_HINT if _has_similar(d) and d["status"] in OPEN and not warn else "")
@@ -517,6 +525,8 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                     values["excluded_reason"] = ""
                 if status == "applied" and not r.get("applied_at"):
                     values["applied_at"] = date.today().isoformat()
+                from .history import with_status
+                values["notes"] = with_status(r.get("notes"), r.get("status"), status, "the assistant")
                 conn.execute(update(matches).where(and_(matches.c.user_id == uid,
                                                         matches.c.posting_uid == r["posting_uid"])).values(**values))
                 return f"{r['title']} – {r['company']} is now '{status}'.", False

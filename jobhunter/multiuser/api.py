@@ -848,9 +848,13 @@ def create_app(engine=None, files=None, box=None, http=None):
             values["excluded_reason"] = "skipped by you"
         elif status == "new":
             values["excluded_reason"] = ""
+        from .history import with_status
         with as_user(engine, user["id"]) as conn:
-            conn.execute(update(matches).where(and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting))
-                         .values(**values))
+            mine = and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting)
+            before = conn.execute(select(matches.c.status, matches.c.notes).where(mine)).first()
+            if before:                                       # who changed it and when, for "why is this an interview?"
+                values["notes"] = with_status(before[1], before[0], status, "you on the website")
+            conn.execute(update(matches).where(mine).values(**values))
         return RedirectResponse(request.headers.get("referer") or "/", status_code=303)
 
     @app.post("/jobs/{posting}/expired")
