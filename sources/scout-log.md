@@ -1073,3 +1073,14 @@
 **Looked at, not added:** Lottoland (EU Greenhouse "lottoland", only Gibraltar); NEXT LOTTO (Teamtailor "nextlottogmbh", Konstanz, no data roles, Romania remote only); Travelcircus, etalytics, Visium, Mercura, Campact, flightright/Allright (already via Arbeitnow); Wingcopter (Personio, no data roles); BCD Travel (SAP site jobs.bcdtravel.com, data-analyst roles seem outside Germany); Discover Airlines / Lufthansa Innovation Hub (Lufthansa group site – covered); Audible Berlin (on amazon.jobs – covered); Plan International DE (own job pages, Hamburg working student with data tasks); RWI Essen (PDF ads only).
 
 **Suggested:** nothing brand-new. Save the Children Deutschland (jobs.savethechildren.de) also runs on softgarden with a public jobs.feed.json – one more reason for the softgarden feed reader suggested on 2026-12-20 (BVB, Wikimedia DE, Digital Charging Solutions).
+
+## 2026-12-20 (third run)
+
+**Searched:** new topic – Nordic, Dutch and French groups with German sites (Danfoss, SKF, Atlas Copco, Grundfos, Ørsted, Electrolux/AEG, Husqvarna/GARDENA, Signify, Thales, Saint-Gobain, Michelin); data-tool vendors (Collibra, Snowplow, Contentful); foreign banks in Frankfurt on Workday (MUFG, Mizuho, Nomura, PIMCO – no tenants found); VC-board start-ups (Vanilla Steel, finmid); fashion brands' data working students; Reddit/Blind/expat "which job sites" posts and German "Jobbörsen für Berufseinsteiger Data Science" (only known boards).
+
+**Added to boards.json (3):** SAP career sites – Danfoss (jobs.danfoss.com; Hamburg Working Student Data Engineering, Data Migration & Analytics, Data & Analytics trainee), SKF (career.skf.com; Schweinfurt working students in cloud/software/data), Atlas Copco (www.jobs.atlascopcogroup.com; Essen Working Student AI and Data Engineering, Technical Data Analytics intern). Feeds not opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Signify and Electrolux (Phenom front ends, not supported); Thales Deutschland (careers.thalesgroup.com, Phenom over Workday, tenant hidden); Ørsted and Grundfos (SAP sites, but data roles in Denmark); Husqvarna/GARDENA (ATS not identified); Saint-Gobain (joinus.saint-gobain.com, own system), Michelin (jobs.michelinman.com, own system); Vanilla Steel (Personio, already via Arbeitnow); finmid (jobs only on VC boards, closed); Contentful (in config example, Berlin data roles open now); brightnetwork.de (now redirects to the UK site – closed in Germany); connexion-emploi.com, workingstudentjobs.de (suggested before).
+
+**Suggested:**
+- shecodes.io/jobs – free job board with an "entry-level AI & data jobs in Germany" view (~65 open, mostly English, links straight to company ATS pages, email alerts). Low-medium value (overlaps ATS boards Job Hunter already reads).

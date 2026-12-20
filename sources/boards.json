@@ -3236,6 +3236,27 @@
       "slug": "invia-group",
       "found": "2026-12-20",
       "why": "Leipzig/Berlin travel e-commerce; English Web Analyst (booking funnel, Looker Studio, A/B tests) and working-student roles; separate board from invia-flights"
+    },
+    {
+      "name": "Danfoss (Germany)",
+      "ats": "successfactors",
+      "host": "jobs.danfoss.com",
+      "found": "2026-12-20",
+      "why": "Danish engineering group with German sites (Hamburg, Offenbach, Flensburg/Semikron Danfoss, Nuremberg); SAP career site with English working-student roles incl. Data Engineering (Hamburg), Data Migration & Analytics (CRM), AI & Power Platform, plus a Data & Analytics trainee"
+    },
+    {
+      "name": "SKF (Schweinfurt)",
+      "ats": "successfactors",
+      "host": "career.skf.com",
+      "found": "2026-12-20",
+      "why": "Swedish bearings group, German HQ in Schweinfurt; SAP career site with working-student/intern roles in cloud solution architecture, software and data/digitalisation; job pages opened, feed not (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Atlas Copco (Essen and Germany)",
+      "ats": "successfactors",
+      "host": "www.jobs.atlascopcogroup.com",
+      "found": "2026-12-20",
+      "why": "Swedish industrial group with a large hub in Essen; English working-student roles incl. AI and Data Engineering, Technical Data Analytics intern, Data Specialist intern; SAP-style job URLs, site not opened from the sandbox, so Job Hunter's own test decides"
     }
   ]
 }
