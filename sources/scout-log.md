@@ -1084,3 +1084,15 @@
 
 **Suggested:**
 - shecodes.io/jobs – free job board with an "entry-level AI & data jobs in Germany" view (~65 open, mostly English, links straight to company ATS pages, email alerts). Low-medium value (overlaps ATS boards Job Hunter already reads).
+
+## 2026-12-20 (fourth run)
+
+**Searched:** new topics – sports business and sports-tech employers (Sport Alliance/Magicline, Supreme Sports Hospitality, IRIS sponsorship research Cologne, DFB, Sportradar, Sportec, prematch – mostly covered); quantum-computing start-ups (Quantagonia, eleQtron, IQM, planqc, Kipu – seen or via Arbeitnow); insurance brokers and insurtech (Aon, WTW, NEXT Insurance/ERGO, simplesurance, thinksurance, getolo – own portals or seen); HR tech (Leapsome, Kenjo – covered); EU-Lever/EU-Greenhouse/Recruitee/Workable/Teamtailor site searches for data working students (results almost all aggregators or covered companies); Leipzig/Dresden and Mannheim/Karlsruhe data roles (StepStone/aggregators); trainee programmes 2027 (Deloitte, PwC, MAN, DKB – known); Reddit/Blind/expat "which job sites" posts (only known boards).
+
+**Added to boards.json (1):** Lever (EU) – Sport Alliance ("sportalliance", Hamburg, remote within Germany; English AI-First Data Engineer, AI-First Analytics Engineer, Senior Data Scientist, Data & Insights Specialist). Job page opened, API not (sandbox), so Job Hunter's own test decides.
+
+**Looked at, not added:** Quantagonia (Personio, only a Founders Associate role); eleQtron (Recruitee "eleqtron", hardware roles, via Arbeitnow); Supreme Sports Hospitality (data-engineering working student via Arbeitnow, rest stadium staff); Intelligent Research in Sponsoring / IRIS Cologne (Factorial HR, not supported – working student data science/media roles); DFB (own job board on dfb.de, German); WTW (careers.wtwco.com, Radancy/findly front end, Cologne/Munich Data Scientist – Insurance); Aon Germany (jobs.aon.com own portal); NEXT Insurance Germany (ERGO/Munich Re portal – covered).
+
+**Suggested:**
+- Factorial HR career pages (<company>.factorialhr.de) – now seen twice (OceanScore, IRIS Cologne sports-sponsorship research with data-science working students); a small reader would be needed. Low value.
+- sportstechjobs.com – niche sports-tech board (Sport Alliance, Sportradar, Stats Perform roles); mostly duplicates of ATS boards. Low value.

@@ -3257,6 +3257,14 @@
       "host": "www.jobs.atlascopcogroup.com",
       "found": "2026-12-20",
       "why": "Swedish industrial group with a large hub in Essen; English working-student roles incl. AI and Data Engineering, Technical Data Analytics intern, Data Specialist intern; SAP-style job URLs, site not opened from the sandbox, so Job Hunter's own test decides"
+    },
+    {
+      "name": "Sport Alliance (Magicline, Hamburg/remote Germany)",
+      "ats": "lever",
+      "slug": "sportalliance",
+      "region": "eu",
+      "found": "2026-12-20",
+      "why": "Hamburg fitness-software company (Magicline, Finion Capital); English, remote-in-Germany data roles: AI-First Data Engineer, AI-First Analytics Engineer, Senior Data Scientist, Customer Operations Data & Insights Specialist (EU Lever board; job page opened, API not, so Job Hunter's own test decides)"
     }
   ]
 }
