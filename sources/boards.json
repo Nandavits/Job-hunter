@@ -3199,6 +3199,29 @@
       "slug": "polestar",
       "found": "2026-12-19",
       "why": "EV maker with German office in Cologne; English ads incl. Working Student Commercial Operations (Cologne); data/analytics roles (Data Analyst / Data Scientist AI & ML, People Analytics) mostly Gothenburg"
+    },
+    {
+      "name": "Staburo (Munich)",
+      "ats": "personio",
+      "slug": "staburo",
+      "found": "2026-12-20",
+      "why": "Munich biostatistics/data-science CRO; English ads for (Senior) Data Scientist – Clinical Statistics, SAS programming, HTA, and a recurring Trainee Biostatistics; remote in Germany possible; not on Arbeitnow"
+    },
+    {
+      "name": "Cytel (Germany)",
+      "ats": "successfactors",
+      "host": "careers.cytel.com",
+      "found": "2026-12-20",
+      "why": "Biostatistics/real-world-evidence company; SAP career site with Germany-based roles (Research Associate/Consultant RWE, Statistical Programmer, Biostatistician HTA German-speaking, Munich/Hamburg/remote DE)"
+    },
+    {
+      "name": "Warner Bros. Discovery (Munich)",
+      "ats": "workday",
+      "host": "warnerbros.wd5.myworkdayjobs.com",
+      "tenant": "warnerbros",
+      "site": "global",
+      "found": "2026-12-20",
+      "why": "German HQ in Munich; working students incl. Research & Insights, plus finance/payroll analyst roles; global Workday site, tenant/site not opened from the sandbox, so Job Hunter's own test decides"
     }
   ]
 }

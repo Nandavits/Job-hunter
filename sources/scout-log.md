@@ -1052,3 +1052,14 @@
 **Suggested:**
 - Allow the ".canon" domain ending in bigcompanies._valid (one-word change), then add Canon Production Printing's SAP site jobs.cpp.canon (Poing near Munich; English working students incl. Data Preparation and Analysis, software/test). Low-medium value.
 - lifeattiktok.com – TikTok's own job site (custom, needs a reader); Berlin has graduate/intern roles like "Strategy & Operations Analyst Graduate – DACH", but most data-analyst internships are in London/Dublin. Low-medium value.
+
+## 2026-12-20
+
+**Searched:** new topic – clinical-research/biostatistics employers (CROs and stats consultancies: Staburo, Cytel, Medpace, Syneos, Alcedis; PharmiWeb jobs board); media/adtech gaps (WPP Media, Teads/Outbrain, Jellyfish, Seven.One, Warner Bros. Discovery, Disney, waipu.tv/Exaring); football/sports data (BVB, Transfermarkt, Impect, scoutastic, EA SPORTS FC Cologne); BI consultancies (b.telligent, NEXTLYTICS, Seeburger, INNOQ); trainee programmes 2027 (Deloitte, DKB, Bertelsmann, Bundesbank – known); Reddit/Blind "which job sites worked" posts (only known boards); Berlin/Munich funding news Dec 2026 (mostly seen before).
+
+**Added to boards.json (3):** Personio – Staburo ("staburo", Munich biostatistics CRO; Data Scientist – Clinical Statistics/SAS/HTA, Trainee Biostatistics; not on Arbeitnow); SAP career site – Cytel (careers.cytel.com; Germany-based RWE research associate/consultant, statistical programmer, biostatistician roles); Workday – Warner Bros. Discovery ("warnerbros"/"global", Munich working students incl. Research & Insights; tenant not opened from the sandbox, so Job Hunter's own test decides).
+
+**Looked at, not added:** WPP Media (Greenhouse "wppmedia", via Arbeitnow – logged before); Teads (EU Greenhouse "teads1"/"outbraininc", no German openings now); Exaring/waipu.tv (Recruitee "exaring", only an open application); stp.one (Personio "stp-one", Karlsruhe legal tech, digital-transformation working student only); BVB (softgarden, not supported); EA Cologne (Avature, not supported); Medpace Munich (iCIMS, not supported, mostly CRA roles); Syneos Health (CRA roles only); Alcedis (own career pages); PharmiWeb.jobs (site has closed).
+
+**Suggested:**
+- Borussia Dortmund careers (karriere.bvb.de, softgarden, ~36 jobs) – page links a public jobs.feed.json; a small softgarden feed reader would also unlock Wikimedia Deutschland and Digital Charging Solutions (seen earlier). Occasional data/MDM/scouting-analytics roles; German-language. Low-medium value.
