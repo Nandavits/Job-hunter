@@ -1063,3 +1063,13 @@
 
 **Suggested:**
 - Borussia Dortmund careers (karriere.bvb.de, softgarden, ~36 jobs) – page links a public jobs.feed.json; a small softgarden feed reader would also unlock Wikimedia Deutschland and Digital Charging Solutions (seen earlier). Occasional data/MDM/scouting-analytics roles; German-language. Low-medium value.
+
+## 2026-12-20 (second run)
+
+**Searched:** new topics – travel and travel-deal platforms (HolidayPirates, Invia Group, Travelcircus, BCD Travel, Discover Airlines, Lottoland/lotteries); NGOs, foundations and economic institutes (Save the Children DE, Plan International DE, WWF, Bertelsmann/Bosch/Mercator foundations, RWI, IW Köln); December 2026 funding news for Berlin/Munich/Hamburg/Cologne (Wingcopter, etalytics, Visium, Mercura, Kagami Studios, Octonomy); Personio/Ashby/Lever/Recruitee/SmartRecruiters site searches for data roles and working students in smaller cities (Regensburg, Jena, Osnabrück, Paderborn – results almost all StepStone/aggregators or covered companies); Reddit/"Jobbörse Data Science" posts (only known boards).
+
+**Added to boards.json (2):** Personio – HolidayPirates Group ("holidaypirates", Berlin; recurring Data Analytics Engineer / BI Analyst roles), Invia Group ("invia-group", Leipzig/Berlin "ab in den urlaub"; English Web Analyst role; separate from the invia-flights board). Feeds not opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** Lottoland (EU Greenhouse "lottoland", only Gibraltar); NEXT LOTTO (Teamtailor "nextlottogmbh", Konstanz, no data roles, Romania remote only); Travelcircus, etalytics, Visium, Mercura, Campact, flightright/Allright (already via Arbeitnow); Wingcopter (Personio, no data roles); BCD Travel (SAP site jobs.bcdtravel.com, data-analyst roles seem outside Germany); Discover Airlines / Lufthansa Innovation Hub (Lufthansa group site – covered); Audible Berlin (on amazon.jobs – covered); Plan International DE (own job pages, Hamburg working student with data tasks); RWI Essen (PDF ads only).
+
+**Suggested:** nothing brand-new. Save the Children Deutschland (jobs.savethechildren.de) also runs on softgarden with a public jobs.feed.json – one more reason for the softgarden feed reader suggested on 2026-12-20 (BVB, Wikimedia DE, Digital Charging Solutions).

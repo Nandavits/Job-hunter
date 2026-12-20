@@ -3222,6 +3222,20 @@
       "site": "global",
       "found": "2026-12-20",
       "why": "German HQ in Munich; working students incl. Research & Insights, plus finance/payroll analyst roles; global Workday site, tenant/site not opened from the sandbox, so Job Hunter's own test decides"
+    },
+    {
+      "name": "HolidayPirates Group (Berlin)",
+      "ats": "personio",
+      "slug": "holidaypirates",
+      "found": "2026-12-20",
+      "why": "Berlin travel-deals platform (Urlaubspiraten); recurring Data Analytics Engineer, BI Analyst and working-student roles, English ads; not seen on Arbeitnow"
+    },
+    {
+      "name": "Invia Group / ab in den urlaub (Leipzig)",
+      "ats": "personio",
+      "slug": "invia-group",
+      "found": "2026-12-20",
+      "why": "Leipzig/Berlin travel e-commerce; English Web Analyst (booking funnel, Looker Studio, A/B tests) and working-student roles; separate board from invia-flights"
     }
   ]
 }
