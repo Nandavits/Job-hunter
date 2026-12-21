@@ -1476,10 +1476,11 @@ def test_mcp_connector_works_on_my_list_only(client, env):
     details, _ = tool("job_details", job_id=mine.uid[:10])
     assert "SQL, Python and dbt" in details and "make_cv" in details
     assert tool("job_details", job_id=theirs.uid[:10])[1]                       # not yours: an error
+    assert "No AI key" in tool("make_cv", job_id=mine.uid[:10])[0]              # an open job, but no key saved
     assert "now 'applied'" in tool("set_status", job_id=mine.uid[:10], status="applied")[0]
     with engine.connect() as conn:
         assert conn.execute(select(schema.matches.c.status).where(schema.matches.c.user_id == me)).scalar() == "applied"
-    assert "No AI key" in tool("make_cv", job_id=mine.uid[:10])[0]
+    assert "No CV was made" in tool("make_cv", job_id=mine.uid[:10])[0]         # sent applications keep their CV
     assert "No CV yet" in tool("cv_files", job_id=mine.uid[:10])[0]
     assert "being added" in tool("add_application", company="Zeta AG", title="BI Analyst", link="https://zeta.example/9")[0]
     assert "applied: 1" in tool("stats")[0]
