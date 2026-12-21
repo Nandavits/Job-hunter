@@ -3480,6 +3480,119 @@
       "slug": "SAPITBusinessSysteme",
       "found": "2026-12-21",
       "why": "Working student Analytics & Insight Consulting (Data & AI), German and English (job page opened, copy of 2026-12-20)"
+    },
+    {
+      "name": "Schickler / Highberg (Hamburg)",
+      "ats": "personio",
+      "slug": "schickler",
+      "found": "2026-12-21",
+      "why": "Media consultancy; working student AI Engineering (job page opened today, German), AI & Data Engineer and AI & Data Engineering intern (board copy of 2026-10-15)"
+    },
+    {
+      "name": "FSC International (Bonn)",
+      "ats": "personio",
+      "slug": "fsc",
+      "found": "2026-12-21",
+      "why": "Forest certification NGO, English; student assistant from January 2027 (job page opened today), not a pure data role"
+    },
+    {
+      "name": "JobLeads (Hamburg/remote)",
+      "ats": "personio",
+      "slug": "jobleads",
+      "found": "2026-12-21",
+      "why": "English Data Engineer, fully remote within Europe (job page opened, undated copy)"
+    },
+    {
+      "name": "Hako (Bad Oldesloe)",
+      "ats": "personio",
+      "slug": "hako-gmbh",
+      "found": "2026-12-21",
+      "why": "Working student Pricing & Data Analytics (job page opened today, needs German C1)"
+    },
+    {
+      "name": "just experts (Düsseldorf)",
+      "ats": "personio",
+      "slug": "justexperts",
+      "found": "2026-12-21",
+      "why": "IT consultancy; Data Intelligence intern / working student, Senior Data Engineer (board opened)"
+    },
+    {
+      "name": "TRUUCO (Karlsruhe/Frankfurt/remote)",
+      "ats": "personio",
+      "slug": "truuco-gmbh",
+      "found": "2026-12-21",
+      "why": "Working student Data Science (board copy of 2026-10-16)"
+    },
+    {
+      "name": "anacision (Karlsruhe/remote)",
+      "ats": "personio",
+      "slug": "anacision",
+      "found": "2026-12-21",
+      "why": "Data science consultancy; Senior Data Scientist and AI engineer now (board opened), earlier a working student AI"
+    },
+    {
+      "name": "Woodmark Consulting (Munich/Berlin/Düsseldorf)",
+      "ats": "personio",
+      "slug": "woodmark-consulting-ag",
+      "found": "2026-12-21",
+      "why": "Data consultancy; Data Analytics Engineer, needs good German (job page copy of 2026-10-01)"
+    },
+    {
+      "name": "Blueforte (remote Germany)",
+      "ats": "personio",
+      "slug": "blueforte",
+      "found": "2026-12-21",
+      "why": "Data platform consultancy; (Senior) Consultant Data Platform Engineering, German (job page opened today)"
+    },
+    {
+      "name": "karrieretutor (remote Germany)",
+      "ats": "personio",
+      "slug": "karrieretutor-de",
+      "found": "2026-12-21",
+      "why": "Online training; Machine Learning Engineer LLM, 100% remote, very good German (job page opened today)"
+    },
+    {
+      "name": "KOSTAL Group (Lüdenscheid/Dortmund)",
+      "ats": "smartrecruiters",
+      "slug": "KOSTALGroup",
+      "found": "2026-12-21",
+      "why": "Car and solar electronics; working students AI transformation and ML operations, German (job page copy of 2026-10-26)"
+    },
+    {
+      "name": "TRUMPF students (Ditzingen)",
+      "ats": "workday",
+      "host": "trumpf.wd3.myworkdayjobs.com",
+      "tenant": "trumpf",
+      "site": "TRUMPF_Students",
+      "found": "2026-12-21",
+      "why": "Working students and interns in IT, process automation and AI data analysis, incl. winter 2026/27 ads. Board seen through web search, not opened (fetch limit), so Job Hunter's own test decides"
+    },
+    {
+      "name": "TRUMPF graduates and professionals (Ditzingen)",
+      "ats": "workday",
+      "host": "trumpf.wd3.myworkdayjobs.com",
+      "tenant": "trumpf",
+      "site": "TRUMPF_Graduates_and_Professionals",
+      "found": "2026-12-21",
+      "why": "Trainee IT (job page answered, few details). The trumpf.com guess in SF_DOMAINS is for another job system"
+    },
+    {
+      "name": "Evonik (Essen/Hanau)",
+      "ats": "workday",
+      "host": "evonik.wd3.myworkdayjobs.com",
+      "tenant": "evonik",
+      "site": "External_Careers",
+      "found": "2026-12-21",
+      "why": "IT Trainee, working student Market and Economic Intelligence (ads may be closed). Board seen through web search, not opened (fetch limit), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Santander Germany (Mönchengladbach)",
+      "ats": "workday",
+      "host": "santander.wd3.myworkdayjobs.com",
+      "tenant": "santander",
+      "site": "SantanderCareers",
+      "found": "2026-12-21",
+      "why": "Trainee Data Science & Management, many working students (ads may be closed). Board seen through web search, not opened (fetch limit), so Job Hunter's own test decides"
     }
   ]
 }

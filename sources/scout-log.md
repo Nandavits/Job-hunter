@@ -1124,3 +1124,15 @@
 - remotely.de – remote jobs in Germany (about 173 data engineering), German; email alerts only with Premium (from 19 EUR/month). robots.txt/terms not checked. Low value.
 - tietalent.com – not useful: its FAQ says job seekers cannot apply through it.
 - Code limit, urgent now: scout_boards reads only the first 500 entries of boards.json and the list has 476. About two more runs and new entries are ignored without a warning. Raise the limit.
+
+## 2026-12-21 (third run)
+
+**Searched:** again web search limited to the job-system domains (Personio, Workday, SmartRecruiters, Recruitee, Teamtailor, Ashby, Lever, Greenhouse), new titles and places: data warehouse/BI developer, junior consultant, controlling/reporting working student, CRM/marketing analyst, IT/data trainee; Hamburg, Karlsruhe, Stuttgart, Düsseldorf, Bonn. Also trainee programmes 2027 and "niche job board" / Reddit-style questions (only known boards).
+
+**Added to boards.json (15):** Personio – Schickler/Highberg, FSC International, JobLeads, Hako, just experts, TRUUCO, anacision, Woodmark, Blueforte, karrieretutor; SmartRecruiters – KOSTAL; Workday – TRUMPF (students; graduates and professionals), Evonik, Santander Germany. For Personio and KOSTAL the board or a job page was opened, some as stored copies from October (dates in "why"). TRUMPF students, Evonik and Santander were only seen in search results (Workday pages hit a fetch limit). No feed/API could be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** page failed or limited, check again: Smith+Nephew (Workday smithnephew.wd5 "External", Hamburg working student Pricing Analytics), Comma Soft, tri, element61, kemb, Parqet (working student Data Support), coeo, Peak Ace, Robin Cook, e-mobilio, Doc Cirrus (Personio), Currenta (Recruitee "currentagruppe"), Eat Happy (Teamtailor), Brandwatch (EU Greenhouse). Lower value: Forum Verlag (Merching, German), JRS Rettenmaier (Workday jrs.wd103 "jrs", Rosenberg), Tante-E (Personio, needs German C1), Thalia (SmartRecruiters "ThaliaBcherGmbH1", CRM Data Engineer ad expired). No fit: HAUSGOLD (only sales open), dieseo (no data roles), Drees & Sommer and Wüest Partner (ads expired), Precis (no German office listed). TIMOCOM, prenode, Payrails: seen before.
+
+**Suggested:**
+- goausbildung.com – mainly apprenticeships, also some trainee jobs (e.g. PwC Data & AI, links to the employer), pages in English/German; no alerts seen, robots.txt/terms not checked. Low value.
+- Code limit, now urgent: scout_boards reads only the first 500 entries of boards.json and the list has 491. The next run can add only 9 before new entries are ignored without a warning. Raise the limit.
