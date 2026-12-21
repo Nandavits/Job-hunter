@@ -3375,6 +3375,111 @@
       "slug": "nucsai",
       "found": "2026-12-21",
       "why": "Medical-imaging AI start-up; English Data Scientist / Data Engineer, hybrid Berlin/Munich (job page opened)"
+    },
+    {
+      "name": "dida (Berlin)",
+      "ats": "personio",
+      "slug": "dida",
+      "found": "2026-12-21",
+      "why": "ML consultancy; Machine Learning Working Student, AI working students and ML Scientist in Berlin (board opened, copy of 2026-10-25)"
+    },
+    {
+      "name": "AERTiCKET (Berlin)",
+      "ats": "personio",
+      "slug": "aerticket",
+      "found": "2026-12-21",
+      "why": "Flight-ticket wholesaler; Data Scientist Machine Learning in Berlin, German (board opened, copy undated)"
+    },
+    {
+      "name": "Media Pioneer (Berlin)",
+      "ats": "personio",
+      "slug": "media-pioneer-publishing-ag",
+      "found": "2026-12-21",
+      "why": "The Pioneer news company; (Junior) Data Analyst & AI in Berlin, very good German needed (job page opened, undated)"
+    },
+    {
+      "name": "HOLY (Berlin)",
+      "ats": "personio",
+      "slug": "holy",
+      "found": "2026-12-21",
+      "why": "Drinks start-up; Commercial Analyst and (Jr.) Operations Systems Analyst in Berlin, English board (opened, copy of 2026-10-23)"
+    },
+    {
+      "name": "Digital Charging Solutions (Berlin/Munich)",
+      "ats": "personio",
+      "slug": "digitalchargingsolutions-gmbh",
+      "found": "2026-12-21",
+      "why": "EV charging (BMW/Mercedes); Intern Data Analyst in Berlin, English, German a plus (job page opened, undated)"
+    },
+    {
+      "name": "Studyflix (Augsburg/remote)",
+      "ats": "personio",
+      "slug": "studyflix-gmbh",
+      "found": "2026-12-21",
+      "why": "Learning platform; Data Analytics internship and Senior Data Analyst / Analytics Engineer, remote in Germany (board opened, copy of 2026-10-20)"
+    },
+    {
+      "name": "ISCC System (Cologne)",
+      "ats": "personio",
+      "slug": "iscc",
+      "found": "2026-12-21",
+      "why": "Sustainability certification; Data Analyst in Cologne, hybrid, plus student assistants (board opened, copy of 2026-10-17)"
+    },
+    {
+      "name": "Kaufland e-commerce (Cologne/Berlin/remote)",
+      "ats": "personio",
+      "slug": "real-digital",
+      "found": "2026-12-21",
+      "why": "Kaufland marketplace, separate from the Kaufland career site; English Mobile App Analyst and Product Analyst (job page opened, undated)"
+    },
+    {
+      "name": "areto consulting (remote Germany/Berlin)",
+      "ats": "personio",
+      "slug": "areto",
+      "found": "2026-12-21",
+      "why": "Data & AI consultancy; Databricks and Azure Data Engineers, German (board opened, copy of 2026-09-25)"
+    },
+    {
+      "name": "Dataciders (Dortmund/Berlin/Munich)",
+      "ats": "personio",
+      "slug": "dataciders",
+      "found": "2026-12-21",
+      "why": "Data consultancy group; Databricks Data Engineer in six cities, German C1 (job page opened, copy of 2026-10-01)"
+    },
+    {
+      "name": "Haeger Consulting (Bonn)",
+      "ats": "personio",
+      "slug": "haeger-consulting",
+      "found": "2026-12-21",
+      "why": "IT consultancy; Data Engineer (programming and data pipelines) in Bonn, hybrid, German (job page opened, copy of 2026-09-24)"
+    },
+    {
+      "name": "Netlight (Munich)",
+      "ats": "lever",
+      "slug": "netlight",
+      "found": "2026-12-21",
+      "why": "IT consultancy; English in-house Analytics Engineer in Stockholm or Munich (job page opened, copy of 2026-11-30)"
+    },
+    {
+      "name": "Via (Berlin)",
+      "ats": "greenhouse",
+      "slug": "via",
+      "found": "2026-12-21",
+      "why": "Transit software; working students in Berlin, earlier also Data Analytics / BI (one job page opened, undated, needs native German)"
+    },
+    {
+      "name": "unybrands (Berlin)",
+      "ats": "greenhouse",
+      "slug": "unybrands",
+      "found": "2026-12-21",
+      "why": "E-commerce brands; English Demand Planning Analyst working student in Berlin (job page opened, undated)"
+    },
+    {
+      "name": "SAP IT Business Systeme (St. Ingbert)",
+      "ats": "smartrecruiters",
+      "slug": "SAPITBusinessSysteme",
+      "found": "2026-12-21",
+      "why": "Working student Analytics & Insight Consulting (Data & AI), German and English (job page opened, copy of 2026-12-20)"
     }
   ]
 }

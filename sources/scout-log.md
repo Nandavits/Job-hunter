@@ -1109,3 +1109,18 @@
 - Limit in the code: bigcompanies.scout_boards reads only the first 500 entries of boards.json; the list now has 461, so new entries will soon be ignored without a warning. Raise the limit.
 - app.the-trackr.com/germany-finance/graduate-programmes – list of finance graduate programmes in Germany for 2027 with deadlines; only the page description could be read, so sign-in, email alerts and robots.txt/terms are not checked. Good for looking by hand; low value for a reader.
 - Two older entries are never used, because bigcompanies._valid refuses their domain endings: Bertrandt (".sap") and BAUHAUS (".info"). Allow both endings (together with ".canon", suggested earlier).
+
+## 2026-12-21 (second run)
+
+**Searched:** again web search limited to the job-system domains (Personio, Ashby, Lever, Greenhouse, Workday, Teamtailor, Recruitee, SmartRecruiters), with new titles: BI analyst, data scientist, product/marketing/CRM analyst, Snowflake/Databricks engineer, trainee. Also "hidden/new job boards", student job boards and Reddit-style questions (mostly known boards).
+
+**Added to boards.json (15):** Personio – dida, AERTiCKET, Media Pioneer, HOLY, Digital Charging Solutions (earlier noted as softgarden only; it also has a Personio board), Studyflix, ISCC System, Kaufland e-commerce ("real-digital"), areto, Dataciders, Haeger Consulting; Lever – Netlight; Greenhouse – Via, unybrands; SmartRecruiters – SAP IT Business Systeme. For each one the board or a job page was opened, but mostly as a stored copy (dates in "why", some undated), so single ads may be closed. The feeds/APIs could not be reached from the sandbox; Job Hunter's own test decides.
+
+**Looked at, not added:** JobRad Loop ("jobrad-loop"), prenode, aconium, KI group, comrce, getjet, eClear (Personio) and Arsipa, SGB Starkstrom-Gerätebau (Recruitee) – ads found by search but the pages failed to open, check again; crealytics (Personio, Berlin Data Analyst ad undated, looks old); Phiture (Greenhouse page failed); Payrails, CuspAI, Uncountable (Ashby, location of data roles not readable or no data role); Acumetis (Teamtailor, Hamburg analytics consultant, undated); Customlytics/The Relevance Group, medermis, Homaris, Vamo, Rausgegangen, IT-HAUS (Personio, no data roles in Germany); Brevo (Berlin roles sales only); DYMATRIX, The Quality Group, 1KOMMA5°, Statista (via Arbeitnow or listed).
+
+**Suggested:**
+- rejobs.org – renewable-energy job board, data category in German/English with mostly German jobs (13 on page 1, some over 100 days old), free weekly email per search. robots.txt/terms not checked. Medium-low value; use the email alert.
+- greenish.careers – green jobs, Germany and abroad, English/German, new jobs by email; many ads come from ATS boards already read (Enpal, EcoVadis). robots.txt could not be opened. Low value.
+- remotely.de – remote jobs in Germany (about 173 data engineering), German; email alerts only with Premium (from 19 EUR/month). robots.txt/terms not checked. Low value.
+- tietalent.com – not useful: its FAQ says job seekers cannot apply through it.
+- Code limit, urgent now: scout_boards reads only the first 500 entries of boards.json and the list has 476. About two more runs and new entries are ignored without a warning. Raise the limit.
