@@ -1136,3 +1136,17 @@
 **Suggested:**
 - goausbildung.com – mainly apprenticeships, also some trainee jobs (e.g. PwC Data & AI, links to the employer), pages in English/German; no alerts seen, robots.txt/terms not checked. Low value.
 - Code limit, now urgent: scout_boards reads only the first 500 entries of boards.json and the list has 491. The next run can add only 9 before new entries are ignored without a warning. Raise the limit.
+
+## 2026-12-21 (fourth run)
+
+**Searched:** web search limited to the job-system domains again (Personio, Ashby, Greenhouse, Lever, Workday, Recruitee, Teamtailor, SmartRecruiters): data working students, analytics engineer, BI/data warehouse consultant, trainee 2027. Also "niche job boards", visa-sponsorship job boards and the Germany list on jobboardsearch.com.
+
+**Added to boards.json (8, list now has 499 of the 500 the code reads):** Workday – HENSOLDT; Personio – Thinkport, Cofinpro, Integration Factory, elaboratum, edding, deskbird; Recruitee – BRL Risk Consulting. Opened: the Integration Factory board and one job page each for the others, except HENSOLDT, which was only seen in search results. Four of the pages were stored copies (dates in "why"). No feed/API could be reached from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:** microtech (Personio "microtech", remote/Hargesheim Analytics Engineer, asks for fluent German; next in line when there is room). Page failed, check again: ADAC Pincamp ("adac-pincamp"), accantec ("accantec-group"), nuru, comrce, aconium, Doc Cirrus, Flex Capital (Personio), cbs (Recruitee "cbsconsulting"). RoX Health (Recruitee, Berlin, talent pool only); BIT Capital, exmox, pergolux, KAYAK, GetYourGuide (via Arbeitnow); Mollie (Ashby, location not shown, earlier Amsterdam).
+
+**Suggested:** (robots.txt/terms not checked for any of these)
+- expatjobs.io – jobs for foreigners, 38 results for "data engineer" in Germany (only 2 with that title), pages in English, some jobs need German; free weekly email per search. Low-medium value; use the email alert.
+- visaroles.com and jobs.trythestack.co – visa-sponsorship boards in English, 5 and 6 data engineer jobs in Germany; both offer email alerts. Low value.
+- jobmetasearch.ai – 177 data engineer jobs shown for Germany, full list behind a login, no alerts seen. Low value.
+- Code limit, now reached: scout_boards reads only the first 500 entries of boards.json and the list has 499. The next run can add 1. Raise the limit before anything else.
