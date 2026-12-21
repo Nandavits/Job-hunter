@@ -57,3 +57,22 @@ def test_what_the_email_reader_did_is_shown_in_the_job_details(client):
     user = {"id": me, "daily_tailor_limit": 10, "role": "user", "name": "Nan"}
     text, _ = mcp.call_tool(engine, as_user, user, "job_details", {"job_id": j.uid[:10]})
     assert "History:" in text and "[2026-12-18] INTERVIEW invitation: Nanda x flaconi" in text
+
+
+def test_make_cv_says_so_when_no_cv_will_be_made(client):
+    """make_cv answered 'Making the CV...' for a skipped job, but the worker never makes one (21 Dec 2026)."""
+    c, engine, me, j = _setup(client)
+    with engine.begin() as conn:
+        conn.execute(schema.secrets_table.insert().values(user_id=me, name="ai_key", value="sealed"))
+    user = {"id": me, "daily_tailor_limit": 10, "role": "user", "name": "Nan"}
+    for status, word in (("skipped", "skipped"), ("applied", "applied"), ("rejected", "rejected")):
+        with engine.begin() as conn:
+            conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == j.uid).values(status=status))
+        text, err = mcp.call_tool(engine, as_user, user, "make_cv", {"job_id": j.uid[:10]})
+        assert err and "No CV was made" in text and word in text
+        with engine.connect() as conn:
+            assert conn.execute(select(schema.tasks.c.id).where(schema.tasks.c.kind == "tailor")).first() is None
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == j.uid).values(status="new"))
+    text, err = mcp.call_tool(engine, as_user, user, "make_cv", {"job_id": j.uid[:10]})
+    assert not err and "Making the CV" in text

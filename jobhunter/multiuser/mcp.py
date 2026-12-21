@@ -531,6 +531,9 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                                                         matches.c.posting_uid == r["posting_uid"])).values(**values))
                 return f"{r['title']} – {r['company']} is now '{status}'.", False
             if name == "make_cv":
+                if r.get("status") not in ("new", "prepared"):   # the worker makes a CV only for an open job
+                    return (f"No CV was made: this job is '{r.get('status')}'. A CV is only made for an open job "
+                            f"(new or prepared). The CV of an application that was sent is kept as it is."), True
                 has_key = conn.execute(select(secrets_table.c.name).where(and_(
                     secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).first()
                 if not has_key:
