@@ -3265,6 +3265,116 @@
       "region": "eu",
       "found": "2026-12-20",
       "why": "Hamburg fitness-software company (Magicline, Finion Capital); English, remote-in-Germany data roles: AI-First Data Engineer, AI-First Analytics Engineer, Senior Data Scientist, Customer Operations Data & Insights Specialist (EU Lever board; job page opened, API not, so Job Hunter's own test decides)"
+    },
+    {
+      "name": "NXP Semiconductors (Hamburg/Munich)",
+      "ats": "workday",
+      "host": "nxp.wd3.myworkdayjobs.com",
+      "tenant": "nxp",
+      "site": "careers",
+      "found": "2026-12-21",
+      "why": "Chip maker; English working-student ads: AI/ML Solutions, AI & Security Engineering (Hamburg), Program Analytics & Process Automation. Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "KLA (Weilburg/Dresden)",
+      "ats": "workday",
+      "host": "kla.wd1.myworkdayjobs.com",
+      "tenant": "kla",
+      "site": "Search",
+      "found": "2026-12-21",
+      "why": "Chip-inspection equipment maker with German sites; Working Student for Data Analysis, Student Business Analyst, Azure DevOps Specialist (Dresden). Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Levi Strauss (Dorsten)",
+      "ats": "workday",
+      "host": "levistraussandco.wd5.myworkdayjobs.com",
+      "tenant": "levistraussandco",
+      "site": "External",
+      "found": "2026-12-21",
+      "why": "European logistics hub in Dorsten; Working Student - Data Analyst. Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "BorgWarner (Germany)",
+      "ats": "workday",
+      "host": "borgwarner.wd5.myworkdayjobs.com",
+      "tenant": "borgwarner",
+      "site": "BorgWarner_Careers",
+      "found": "2026-12-21",
+      "why": "Car supplier; English Working Student Data Management Aftermarket (Power BI, Kirchheimbolanden), IT/IoT working students. Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Pierre Fabre (Germany)",
+      "ats": "workday",
+      "host": "pierrefabre.wd3.myworkdayjobs.com",
+      "tenant": "pierrefabre",
+      "site": "External_Career_Site",
+      "found": "2026-12-21",
+      "why": "French pharma/cosmetics group; Berlin Werkstudent Sales Analyst; most data-science roles are in France. Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Agilent (Waldbronn, student jobs)",
+      "ats": "workday",
+      "host": "agilent.wd5.myworkdayjobs.com",
+      "tenant": "agilent",
+      "site": "Agilent_Student_Careers",
+      "found": "2026-12-21",
+      "why": "Lab-instrument maker near Karlsruhe; student site with Waldbronn working-student jobs, few pure data roles so far. Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Statista (Hamburg/Berlin)",
+      "ats": "ashby",
+      "slug": "statista",
+      "found": "2026-12-21",
+      "why": "Slug now confirmed by search: Data Engineer, Data & Analytics Engineer, Senior Data Analyst, Working Student Modeled Data; earlier runs only saw it through Arbeitnow."
+    },
+    {
+      "name": "datasolut (Cologne)",
+      "ats": "personio",
+      "slug": "datasolut-gmbh",
+      "found": "2026-12-21",
+      "why": "Data & AI consultancy; board opened, 11 jobs in Cologne incl. Working Student Data + AI Engineering, Data & AI Engineer, Power BI Consultant, AI thesis"
+    },
+    {
+      "name": "Finanztip (Berlin/Munich)",
+      "ats": "personio",
+      "slug": "finanztip",
+      "found": "2026-12-21",
+      "why": "Consumer-finance publisher; board opened, 11 jobs incl. a Berlin working student in data analysis & financial products (German)"
+    },
+    {
+      "name": "Sungrow Europe (Munich)",
+      "ats": "personio",
+      "slug": "sungrow-emea",
+      "found": "2026-12-21",
+      "why": "Solar inverter maker; O&M Data Engineer in Munich, English C1 required (job page opened)"
+    },
+    {
+      "name": "Entelios (Munich)",
+      "ats": "personio",
+      "slug": "entelios",
+      "found": "2026-12-21",
+      "why": "Energy-flexibility company; Werkstudent Data Analyst Energiemarkt (German). Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "PCS Systemtechnik (Munich)",
+      "ats": "personio",
+      "slug": "pcs-systemtechnik-gmbh",
+      "found": "2026-12-21",
+      "why": "Security/time-recording maker; Werkstudent Data Engineering & Smart Automation with AI focus (German). Seen through web search, board feed not opened (sandbox), so Job Hunter's own test decides"
+    },
+    {
+      "name": "Sandbox Interactive (Berlin)",
+      "ats": "teamtailor",
+      "slug": "sandboxinteractive",
+      "found": "2026-12-21",
+      "why": "Albion Online studio (Stillfront); English Data Engineer in Berlin, hybrid (job page opened)"
+    },
+    {
+      "name": "Nucs AI (Berlin/Munich)",
+      "ats": "recruitee",
+      "slug": "nucsai",
+      "found": "2026-12-21",
+      "why": "Medical-imaging AI start-up; English Data Scientist / Data Engineer, hybrid Berlin/Munich (job page opened)"
     }
   ]
 }

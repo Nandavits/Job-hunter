@@ -1096,3 +1096,16 @@
 **Suggested:**
 - Factorial HR career pages (<company>.factorialhr.de) – now seen twice (OceanScore, IRIS Cologne sports-sponsorship research with data-science working students); a small reader would be needed. Low value.
 - sportstechjobs.com – niche sports-tech board (Sport Alliance, Sportradar, Stats Perform roles); mostly duplicates of ATS boards. Low value.
+
+## 2026-12-21
+
+**Searched:** new angle – web search limited to the job-system domains themselves (myworkdayjobs.com, jobs.ashbyhq.com, jobs.personio.de/.com, teamtailor.com, recruitee.com, greenhouse, lever, smartrecruiters) with data / working-student words; this found far more than general searches, worth repeating with other titles and cities. Also: US software and life-science firms (Agilent, Amgen, Bruker, Trimble, PTC), US industrials (BorgWarner, Adient, Eaton, Cummins), chip makers (NXP, KLA, Micron), property firms (Colliers), tobacco (BAT, Reemtsma), US banks' graduate programmes, "best job sites Germany" lists (only known boards).
+
+**Added to boards.json (14):** Workday – NXP, KLA, Levi Strauss (Dorsten), BorgWarner, Pierre Fabre, Agilent (student site); Ashby – Statista (slug now confirmed); Personio – datasolut, Finanztip, Sungrow Europe, Entelios, PCS Systemtechnik; Teamtailor – Sandbox Interactive; Recruitee – Nucs AI. Opened: the datasolut and Finanztip boards, and job pages of Sungrow, Sandbox Interactive and Nucs AI. The Workday, Statista, Entelios and PCS boards could not be read from the sandbox, so Job Hunter's own test decides; whether those ads are still open was not confirmed.
+
+**Looked at, not added:** Adient (Workday "adient"/"External", Burscheid/Meerane students in quality, process, customs – no data roles); Amgen (Workday "amgen"/"Careers", data internships in the US only; Munich students in procurement/marketing); Trimble (Workday, data roles in the US); Micron (Eightfold, not supported); Colliers (own site on Attrax; Frankfurt Market Intelligence working student); Kyrall, KAYAK, celebrate company, Accurids, StackFuel, Clera (via Arbeitnow or seen before); Appsfactory (Leipzig data ad closed); Talentspring Academy (Personio, Berlin, AI-automation working student only); &effect (Personio, no open jobs); verovis (Personio, page blocked by robots.txt); Relevo, Flex Capital, brayn, Integration Factory (Personio, pages could not be opened or ads look old – check again).
+
+**Suggested:**
+- Limit in the code: bigcompanies.scout_boards reads only the first 500 entries of boards.json; the list now has 461, so new entries will soon be ignored without a warning. Raise the limit.
+- app.the-trackr.com/germany-finance/graduate-programmes – list of finance graduate programmes in Germany for 2027 with deadlines; only the page description could be read, so sign-in, email alerts and robots.txt/terms are not checked. Good for looking by hand; low value for a reader.
+- Two older entries are never used, because bigcompanies._valid refuses their domain endings: Bertrandt (".sap") and BAUHAUS (".info"). Allow both endings (together with ".canon", suggested earlier).
