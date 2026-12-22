@@ -1171,3 +1171,13 @@
 **Looked at, not added:** karriere.bund.de – federal career portal; same kind of ads as service.bund.de (sample: Forschungsverbund Berlin "Data Expert in Eco-Informatics", English, deadline already passed); no alerts or feed seen on the job page. Not a new source.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-22 (third run)
+
+**Searched:** Ashby/Greenhouse data-engineering working-student roles in Berlin; Reddit-style "best job board Germany data analyst English 2026" (only lists of known boards: join.com, findenglish, jobrise, expatrio, jobboardsearch). Hits were already covered or logged (Raisin, MOIA, Delivery Hero, 1KOMMA5°, pergolux, Studyflix, getbaito, workingstudentjobs, aijobs, mynejo, TU Berlin Stellenticket).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** jobijoba.de – aggregator that re-lists ads from other sites (sample: Delivery Hero data-engineering working student, English ad, already covered); offers email alerts; robots.txt could not be opened. Duplicates only, low value.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
