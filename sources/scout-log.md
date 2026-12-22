@@ -1181,3 +1181,13 @@
 **Looked at, not added:** jobijoba.de – aggregator that re-lists ads from other sites (sample: Delivery Hero data-engineering working student, English ad, already covered); offers email alerts; robots.txt could not be opened. Duplicates only, low value.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-22 (fourth run)
+
+**Searched:** eastern Germany again (Leipzig, Dresden, Nürnberg) for data working students and junior data engineers on Personio/Greenhouse; Teamtailor junior data analyst roles in Berlin; German "Jobportal Tipps Berufseinstieg Data Analyst"; Reddit-style "English-speaking data jobs Germany 2026". Hits were already covered or logged (fluege.de/invia, one data, gemma, zenjob, bettermile, pergolux, Alexander Thamm, Staffbase, quo data, Solactive, EXXETA, EPAM, con terra, devjobs, campusjaeger, altjobs.startup-insider, englishjobs, arbeitnow, jobrise, lingoda).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** nextbike (Personio "nextbike", Leipzig/Berlin; open roles are product, quality, treasury, AI director, working students in business/QM – no data roles, ads ask for fluent German). PDSVision (Leipzig, PLM data migration, seen on devjobs only). germanyhandbook.com – guide article, no job board.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
