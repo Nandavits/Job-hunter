@@ -1150,3 +1150,14 @@
 - visaroles.com and jobs.trythestack.co – visa-sponsorship boards in English, 5 and 6 data engineer jobs in Germany; both offer email alerts. Low value.
 - jobmetasearch.ai – 177 data engineer jobs shown for Germany, full list behind a login, no alerts seen. Low value.
 - Code limit, now reached: scout_boards reads only the first 500 entries of boards.json and the list has 499. The next run can add 1. Raise the limit before anything else.
+
+## 2026-12-22
+
+**Searched:** web search limited to the job-system domains again (Ashby, Greenhouse, Workday, Personio, Teamtailor, Recruitee) for Berlin data analysts/analytics engineers, data working students in Germany and junior data roles in Hamburg/Munich/Cologne; German "Jobbörse Data Analyst Berufseinstieg" posts. Almost every hit was a company Job Hunter already reads (gemma, Aroundhome, MRGE, one data, think-cell, Berlin Brands, KNIME, Studyflix, intermate, Almedia) or an aggregator.
+
+**Added to boards.json:** nothing. The list has 499 entries and bigcompanies.scout_boards reads only the first 500, so only one more would be used; nothing found this run was worth that last slot.
+
+**Looked at, not added:** Mirakl (Greenhouse "mirakl", Munich office; an English Business Analyst working-student ad from 2025 is still online, but the board now shows no data roles in Germany – add once the limit is raised); SCAYLE (Hamburg/Berlin data analyst and data engineer roles; jobs seem to run through the ABOUT YOU SmartRecruiters board already listed, own pages on scayle.com – SmartRecruiters API not reachable from the sandbox to confirm); simplesurance, adjoe, TK Elevator, jobrise.io, wearedevelopers (seen before). microtech (Personio) is still next in line.
+
+**Suggested:**
+- Code limit reached: raise the 500-entry cap in bigcompanies.scout_boards (and allow the ".sap"/".info"/".canon" host endings suggested earlier). Until then the scout cannot add sites that Job Hunter will use.
