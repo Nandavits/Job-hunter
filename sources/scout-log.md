@@ -1161,3 +1161,13 @@
 
 **Suggested:**
 - Code limit reached: raise the 500-entry cap in bigcompanies.scout_boards (and allow the ".sap"/".info"/".canon" host endings suggested earlier). Until then the scout cannot add sites that Job Hunter will use.
+
+## 2026-12-22 (second run)
+
+**Searched:** Ashby/Greenhouse working-student data roles in Berlin; German "Jobbörsen für Data Analysten" lists; Reddit-style "English job board Germany data analyst"; public-sector data scientist portals (Bund); junior data engineer on Recruitee/Teamtailor. Every hit was already covered or logged (MOIA, think-cell, Shopware, Cardmarket, DigitalService, reeeliance, DCMN, englishjobs, builtin, aijobs, jobvector, getbaito, workingstudentjobs, heyjobs, jobteaser, service.bund.de).
+
+**Added to boards.json:** nothing (list still at 499 of the 500 the code reads).
+
+**Looked at, not added:** karriere.bund.de – federal career portal; same kind of ads as service.bund.de (sample: Forschungsverbund Berlin "Data Expert in Eco-Informatics", English, deadline already passed); no alerts or feed seen on the job page. Not a new source.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
