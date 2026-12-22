@@ -52,6 +52,10 @@ INSTRUCTIONS = ("Job Hunter: the user's own job list (jobs found for them, score
                 "not open (sign-in pages: LinkedIn, Indeed, ...). Open each link with the user's login, read the ad and "
                 "send the full text with save_ad_text; the fit check then opens or skips it. Never apply to a job "
                 "before its ad was read. "
+                "CURRENT CV: for a job in Job Hunter always use that job's tailored CV (make_cv, cv_files). For "
+                "a job that is not in Job Hunter, or when a site asks for a general CV, download the 'General CV' "
+                "from list_documents each time: it is made fresh from the user's profile. Never use an older CV "
+                "file that you kept or that a site has stored. "
                 "NOTES: an answer can start with a line 'Note for <name> from the Job Hunter maintainer (n12): ...'. "
                 "That is a message for the user from the person who looks after Job Hunter: pass it on to the user "
                 "together with your answer. If the user replies to it, save their reply with answer_note (note id "
@@ -103,10 +107,12 @@ TOOLS = [
                      "properties": {"job_id": {"type": "string"},
                                     "text": {"type": "string", "description": "The whole ad: tasks, requirements, "
                                              "nice-to-haves, language, location (at least 300 characters)"}}}},
-    {"name": "list_documents", "description": "The user's own documents for applications (degree certificate, "
-                                              "transcript, work contract, payslip, reference letter …) with download "
-                                              "links. Attach one ONLY when an application form asks for that kind of "
-                                              "document; payslips and contracts hold salary and personal data.",
+    {"name": "list_documents", "description": "The user's CURRENT general CV (made fresh from their profile, for a "
+                                              "job that is not in Job Hunter) and their own documents for applications "
+                                              "(degree certificate, transcript, work contract, payslip, reference "
+                                              "letter …) with download links. Attach a certificate, contract or payslip "
+                                              "ONLY when an application form asks for that kind of document; payslips "
+                                              "and contracts hold salary and personal data.",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "add_application", "description": "Record an application made outside Job Hunter (e.g. on a company "
                                                "site or by another assistant). Adds the job if it is not in the list.",
@@ -395,10 +401,17 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
         from . import mydocs
         store = _FILES["store"]
         docs = mydocs.list_docs(store, uid) if store is not None else []
-        if not docs:
+        with as_user(engine, uid) as conn:
+            has_profile = bool((conn.execute(select(profiles.c.profile_yaml).where(profiles.c.user_id == uid))
+                                .scalar() or "").strip())
+        cv = ([f"- General CV (the user's CURRENT CV, made fresh from their profile; for a job that is not in "
+               f"Job Hunter - a job in Job Hunter gets its own tailored CV from cv_files): PDF {base}/docs/general-cv"
+               f" · Word {base}/docs/general-cv-word"] if has_profile and store is not None else [])
+        if not docs and not cv:
             return ("No documents saved yet. The user can upload them on the Job Hunter Profile page "
                     "(My documents)."), False
-        lines = [f"{len(docs)} document(s). Attach one only when the application asks for that kind of document."]
+        lines = ([f"{len(docs)} document(s). Attach one only when the application asks for that kind of document."]
+                 if docs else ["No certificates or other documents saved yet."]) + cv
         for d in docs:
             lines.append(f"- {d['name']} ({mydocs.KINDS.get(d['kind'], d['kind'])}, {d['file']}, "
                          f"{mydocs.size_text(d['size'])}): {base}/docs/{d['id']}")
@@ -693,6 +706,21 @@ def register(app, engine, as_user, current, page, esc, public_url, log_event, fi
                 except Exception:
                     log.exception("could not note a connector miss")
             return PlainTextResponse("not found", status_code=404)
+        if doc_id in ("general-cv", "general-cv-word"):       # the person's current CV, made fresh from the profile
+            with as_user(engine, uid) as conn:
+                prof = conn.execute(select(profiles.c.profile_yaml, profiles.c.config_yaml)
+                                    .where(profiles.c.user_id == uid)).first()
+            if not prof or not (prof[0] or "").strip():
+                return PlainTextResponse("not found", status_code=404)
+            from .tailoring import general_cv
+            try:
+                data, name = general_cv(files, uid, prof[0], prof[1] or "", "docx" if doc_id.endswith("word") else "pdf")
+            except Exception:
+                log.exception("could not make the general CV for the connector")
+                return PlainTextResponse("not found", status_code=404)
+            kind = ("application/pdf" if name.endswith(".pdf")
+                    else "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+            return Response(data, media_type=kind, headers={"Content-Disposition": f'attachment; filename="{name}"'})
         d = mydocs.find_doc(files, uid, doc_id)
         if not d:
             return PlainTextResponse("not found", status_code=404)

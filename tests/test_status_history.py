@@ -141,3 +141,33 @@ def test_general_cv_needs_a_login_and_a_profile(client):
         conn.execute(schema.profiles.delete())
     r = c.get("/account/cv", follow_redirects=False)
     assert r.status_code == 303 and "profile" in r.headers["location"].lower()
+
+
+def test_the_assistant_gets_the_general_cv_through_list_documents(client):
+    """Muse had no way to get the current CV for a job outside Job Hunter and may keep using an old file."""
+    import io
+    import re as _re
+    from docx import Document
+    from fastapi.testclient import TestClient
+    c, engine, me, j = _setup(client)
+    with engine.begin() as conn:
+        conn.execute(schema.profiles.update().values(profile_yaml=FULL_PROFILE))
+    muse = _re.search(r"/mcp/([\w-]+)</code>", c.post("/account/mcp", data={"name": "Muse"}).text).group(1)
+    bare, head = TestClient(c.app), {"Authorization": f"Bearer {muse}"}
+    out = bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                "params": {"name": "list_documents", "arguments": {}}}).json()
+    text = out["result"]["content"][0]["text"]
+    assert "General CV" in text and "/mcp/docs/general-cv" in text and "/mcp/docs/general-cv-word" in text
+    assert muse not in text and not out["result"]["isError"]
+    word = bare.get("/mcp/docs/general-cv-word", headers=head)
+    assert word.status_code == 200 and "wordprocessingml" in word.headers["content-type"]
+    assert "Found a data gap" in "\n".join(p.text for p in Document(io.BytesIO(word.content)).paragraphs)
+    assert bare.get("/mcp/docs/general-cv", headers=head).status_code == 200
+    assert bare.get("/mcp/docs/general-cv").status_code == 404                  # no secret: nothing
+    assert bare.get("/mcp/docs/general-cv", headers={"Authorization": "Bearer wrong"}).status_code == 404
+    with engine.begin() as conn:                                                # no profile: no general CV offered
+        conn.execute(schema.profiles.delete())
+    out = bare.post("/mcp", headers=head, json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                                "params": {"name": "list_documents", "arguments": {}}}).json()
+    assert "General CV" not in out["result"]["content"][0]["text"]
+    assert bare.get("/mcp/docs/general-cv", headers=head).status_code == 404
