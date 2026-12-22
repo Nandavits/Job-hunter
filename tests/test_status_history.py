@@ -8,6 +8,34 @@ from jobhunter.multiuser.schema import as_user
 from test_multiuser import CONFIG, PROFILE, client, env, job, run_match, save_postings, sign_up  # noqa: F401
 
 
+FULL_PROFILE = """personal:
+  first_name: Asha
+  last_name: Rao
+  city: Berlin
+default_title: Analytics Engineer
+default_summary: Analytics engineer with two years of experience.
+experience:
+  - title: Data Analyst
+    company: Northwind GmbH
+    location: Berlin
+    dates: Jan 2025 - Present
+    bullets:
+      - text: Found a data gap across 14 quarters and traced it to the import code.
+        tags: [sql, data quality]
+      - text: Built 40 dashboards for the finance team.
+        tags: [bi]
+      - text: Wrote the documentation.
+        tags: [docs]
+skills:
+  Languages: [SQL, Python]
+education:
+  - degree: M.Sc. Data Science
+    school: Example University
+    dates: 2022 - 2024
+languages: [English (Fluent)]
+"""
+
+
 def _setup(client):
     c, engine, tmp = client
     sign_up(c, tmp)
@@ -76,3 +104,40 @@ def test_make_cv_says_so_when_no_cv_will_be_made(client):
         conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == j.uid).values(status="new"))
     text, err = mcp.call_tool(engine, as_user, user, "make_cv", {"job_id": j.uid[:10]})
     assert not err and "Making the CV" in text
+
+
+def test_my_general_cv_can_be_downloaded_without_a_job_or_an_ai_key(client):
+    """With no open job there was no way to see what a CV made from the saved profile looks like (22 Dec 2026)."""
+    import io
+    import shutil
+    from docx import Document
+    c, engine, me, j = _setup(client)                       # profile saved, no AI key saved
+    with engine.begin() as conn:
+        conn.execute(schema.profiles.update().values(profile_yaml=FULL_PROFILE))
+    r = c.get("/account/cv?format=docx")
+    assert r.status_code == 200 and "wordprocessingml" in r.headers["content-type"]
+    assert "attachment" in r.headers["content-disposition"] and ".docx" in r.headers["content-disposition"]
+    doc = Document(io.BytesIO(r.content))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "Asha Rao" in text and "Analytics Engineer" in text and "Northwind GmbH" in text
+    strongest, second, weakest = (text.index("Found a data gap"), text.index("Built 40 dashboards"),
+                                  text.index("Wrote the documentation"))
+    assert strongest < second < weakest                     # the person's own order: strongest first
+    with engine.connect() as conn:                          # nothing was queued, counted or charged
+        assert conn.execute(select(schema.tasks.c.id).where(schema.tasks.c.kind == "tailor")).first() is None
+        assert conn.execute(select(schema.usage.c.count)).first() is None
+    r = c.get("/account/cv")                                # PDF by default, Word when this machine cannot convert
+    assert r.status_code == 200
+    if shutil.which("soffice") or shutil.which("libreoffice"):
+        assert r.headers["content-type"] == "application/pdf" and r.content[:4] == b"%PDF"
+    assert 'href="/account/cv"' in c.get("/account").text
+
+
+def test_general_cv_needs_a_login_and_a_profile(client):
+    c, engine, tmp = client
+    assert c.get("/account/cv", follow_redirects=False).status_code in (302, 303)       # not signed in
+    sign_up(c, tmp)
+    with engine.begin() as conn:
+        conn.execute(schema.profiles.delete())
+    r = c.get("/account/cv", follow_redirects=False)
+    assert r.status_code == 303 and "profile" in r.headers["location"].lower()

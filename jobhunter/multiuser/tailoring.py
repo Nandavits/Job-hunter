@@ -121,6 +121,40 @@ def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn
 
 
 
+def general_cv(files, user_id: str, profile_yaml: str, config_yaml: str, fmt: str = "pdf",
+               documents_fn=None) -> tuple[bytes, str]:
+    """The person's CV as it stands in their profile, for no particular job: no AI call, nothing counted.
+    Their own bullet order is kept (they put the strongest first). Returns (file content, file name);
+    a PDF when asked for and this machine can make one, otherwise the Word file."""
+    from ..documents import make_documents
+    from ..tailor import fallback
+    documents_fn = documents_fn or make_documents
+    settings = user_settings(profile_yaml, config_yaml)
+    profile = settings.profile
+    title = str(profile.get("default_title") or "")
+    job = {"title": title, "company": "", "location": "", "url": "", "language": "en", "description": ""}
+    t = fallback(profile, job)
+    if title:
+        t.title = title
+    t.bullet_order = {i: list(range(len(exp.get("bullets") or [])))
+                      for i, exp in enumerate(profile.get("experience") or [])}
+    with tempfile.TemporaryDirectory() as tmp:
+        photo = f"users/{user_id}/photo/cv.jpg"
+        personal = dict(profile.get("personal") or {})
+        if files.exists(photo):
+            (Path(tmp) / "photo").mkdir()
+            (Path(tmp) / "photo" / "photo.jpg").write_bytes(files.get(photo))
+            personal["photo"] = str(Path(tmp) / "photo" / "photo.jpg")
+        else:
+            personal.pop("photo", None)
+        docs = documents_fn({**profile, "personal": personal}, t, job, Path(tmp), make_pdf=(fmt == "pdf"))
+        path = docs.get("cv_pdf") if fmt == "pdf" else None
+        if not path or not Path(path).exists():
+            path = docs["cv_docx"]
+        who = "_".join(str(personal.get(k) or "").split()[0] for k in ("first_name", "last_name") if personal.get(k))
+        return Path(path).read_bytes(), f"CV_{who or 'me'}{Path(path).suffix}"
+
+
 def auto_allowance(engine, user_id: str) -> int:
     with engine.connect() as conn:
         n = conn.execute(select(users.c.auto_cvs).where(users.c.id == user_id)).scalar()

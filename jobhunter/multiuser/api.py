@@ -1043,6 +1043,10 @@ def create_app(engine=None, files=None, box=None, http=None):
           <div class="card"><h3>Search now</h3><p class="muted">Scores the newest jobs for you right away
           (the full search for everybody runs every 30 minutes).</p>
           <form method="post" action="/account/search-now"><button>Search now</button></form></div>
+          <div class="card"><h3>Your CV</h3><p class="muted">Your CV as this profile gives it, for no particular job
+          (your own order of points, no AI, nothing counted). CVs for a job are tailored to its ad.</p>
+          <p><a class="btn g" href="/account/cv">Download my CV (PDF)</a>
+          <a class="btn g" href="/account/cv?format=docx">Word</a></p></div>
           <div class="card"><h3>Your data</h3><p><a class="btn g" href="/account/export">Download all my data</a></p>
           <form method="post" action="/logout-everywhere"><button class="btn g">Sign out on all devices</button></form>
           <form method="post" action="/account/delete"><p class="muted">Delete my account: all jobs, documents,
@@ -1482,6 +1486,30 @@ def create_app(engine=None, files=None, box=None, http=None):
         return RedirectResponse("/account?msg=" + quote(
             "Pocket now applies by itself at 8, 13 and 18 o'clock." if enabled else "Pocket no longer applies by itself."),
             status_code=303)
+
+    @app.get("/account/cv")
+    def my_general_cv(request: Request, format: str = "pdf"):
+        """The CV as the saved profile gives it, for no particular job (no AI call): to check and to keep."""
+        user = current(request)
+        if not user:
+            return go_login()
+        with as_user(engine, user["id"]) as conn:
+            prof = conn.execute(select(profiles.c.profile_yaml, profiles.c.config_yaml)
+                                .where(profiles.c.user_id == user["id"])).first()
+        if not prof or not (prof[0] or "").strip():
+            return RedirectResponse("/account?err=" + quote("Save your profile first, then the CV can be made."),
+                                    status_code=303)
+        from .tailoring import general_cv
+        try:
+            data, name = general_cv(files, user["id"], prof[0], prof[1] or "", "docx" if format == "docx" else "pdf")
+        except Exception:
+            log.exception("could not make the general CV")
+            return RedirectResponse("/account?err=" + quote("The CV could not be made from this profile. Check the "
+                                                            "profile text for a mistake."), status_code=303)
+        kind = ("application/pdf" if name.endswith(".pdf")
+                else "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        return Response(data, media_type=kind, headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                                        "Cache-Control": "private, no-store"})
 
     @app.get("/account/photo")
     def show_photo(request: Request):
