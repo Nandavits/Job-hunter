@@ -1191,3 +1191,15 @@
 **Looked at, not added:** nextbike (Personio "nextbike", Leipzig/Berlin; open roles are product, quality, treasury, AI director, working students in business/QM – no data roles, ads ask for fluent German). PDSVision (Leipzig, PLM data migration, seen on devjobs only). germanyhandbook.com – guide article, no job board.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-23
+
+**Searched:** "Trainee Data Analytics 2027" programmes; Reddit-style "English data analyst jobs Germany job board 2026"; Ashby/Lever/EU-Greenhouse analytics-engineer (dbt) roles in Germany; Recruitee/Teamtailor BI/Power BI working students in Düsseldorf, Cologne and Stuttgart. Hits were almost all covered or logged (Deloitte, goausbildung, englishjobs, builtin, heyjobs, aijobs, wearedevelopers, arbeitnow, campusjaeger, studyflix, Eraneos, coac, 1KOMMA5°, Almedia, pergolux, Rabot Energy on Rippling).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** thyssenkrupp (jobs.thyssenkrupp.com, sample "Werkstudent:in Data Scientist im Controlling / Power BI", Essen, German ad, posted 2026-07-28). Own job portal; no ATS markers on the page, and a SuccessFactors RSS feed could not be checked from the sandbox (host blocked). Workwise/jobgether/seedtable: re-posts only.
+
+**Suggested:**
+- thyssenkrupp (jobs.thyssenkrupp.com) – large Ruhr employer with data/BI working-student and controlling-analytics roles, mostly German ads; if the host answers /services/rss/job/, add it to SF_DOMAINS, otherwise it needs a custom reader. robots.txt not checked, no alerts seen.
+- Raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
