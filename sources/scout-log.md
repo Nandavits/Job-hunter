@@ -1213,3 +1213,13 @@
 **Looked at, not added:** AMBOSS (careers.amboss.com is a WordPress site on its own domain with no ATS markers; 12 roles, none in data now). faruse.com – English-jobs board for Europe; the Berlin data-analysis page showed "0 total jobs" and only a newsletter, no real alerts. Not worth reading.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-23 (third run)
+
+**Searched:** Personio/Ashby/Greenhouse/Lever data-engineering working students in Berlin; junior data analyst / BI working students around Frankfurt, Mannheim and Karlsruhe; German "Traineeprogramm Data Analytics 2027"; Reddit-style "which job sites worked for English data analyst jobs in Germany". Hits were already covered or logged (Doc Cirrus, dida, Clera, ADAC Pincamp, brayn, dataciders, Datasolut, KNIME, 1KOMMA5°, statworx, one data, INERATEC, ZweiDigital, Deloitte, DKB, MAN, Telekom, cbs, englishjobs, builtin, join.com, tryapplynow, teamblind, get-in-it, aijobs, devjobs).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** IFA Berlin (Personio "ifa-berlin", Werkstudent AI & Automation in customer experience, asks for very good German; no data roles). feki.de – Bamberg regional job board (sample: atrain GmbH "Werkstudent Business & Data Analyst", Bamberg/remote, fluent German; no alerts or feed seen). Low value.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
