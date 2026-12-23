@@ -1223,3 +1223,13 @@
 **Looked at, not added:** IFA Berlin (Personio "ifa-berlin", Werkstudent AI & Automation in customer experience, asks for very good German; no data roles). feki.de – Bamberg regional job board (sample: atrain GmbH "Werkstudent Business & Data Analyst", Bamberg/remote, fluent German; no alerts or feed seen). Low value.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-23 (fourth run)
+
+**Searched:** Ashby/EU-Greenhouse junior data analyst roles in Berlin; German "Jobbörse für Datenanalysten Empfehlung"; Hamburg data-engineering working students (English, Personio); insurers and utilities with data-analytics working students (Versicherungskammer Bayern, die Bayerische, E.ON, BSH, Zurich). Hits were already covered or logged (Planet Labs, gemma, AMBOSS, 1KOMMA5°, Statista, Biesterfeld, SPORTFIVE, shipzero, The Quality Group, AgentixLake, Crossnative, englishjobs, altjobs, wearedevelopers, builtin, seedtable, jobvector, stellenmarkt, tietalent, remotely, jobijoba, workingstudentjobs, studyflix, goausbildung, get-in-it, mein-check-in.de).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** die Bayerische (Munich insurer; working-student analysis roles reach Job Hunter via Arbeitnow, own ATS not found). globalsportsjobs.com – sports-industry job board (re-lists e.g. SPORTFIVE's Hamburg data-engineering working student, already covered); job page redirected to the list, not checked further. Low value.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
