@@ -1203,3 +1203,13 @@
 **Suggested:**
 - thyssenkrupp (jobs.thyssenkrupp.com) – large Ruhr employer with data/BI working-student and controlling-analytics roles, mostly German ads; if the host answers /services/rss/job/, add it to SF_DOMAINS, otherwise it needs a custom reader. robots.txt not checked, no alerts seen.
 - Raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-23 (second run)
+
+**Searched:** Ashby junior data-engineer roles in Berlin; EU-Greenhouse data working students in Munich/Hamburg; Lever data-analyst roles in Berlin; graduate data-analytics programmes for 2027 (only university master's programmes came up); Reddit-style "which job sites found a data analyst job in Berlin in English". Hits were already covered or logged (Cardmarket, DCMN, 1KOMMA5°, Alexander Thamm, Capgemini, Building Radar, Talon.One, ramp106, Sinnkontor, Wikimedia Deutschland/softgarden, englishjobs, builtin, aijobs, arbeitnow, wearedevelopers, altjobs, mynejo, seedtable).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** AMBOSS (careers.amboss.com is a WordPress site on its own domain with no ATS markers; 12 roles, none in data now). faruse.com – English-jobs board for Europe; the Berlin data-analysis page showed "0 total jobs" and only a newsletter, no real alerts. Not worth reading.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
