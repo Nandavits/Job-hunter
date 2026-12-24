@@ -405,8 +405,8 @@ def build_letter(profile: dict, t: Tailoring, job: dict, path: Path) -> Path:
     w.rule_below(p, space_pt=4)
 
     de = getattr(t, "language", "en") == "de"
-    company = job.get("company") or ("Personalabteilung" if de else "Hiring Team")
-    w.para([(f"{company} – {'Personalabteilung' if de else 'Hiring Team'}", {"bold": True})], before=18)
+    company, team = (job.get("company") or "").strip(), "Personalabteilung" if de else "Hiring Team"
+    w.para([(f"{company} – {team}" if company else team, {"bold": True})], before=18)
     if job.get("location"):
         w.para([job["location"].split(",")[0]])
     today = date.today()
@@ -415,7 +415,7 @@ def build_letter(profile: dict, t: Tailoring, job: dict, path: Path) -> Path:
     w.para([f"{me.get('city', 'Berlin')}, {when}"], align=WD_ALIGN_PARAGRAPH.RIGHT, before=6, after=12)
     subject = f"Bewerbung als {job.get('title', '')}" if de else f"Application – {job.get('title', '')}"
     w.para([(subject, {"bold": True})], after=12)
-    w.para(["Sehr geehrte Damen und Herren," if de else f"Dear {company} Hiring Team,"], after=8)
+    w.para(["Sehr geehrte Damen und Herren," if de else f"Dear {company} Hiring Team," if company else "Dear Hiring Team,"], after=8)
     for n, text in enumerate(t.letter_paragraphs):
         if de and n == 0 and text[:1].isupper() and not re.match(r"^(Ich|Ihre?|Sie|Mit|Als|Seit|Durch|Bei)\b", text):
             text = text[:1].lower() + text[1:]          # follows "Sehr geehrte Damen und Herren,"

@@ -170,6 +170,8 @@ def fallback(profile: dict, job: dict) -> Tailoring:
     matched = [s.split(" (")[0] for cat in skills.values() for s in cat if _skill_in(job_text, s)]
     matched = list(dict.fromkeys(m.replace("Apache ", "") for m in matched))[:5] or ["SQL", "dbt", "Airflow"]
     gaps = gaps_for(job_text, profile)
+    from .similar import comparable_lines, pairs_in_ad
+    alike = comparable_lines(pairs_in_ad(profile, f"{job.get('title', '')}\n{job.get('description', '')}"))[:2]
 
     company = job.get("company") or "your company"
     title = job.get("title") or "this"
@@ -186,9 +188,7 @@ def fallback(profile: dict, job: dict) -> Tailoring:
             f"{edu.get('school', '')}, and this internship fits what I am learning: {_join(matched)}.",
             " ".join(f"In my project {p['name']} ({p.get('stack', '')}), I {sentence(p['bullet']).rstrip('.')}."
                      for p in projects) or "In my course projects I work with these tools every week.",
-            "I learn new tools quickly, I test my work carefully, and I ask questions early." + (
-                f" {_join(gaps[:3])} would be new to me, and I would like to learn them during the internship."
-                if gaps else ""),
+            "I learn new tools quickly, I test my work carefully, and I ask questions early.",
             f"I am based in {city}. I would be glad to talk about the internship in an interview.",
         ]
         return Tailoring(
@@ -217,9 +217,7 @@ def fallback(profile: dict, job: dict) -> Tailoring:
         work,
         "I check data against its sources before it reaches stakeholders, and I explain results "
         "in plain language to the people who use them." + (
-            f" {_join(gaps[:3])} would be new to me, "
-            "but the concepts carry over directly from my current work and I pick up new tools quickly."
-            if gaps else ""),
+            f" I work with {_join(alike)}." if alike else ""),
         f"I am based in {city}{', ' + _lower_first(profile['relocation'].rstrip('.')) + ',' if profile.get('relocation') else ''} "
         f"and I work in English. I would be glad to talk about the role in an interview.",
     ]
@@ -240,14 +238,23 @@ SYSTEM_PROMPT = """You tailor a candidate's CV and cover letter to one job ad.
 
 Hard rules:
 - Use ONLY facts in the candidate profile. Never invent tools, employers, numbers, degrees or results.
-- You may reorder and rephrase. You may say a tool from the job ad is new to the candidate, honestly.
+- You may reorder and rephrase.
+- THE LETTER SELLS WHAT FITS. Never write what the candidate has not done, does not know or lacks: no "main gap", no
+  "I have not used ...", no "... is new to me", no "my closest work is ...", no comparison with the years asked for.
+  The recruiter has the CV; leave a gap out silently and use the space for one more concrete result. Never claim the
+  missing thing either. The only way to name a tool the candidate lacks is the comparable form below.
+- The reader must never see how the letter was made: never mention that the ad (or its text) is short, cut off or
+  gives few details, the job title as your source, a job alert, "my profile", or missing information. If the ad is
+  short, write about the kind of work the role stands for and the candidate's results.
+- Never raise a doubt about the location, relocation, remote work or start date.
+- Mention the candidate's German level only if the ad asks for German; then state the real level once, plainly.
 - Name every tool the ad asks for that the candidate really has in the summary or the letter, using
   the ad's own wording (e.g. "Postgres" if the ad says Postgres), so recruiters and ATS filters find it.
   Never list a tool the candidate does not have as a skill.
 - SIMILAR TOOLS (given in <similar_tools>): the ad asks for a tool the candidate does not have, but the candidate
   uses a comparable one. You may name the ad's tool ONLY together with that honesty in the same sentence, e.g.
   "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow
-  every day and can be productive in Dagster quickly". In bullet_rewrites: add "(comparable to <ad tool>)" right
+  every day, comparable to Dagster". In bullet_rewrites: add "(comparable to <ad tool>)" right
   after the candidate's own tool in the 2-3 bullets where that tool does the job the ad describes, e.g. "Built ELT
   pipelines in Airflow (comparable to Dagster) ...". Never write it as the candidate's own skill, never in the
   CV title. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
@@ -257,8 +264,8 @@ Hard rules:
 - Summary: 55-85 words, third-person-free CV style (no "I"), leading with what this job cares about most.
 - Cover letter: exactly 4 paragraphs, 230-320 words total, in English, no greeting or sign-off lines.
   Paragraph 1: why this role/company (specific to the ad). Paragraph 2: strongest matching evidence
-  from the profile. Paragraph 3: further fit + honest note on the main gap, if any. Paragraph 4: based
-  in the candidate's city, works in English, wants to discuss.
+  from the profile. Paragraph 3: a second, different piece of evidence for what this role needs. Paragraph 4:
+  based in the candidate's city, works in English, wants to discuss.
 - bullet_order: one entry per experience: {"experience": index, "order": bullet indices from most to least
   relevant}. Include every bullet index.
 - bullet_rewrites: for the 6-8 MOST relevant bullets, the same bullet rephrased in the ad's vocabulary so a
@@ -459,8 +466,8 @@ GERMAN_RULES = """
 LANGUAGE: The job ad is German, so write title, summary and cover_letter in professional German
 (the letter in first person, addressing the company formally; no greeting or sign-off lines; paragraph 1 must
 start with a lowercase word because it follows "Sehr geehrte Damen und Herren,"). Paragraph 4: the candidate's city
-and their real German level from the profile's languages (never claim more), and that they look forward to an
-interview.
+and their real German level from the profile's languages (once, plainly, never claim more), and that they look forward
+to an interview.
 """
 
 
@@ -561,6 +568,30 @@ def german_cv_texts(profile: dict, client=None, model: str = "claude-sonnet-5-5"
     return {k: cache[v] for k, v in english.items() if v in cache}
 
 
+MIN_LETTER_WORDS = 110
+
+
+def _repair(result: Tailoring, base: Tailoring, profile: dict, asks_german: bool) -> None:
+    """The AI kept a sentence it was told to leave out: take out only that. The tailored CV stays; before, one such
+    sentence in the letter replaced the whole CV by the standard one."""
+    from .letter import strip_weak
+    from .similar import check_claims
+    notes = []
+    if check_claims({"title": result.title}, profile):
+        result.title = base.title
+    if check_claims({"summary": result.summary}, profile):
+        result.summary = base.summary
+        notes.append("summary")
+    kept = strip_weak(result.letter_paragraphs, asks_german, also=lambda s: bool(check_claims({"letter": s}, profile)))
+    if len(kept) >= 3 and sum(len(p.split()) for p in kept) >= MIN_LETTER_WORDS:
+        result.letter_paragraphs = kept
+    else:
+        result.letter_paragraphs = base.letter_paragraphs
+        notes.append("letter")
+    if notes:
+        result.note = f"Standard {' and '.join(notes)} used: the AI's text named a tool you do not have or a gap"
+
+
 def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-sonnet-5-5",
            client=None, language: str = "en") -> Tailoring:
     from .config import normalize_profile
@@ -569,7 +600,10 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
     from .similar import check_claims, comparable_lines, keyword_report, pairs_in_ad
     pairs = pairs_in_ad(profile, f"{job.get('title', '')}\n{job.get('description', '')}")
     base.similar = comparable_lines(pairs)
-    base.keyword_report = keyword_report(base.requirements, pairs)
+    base.keyword_report = keyword_report(base.requirements, pairs, base.skill_priority)
+    from .filters import german_ask
+    from .letter import weak_sentences
+    asks_german = language == "de" or bool(german_ask(job.get("title") or "", job.get("description") or "")[0])
     if not (api_key or client):
         return base
     try:
@@ -600,7 +634,7 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
         for attempt in range(3):             # retry if no result came back, or AI phrases slipped in
             system = SYSTEM_PROMPT.replace("in English, no greeting", "no greeting") + \
                 (GERMAN_RULES if language == "de" else "")
-            msg = client.messages.create(model=model, max_tokens=2500,
+            msg = client.messages.create(model=model, max_tokens=4000,
                                          system=system, tools=[TAILORING_TOOL],
                                          tool_choice={"type": "auto"},   # forcing a tool is not supported by every model
                                          messages=messages)
@@ -625,15 +659,13 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             found = problems(" ".join([result.summary, *result.letter_paragraphs]))
             claims = check_claims({"title": result.title, "summary": result.summary,
                                    "letter": "\n".join(result.letter_paragraphs)}, profile)
-            found = found + claims
+            weak = weak_sentences(result.letter_paragraphs, asks_german)
+            found = found + claims + [f'"{s[:140]}" ({why}: leave it out, write about what fits)' for why, s in weak[:6]]
             if result.engine != "claude":
                 found = found + ["(the cover_letter field was missing: return all 4 paragraphs)"]
-            if claims and attempt >= 2:              # third time still a tool the candidate does not have
-                log.warning("AI CV for %s still claims %s: using the safe standard version", job.get("company"), claims)
-                base.note = "Standard CV used: the AI version named a tool you do not have (" + \
-                    "; ".join(c.split(":")[0] for c in claims)[:200] + ")"
-                base.keyword_report = keyword_report(result.requirements, pairs)   # the AI read the ad well
-                return base
+            if (claims or weak) and attempt >= 2:    # third time still there: take out just those sentences
+                _repair(result, base, profile, asks_german)
+                break
             if not found or attempt == 2:
                 break
             log.info("Rewriting letter for %s without: %s", job.get("company"), ", ".join(found))
@@ -642,9 +674,9 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
                 *([{"role": "user", "content": [{"type": "tool_result", "tool_use_id": b.id,
                                                  "content": "Rejected: " + ", ".join(found) +
                                                  ". Rewrite everything plainly with facts only. A tool the candidate "
-                                                 "does not have may appear ONLY in a sentence that says so, e.g. "
-                                                 "'I work with PostgreSQL, comparable to Snowflake' or 'I have not "
-                                                 "used AWS yet; I run my pipelines on Google Cloud'. Then call the "
+                                                 "does not have may appear ONLY in the comparable form, e.g. 'I work "
+                                                 "with PostgreSQL, comparable to Snowflake'; otherwise do not name "
+                                                 "it. Do not write what the candidate has not done. Then call the "
                                                  "tool again."}
                                                 for b in msg.content if getattr(b, "type", "") == "tool_use"]}]
                   if any(getattr(b, "type", "") == "tool_use" for b in msg.content) else
@@ -655,7 +687,7 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
         result.summary = tidy(result.summary)
         result.letter_paragraphs = [tidy(p) for p in result.letter_paragraphs]
         result.similar = comparable_lines(pairs)
-        result.keyword_report = keyword_report(result.requirements, pairs)
+        result.keyword_report = keyword_report(result.requirements, pairs, base.skill_priority)
         return result
     except Exception as exc:
         log.warning("AI tailoring failed (%s); using rule-based version", exc)

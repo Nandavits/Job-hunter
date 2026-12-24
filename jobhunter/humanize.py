@@ -108,7 +108,7 @@ def humanize(text: str, profile: dict | None = None, api_key: str = "", model: s
                 msg = client.messages.create(model=model, max_tokens=2000, system=SYSTEM,
                                              messages=[{"role": "user", "content": prompt}])
                 out = "".join(getattr(b, "text", "") for b in msg.content).strip()
-                out = re.sub(r"^<text>\s*|\s*</text>$", "", out).strip()
+                out = re.sub(r"</?(?:text|rewrite|rewritten|rewritten_text|output|answer|letter)>", "", out).strip()
                 if not out or len(out) < 0.5 * len(text):
                     continue
                 out = plain(out)                                # catch anything that slipped through

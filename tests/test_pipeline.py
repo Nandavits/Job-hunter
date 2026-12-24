@@ -52,7 +52,7 @@ def test_cv_contains_only_profile_facts(settings, session):
         assert tool not in text
     letter = "\n".join(p.text for p in Document(job["letter_path"].replace(".pdf", ".docx")).paragraphs)
     assert "Dear Gamma Hiring Team" in letter
-    assert "BigQuery" in letter and "would be new to me" in letter  # honest gap, not a claim
+    assert "BigQuery" not in letter and "new to me" not in letter   # a tool you lack: neither claimed nor listed as a gap
 
 
 def test_ad_text_is_copied_from_the_same_job_on_another_site(tmp_path):

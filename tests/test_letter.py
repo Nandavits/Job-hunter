@@ -1,0 +1,156 @@
+"""Cover letters must not argue against the candidate. The sentences are from real letters (Dec 2026)."""
+import pytest
+
+from jobhunter.letter import sentences, strip_weak, weak_sentences, weakness
+
+LACKS = ["My main gap is banking: I have not worked in finance.",
+         "I have no examples of AI-powered agents to show.",
+         "I haven't deployed a machine learning model to production yet, and I haven't worked in pharma.",
+         "I also have no LLM automation work to point to yet.",
+         "Fraud data in payments is new to me.",
+         "Databricks is the one part that's new to me.",
+         "My analyst experience is also shorter than the 2 to 5 years in the ad.",
+         "My production work so far is on the data engineering side, not on deploying ML models.",
+         "I should be clear about the gap.",
+         "Business Cases habe ich bisher nicht als eigene Aufgabe erstellt.",
+         "Eine Lücke gibt es."]
+MACHINE = ["The ad text I saw was cut off, so I cannot say which tools you use.",
+           "The ad is short, so I based this letter on the job title.",
+           "The ad gives few details, so I am going by the job title.",
+           "Your Data Scientist role at Hays showed up in my job alert.",
+           "This is based on your alert for “Junior Data Analyst”.",
+           "I am based in Berlin now, and my profile says I can relocate within Germany.",
+           "<rewrite> The Data Analyst role at Airbus interests me."]
+PLACE = ["The role is in Chennai, so I would like to talk about location as well.",
+         "I would like to talk about whether remote work is possible."]
+GOOD = ["By profiling pipeline coverage in SQL, I found a data gap across 14 consecutive quarters.",
+        "In another case, revenue was overstated because a payer-type dimension was not filtered.",
+        "I like that your ad asks for ownership in production, not only for models on paper.",
+        "I learned medical fee accounting on the job, so a new subject area is not new to me.",
+        "I have used Google Cloud and Kafka, so a cloud data platform isn't new to me.",
+        "I check every dataset against official statements, so errors do not reach the dashboard.",
+        "I work with PostgreSQL, comparable to Snowflake.",
+        "I have not only built the charts but also the tests behind them.",
+        "I finish my M.Sc. Data Science in December 2026.",
+        "Ich habe nicht nur die Dashboards gebaut, sondern auch die Tests.",
+        "Ich baue dbt-Modelle auf PostgreSQL und prüfe Zahlen gegen die Quelle.",
+        "I am based in Berlin and work in English."]
+
+
+@pytest.mark.parametrize("s", LACKS + MACHINE + PLACE)
+def test_sentences_that_work_against_you_are_found(s):
+    assert weakness(s), s
+
+
+@pytest.mark.parametrize("s", GOOD)
+def test_normal_sentences_are_left_alone(s):
+    assert weakness(s) == "", s
+
+
+def test_the_german_level_only_counts_when_the_ad_does_not_ask_for_german():
+    s = "My German is A2 and I am still learning it."
+    assert "German" in weakness(s)
+    assert weakness(s, german_asked=True) == ""
+
+
+def test_abbreviations_do_not_cut_a_sentence():
+    assert sentences("I finish my M.Sc. Data Science at IU. At Miller GmbH & Co. KG I work on data.") == \
+        ["I finish my M.Sc. Data Science at IU.", "At Miller GmbH & Co. KG I work on data."]
+
+
+def test_strip_weak_takes_out_only_the_weak_sentences():
+    letter = ["I build dbt models. The ad text I saw was cut off, so I cannot say which tools you use.",
+              "My main gap is banking.", "I am based in Berlin."]
+    assert strip_weak(letter) == ["I build dbt models.", "I am based in Berlin."]
+    assert [w for w, _ in weak_sentences(strip_weak(letter))] == []
+    assert strip_weak(["I use dbt. I know Spark well."], also=lambda s: "Spark" in s) == ["I use dbt."]
+
+
+# ---- the AI's letter: written again, and in the end only the weak sentence is taken out
+def _payload(p2, summary="Data engineer: dbt, Python and PostgreSQL.", **extra):
+    long = "I build dbt models on PostgreSQL and check every number against its source before anybody uses it. "
+    return {"title": "Data Engineer", "summary": summary, "bullet_order": [], "skills_order": [],
+            "cover_letter": [long * 4, p2, long * 2, "I live in Berlin, work in English and would like to talk."],
+            "fit_notes": [], "gaps": ["Spark"], "interview_tips": [], **extra}
+
+
+JOB = {"title": "Data Engineer", "company": "Acme", "location": "Berlin",
+       "description": "You build pipelines with dbt and Python on PostgreSQL. " * 6}
+WEAK = "I run Airflow every day. My main gap is Spark, and the ad text I saw was cut off."
+
+
+def test_a_letter_that_argues_against_you_is_written_again():
+    from jobhunter.tailor import tailor
+    from test_similar import SeqClient, profile
+    client = SeqClient([_payload(WEAK), _payload("I run Airflow every day and keep the code in Git.")])
+    t = tailor(profile(), JOB, client=client)
+    assert client.calls == 2
+    assert weak_sentences(t.letter_paragraphs) == [] and "keep the code in Git" in " ".join(t.letter_paragraphs)
+
+
+def test_in_the_end_only_the_weak_sentence_goes_and_the_tailored_cv_stays():
+    from jobhunter.tailor import tailor
+    from test_similar import SeqClient, profile
+    t = tailor(profile(), JOB, client=SeqClient([_payload(WEAK)] * 3))
+    text = " ".join(t.letter_paragraphs)
+    assert "I run Airflow every day." in text and "gap" not in text and "cut off" not in text
+    assert t.summary == "Data engineer: dbt, Python and PostgreSQL." and t.engine == "claude" and not t.note
+
+
+def test_a_claimed_tool_in_the_letter_does_not_cost_the_tailored_cv():
+    """24 Dec 2026: 5 sent applications had the standard CV because one letter sentence named SAP or Azure."""
+    from jobhunter.tailor import tailor
+    from test_similar import SeqClient, profile
+    t = tailor(profile(), JOB, client=SeqClient([_payload("I run Airflow every day. I know Databricks well.")] * 3))
+    text = " ".join(t.letter_paragraphs)
+    assert "Databricks" not in text and "I run Airflow every day." in text
+    assert t.summary == "Data engineer: dbt, Python and PostgreSQL."
+
+
+def test_the_keyword_line_counts_your_skills_when_the_ai_sent_no_list():
+    from jobhunter.tailor import tailor
+    from test_similar import SeqClient, profile
+    t = tailor(profile(), JOB, client=SeqClient([_payload("I run Airflow every day.")]))
+    assert not t.keyword_report.startswith("Ad keywords: 0 you have"), t.keyword_report
+    assert "missing" not in t.keyword_report                       # not known, so not said
+
+
+def test_the_template_letter_lists_no_gaps():
+    from jobhunter.tailor import fallback
+    from test_similar import profile
+    job = {**JOB, "description": "Snowflake, Spark, Kafka and dbt. " * 8}
+    text = " ".join(fallback(profile(), job).letter_paragraphs)
+    assert weak_sentences(fallback(profile(), job).letter_paragraphs) == [] and "Spark" not in text
+
+
+# ---- who the letter is addressed to
+def test_the_greeting_never_uses_the_job_title_as_the_company():
+    from jobhunter.multiuser.tailoring import clean_job
+    a = clean_job({"title": "Hays is hiring for a Data Scientist role. This is based on your alert for “ML Engineer”.",
+                   "company": "Data Scientist (Hays)", "location": "Hamburg", "url": "https://www.linkedin.com/jobs/view/1"})
+    assert (a["title"], a["company"]) == ("Data Scientist", "Hays")
+    b = clean_job({"title": "Data Analyst (w/m/d)", "company": "Fielmann AG - Hamburg",
+                   "location": "Als Data Analyst (w/m/d) übersetzt du komplexe Daten in klare Insights und unterstützt die Bereiche",
+                   "url": "https://de.indeed.com/viewjob?jk=1"})
+    assert (b["company"], b["location"]) == ("Fielmann AG", "Hamburg")
+    c = clean_job({"title": "Data Analyst", "company": "Researchinn Investm...", "location": "Pune", "url": "https://x.y/1"})
+    assert c["company"] == ""                                      # cut off: no name is better than half a name
+    d = clean_job({"title": "Junior Data Engineer", "company": "at Reply Deutschland SE in", "location": "Berlin", "url": ""})
+    assert d["company"] == "Reply Deutschland SE"
+    e = clean_job({"title": "Data Analyst", "company": "Data Analyst", "location": "", "url": ""})
+    assert e["company"] == ""
+    same = {"title": "Data Analyst", "company": "Bosch - Rexroth", "location": "Ulm", "url": "https://bosch.com/1", "uid": "u"}
+    assert clean_job(same) == same                                 # a normal job is not touched
+
+
+def test_a_letter_without_a_company_name(tmp_path):
+    from docx import Document
+    from jobhunter.documents import build_letter
+    from jobhunter.tailor import Tailoring
+    from test_similar import profile
+    p = profile()
+    p.setdefault("personal", {"first_name": "Jane", "last_name": "Doe", "city": "Berlin", "country": "Germany"})
+    t = Tailoring(title="Data Engineer", summary="s", bullet_order={}, skills_order=[], letter_paragraphs=["Hello there."])
+    build_letter(p, t, {"title": "Data Analyst", "company": "", "location": ""}, tmp_path / "l.docx")
+    lines = [x.text for x in Document(tmp_path / "l.docx").paragraphs]
+    assert "Dear Hiring Team," in lines and not any("Hiring Team Hiring Team" in l or "Team – " in l for l in lines)

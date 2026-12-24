@@ -70,13 +70,33 @@ def give_back(engine, user_id: str, kind: str) -> None:
                                               usage.c.count > 0)).values(count=usage.c.count - 1))
 
 
+def clean_job(job: dict) -> dict:
+    """The job as it goes into a CV and letter: the real title, company and town. Jobs stored from alert emails before
+    24 Dec 2026 have them mixed up ('Hays is hiring for a Data Scientist role. This is based on your alert ...',
+    company 'Fielmann AG - Hamburg', a piece of the ad as the town): 15 of 74 sent letters greeted the job title.
+    A company that is not known for sure becomes '' (the letter then says 'Dear Hiring Team')."""
+    from ..collectors.email_alerts import _is_sentence, tidy_company
+    from ..inbox import _is_role
+    from .autoapply import clean_title_company
+    title, company = clean_title_company(job.get("title") or "", job.get("company") or "")
+    company, location = tidy_company(company), job.get("location") or ""
+    if "indeed." in (job.get("url") or "") and " - " in company:          # Indeed: 'Fielmann AG - Hamburg'
+        company, town = (x.strip() for x in company.rsplit(" - ", 1))
+        location = town if not location or _is_sentence(location) else location
+    if _is_sentence(location):
+        location = ""
+    if _is_role(company) or company.lower() == title.lower() or company.endswith(("...", "…")):
+        company = ""
+    return {**job, "title": title, "company": company, "location": location}
+
+
 def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn, documents_fn) -> dict:
     from ..humanize import humanize_paragraphs
     from ..pipeline import profile_for_job
     from ..tailor import doc_language
     api_key = box.open(sealed)
     settings = user_settings(prof["profile_yaml"], prof["config_yaml"])
-    job = dict(job)
+    job = clean_job(dict(job))
     profile = profile_for_job(settings.profile, job)
     language = doc_language(job, settings.config)
     t = tailor_fn(profile, job, api_key=api_key, model=MODEL, language=language)
@@ -84,9 +104,11 @@ def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn
         try:
             before = list(t.letter_paragraphs)
             t.letter_paragraphs = humanize_paragraphs(t.letter_paragraphs, profile, api_key=api_key, model=MODEL)
+            from ..letter import weak_sentences
             from ..similar import check_claims
-            if check_claims({"letter": "\n".join(t.letter_paragraphs)}, profile):   # the rewrite added a tool: undo
-                t.letter_paragraphs = before
+            if check_claims({"letter": "\n".join(t.letter_paragraphs)}, profile) or \
+                    len(weak_sentences(t.letter_paragraphs, True)) > len(weak_sentences(before, True)):
+                t.letter_paragraphs = before               # the rewrite added a tool or a gap: undo
         except Exception as exc:                       # the letter is still usable without this step
             log.warning("Humanizing the letter failed: %s", exc)
     keys = {}

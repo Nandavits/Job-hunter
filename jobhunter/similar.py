@@ -158,13 +158,18 @@ def check_claims(texts: dict[str, str], profile: dict) -> list[str]:
     return sorted(set(found))
 
 
-def keyword_report(requirements: list[dict], pairs) -> str:
-    """'Ad keywords: 7 you have · 2 via similar tools (Snowflake, Dagster) · 1 missing (Spark)'."""
+def keyword_report(requirements: list[dict], pairs, matched: list[str] | None = None) -> str:
+    """'Ad keywords: 7 you have · 2 via similar tools (Snowflake, Dagster) · 1 missing (Spark)'.
+    matched: your skills found in the ad text; counted when the AI returned no requirements list ('0 you have · 0
+    missing' stood on 47 of 178 CVs that were tailored well)."""
     sim = [p[0] for p in pairs or []]
     reqs = [r for r in requirements or [] if isinstance(r, dict)]
     yes = [r for r in reqs if r.get("you_have") in ("yes", "partly")]
     missing = [r["requirement"] for r in reqs if r.get("you_have") == "no" and r.get("must_have")
                and not any(x.lower() in r["requirement"].lower() for x in sim)]
+    if not reqs and matched is not None:
+        parts = [f"{len(matched)} you have" + (f" ({', '.join(matched[:6])})" if matched else "")]
+        return "Ad keywords: " + " · ".join(parts + ([f"{len(sim)} via similar tools ({', '.join(sim[:5])})"] if sim else []))
     parts = [f"{len(yes)} you have"]
     if sim:
         parts.append(f"{len(sim)} via similar tools ({', '.join(sim[:5])})")

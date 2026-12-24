@@ -100,7 +100,7 @@ def test_tailoring_falls_back_to_the_safe_cv_when_the_ai_keeps_claiming():
     from jobhunter.tailor import tailor
     client = SeqClient([payload("Skilled in Snowflake."), payload("Expert in Snowflake."), payload("Snowflake pro.")])
     t = tailor(profile(), JOB, client=client)
-    assert t.note.startswith("Standard CV used") and "snowflake" not in t.summary.lower()
+    assert t.note.startswith("Standard summary") and "snowflake" not in t.summary.lower()
     assert t.similar == ["PostgreSQL, BigQuery (comparable to Snowflake)"]
 
 
