@@ -263,7 +263,10 @@ NOISE_LINE = re.compile(
     r"this company is actively hiring|\d+ school alums?|\d+ connections?|actively recruiting|promoted|easy apply|"
     r"boost your chances|you.re also a good match|view job|apply|jetzt bewerben|"
     r"\d+ (?:days?|hours?|weeks?) ago|vor \d+|new$|neu$|[\d.,+]+ employees|befristet|unbefristet|"
-    r"teilzeit|vollzeit|minijob$|homeoffice|remote$|[\d .,–-]+€|.*€/jahr|.*\(geschätzt)", re.I)
+    r"teilzeit|vollzeit|minijob$|homeoffice|remote$|[\d .,–-]+€|.*€/jahr|.*\(geschätzt|"
+    # the sentence above the first job of a LinkedIn alert, and Indeed's badges between company and link
+    r".{2,120} is hiring for an? .{2,160} role\b|this is based on your alert|easily apply|einfach bewerben|"
+    r"schnellbewerbung|just posted|gerade veröffentlicht|today$|heute$)", re.I)
 
 
 def _job_id(site: str, url: str, title: str, company: str) -> str:
@@ -285,6 +288,16 @@ def _site(url: str) -> str:
         if name in url.lower():
             return name
     return "email"
+
+
+def _is_sentence(line: str) -> bool:
+    return len(line) > 60 or bool(re.search(r"[.!?]$|[.!?] \w", line))
+
+
+def tidy_company(name: str) -> str:
+    """'at Riverty in' -> 'Riverty' (alerts written as 'Senior Data Analyst at Riverty in Bielefeld')."""
+    name = re.sub(r"^(?:at|bei)\s+", "", (name or "").strip(), flags=re.I)
+    return re.sub(r"\s+in$", "", name, flags=re.I).strip()
 
 
 def parse_alert_text(text: str) -> list[Job]:
@@ -313,6 +326,10 @@ def parse_alert_text(text: str) -> list[Job]:
             title, company = buffer[0], buffer[1]
             location = buffer[2] if len(buffer) > 2 else ""
             site = _site(url)
+            if site == "indeed" and " - " in company:            # Indeed writes 'Lieferando - Berlin-Kreuzberg'
+                company, location = (part.strip() for part in company.rsplit(" - ", 1))
+            elif _is_sentence(location):                         # a piece of the ad text, not a town
+                location = ""
             clean = CLEAN_URLS.get(site, "")
             job_key = _job_id(site, url, title, company)
             if clean and job_key.split(":", 1)[1].isalnum():
@@ -425,6 +442,7 @@ def fetch(cfg: dict, address: str, app_password: str) -> list[Job]:
                 sent = normalize_date(msg.get("Date", ""))
                 via = sender_site(msg.get("From", "") or sender)
                 for job in [j for j in found if real_job(j)]:
+                    job.company = tidy_company(job.company)
                     job.extra["email_subject"] = subject
                     job.extra["via"] = via                     # the site whose alert email this was
                     job.posted_at = job.posted_at or sent      # alert emails list jobs from the last day

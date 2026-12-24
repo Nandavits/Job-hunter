@@ -272,3 +272,32 @@ def test_benefit_years_are_not_an_experience_requirement():
                               "sabbatical after 3 years of service 🔗 Referral Bonus") is None
     assert min_years_required("You have 3+ years of experience with Python.") == 3
     assert min_years_required("3 years of experience in data engineering") == 3
+
+
+# ---- 24 Dec 2026: 11 jobs that ask for German B2 were skipped as "needs German C1"
+def test_a_stated_german_level_wins_over_words_like_fluent():
+    from jobhunter.filters import required_german_level as level
+    assert level("Fluency in German (B2 level or higher) and functional English skills.")[0] == "B2"
+    assert level("Proficiency in German at a B2 level or higher to ensure success in the training modules.")[0] == "B2"
+    assert level("Fluency in German at a minimum of B2 level to ensure successful participation.")[0] == "B2"
+    assert level("Fließend Deutsch (B2) und Englisch")[0] == "B2"
+    assert level("German B1, fluent English required")[0] == "B1"
+
+
+def test_the_level_of_english_is_not_taken_for_german():
+    from jobhunter.filters import required_german_level as level
+    assert level("You are fluent in English, both written and spoken, at C1 level and German at B2 level.")[0] == "B2"
+    assert level("Englisch C1 und Deutsch")[0] == ""
+    assert level("English (B2) and German (C1) are required.")[0] == "C1"
+
+
+def test_german_levels_that_were_read_correctly_still_are():
+    from jobhunter.filters import required_german_level as level
+    assert level("Sehr gute Deutschkenntnisse (mindestens C1-Niveau, verhandlungssicher) sowie gute "
+                 "Englischkenntnisse (mindestens B2-Niveau, fließend)")[0] == "C1"
+    assert level("verhandlungssichere Sprachkenntnisse in Deutsch (C1) und Englisch (B2)")[0] == "C1"
+    assert level("Sprache: Deutsch - Fließend (C1), Englisch - Fließend (C1)")[0] == "C1"
+    assert level("Deutschkenntnisse auf C1/C2 Niveau")[0] == "C1"        # either is fine for them: C1 is the floor
+    assert level("C1 German is required.")[0] == "C1"
+    assert level("Very good German, good English.")[0] == "C1"            # no level stated: the words decide
+    assert level("Fließend Englisch und Deutsch in Wort und Schrift")[0] == "C1"

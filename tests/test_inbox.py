@@ -273,3 +273,46 @@ def test_an_assessment_is_noted_as_an_assessment_not_as_an_interview_invitation(
     assert "ASSESSMENT to do: Action Required" in notes and "INTERVIEW invitation" not in notes
     apply_reply(store, _by(store, "Moss"), "interview", "Einladung zum Vorstellungsgespräch", "2026-12-14")
     assert "INTERVIEW invitation: Einladung zum Vorstellungsgespräch" in _by(store, "Moss")["notes"]
+
+
+# ---- 24 Dec 2026: two more jobs showed "interview" without an invitation (third time: the rule itself was too loose)
+GSK = ("Dear Alex, Thank you for your interest in a career with GSK and the GSK Group of Companies. We appreciate "
+       "the opportunity to learn more about you through your application submission and supporting documentation. "
+       "Your resume will be reviewed by our recruitment team and if you are selected for an interview or further "
+       "information is needed, a recruiter will contact you.\n\nTo view or track the status of your application "
+       "click the link below to create an account or sign into your existing account.\n\nWe invite you to continue "
+       "your job search with us and recommend you apply for other positions which may be of interest to you.")
+PAGE_TIPS = ("Hinterlassen Sie einen guten ersten Eindruck und sichern Sie sich ein Vorstellungsgespräch\n"
+             "Diese E-Mail wird nicht korrekt angezeigt? Klicken Sie hier, um sie in Ihrem Browser zu öffnen\n"
+             "Tipps, um auf Ihren Lebenslauf aufmerksam zu machen\nHallo Alex, Ihr Lebenslauf ist der erste Eindruck "
+             "eines potenziellen Arbeitgebers von Ihnen und er entscheidet darüber, ob Sie die erste Auswahlrunde für "
+             "ein Vorstellungsgespräch überstehen. Nutzen Sie unseren kostenlosen Leitfaden.\n"
+             "Verbessern Sie Ihren Lebenslauf\nSie sind unter folgender Adresse eingetragen: a@b.de\nAbmelden")
+
+
+def test_a_receipt_that_invites_you_to_keep_searching_is_a_receipt():
+    assert classify("CV/Resume Received, Engineer I-A, Data Scientist Engineer\n" + GSK) == "received"
+    assert classify("We invite you to explore other open roles and to apply again in the future.") != "interview"
+    assert classify("You are invited to create a profile in our candidate portal.") != "interview"
+    # a real invitation still counts, with the same verb
+    assert classify("We invite you to a 30-minute video call with the hiring manager.") == "interview"
+    assert classify("You are invited to complete an online assessment for the Data Analyst role.") == "interview"
+
+
+def test_a_marketing_email_about_interviews_is_not_an_invitation():
+    assert inbox.is_bulk({}, PAGE_TIPS) is True                                   # 'Abmelden', 'im Browser öffnen'
+    assert inbox.is_bulk({"List-Unsubscribe": "<mailto:x@y.z>"}, "Hello") is True
+    assert inbox.is_bulk({}, GSK) is False
+    assert classify("Hebt sich Ihr Lebenslauf von der Masse ab?\n" + PAGE_TIPS, bulk=True) != "interview"
+    # a real invitation sent with a mass-mail tool (it has an unsubscribe link) still counts: it asks you to book
+    real = "Wir möchten Sie gerne zu einem Gespräch einladen. Bitte wählen Sie einen Termin.\nAbmelden"
+    assert classify(real, bulk=True) == "interview"
+    # ... and a rejection in a mass mail is still a rejection
+    assert classify(DE_NO + "\nAbmelden", bulk=True) == "rejected"
+
+
+def test_marketing_mail_from_a_recruiter_does_not_set_interview(store, tmp_path, monkeypatch):
+    promo = _mail("Statista <news@mail.statista.com>", "Hebt sich Ihr Lebenslauf von der Masse ab?", PAGE_TIPS, 7)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([promo]))
+    check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    assert _by(store, "Statista")["status"] == "applied"

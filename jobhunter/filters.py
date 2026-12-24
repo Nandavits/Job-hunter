@@ -29,11 +29,6 @@ GERMAN_PHRASES: list[tuple[str, re.Pattern]] = [
     ("B1", re.compile(r"conversational german|basic german is required|grundkenntnisse in deutsch", re.I)),
 ]
 
-LEVEL_NEAR_GERMAN = [
-    re.compile(r"\b(?:german|deutsch)\w*[^.\n]{0,40}?\b([ABC][12])\b", re.I),
-    re.compile(r"\b([ABC][12])\b[^.\n]{0,30}?\b(?:german|deutsch)", re.I),
-]
-
 OPTIONAL_MARKERS = re.compile(
     r"\bplus\b|nice[- ]to[- ]have|an advantage|advantageous|\bbonus\b|beneficial|"
     r"\bpreferred\b|not (?:a )?(?:must|required|necessary)|no german|von vorteil|"
@@ -90,6 +85,24 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?;])\s+|\n|•", text) if s.strip()]
 
 
+LANGUAGE_WORD = re.compile(r"\b(german|deutsch|english|englisch)", re.I)
+LEVEL_TOKEN = re.compile(r"\b([ABC][12])\b")
+
+
+def stated_german_level(sentence: str) -> str:
+    """The CEFR level the sentence states for German ('' if none). A level belongs to the language named before it
+    ("English at C1 level and German at B2 level" -> B2), or to the one right after it ("C1 German")."""
+    words = [(m.start(), m.end(), m.group(1).lower()[0]) for m in LANGUAGE_WORD.finditer(sentence)]
+    found = []
+    for m in LEVEL_TOKEN.finditer(sentence):
+        before = [w for w in words if w[1] <= m.start() and m.start() - w[1] <= 45]
+        after = [w for w in words if w[0] >= m.end() and w[0] - m.end() <= 30]
+        owner = before[-1] if before else (after[0] if after else None)
+        if owner and owner[2] in "gd":
+            found.append(m.group(1))
+    return min(found, key=LEVELS.index) if found else ""      # "C1/C2": C1 is enough for them
+
+
 def required_german_level(text: str) -> tuple[str, str]:
     """Return (level, evidence). Level '' means no German requirement found."""
     best, evidence = "", ""
@@ -98,15 +111,12 @@ def required_german_level(text: str) -> tuple[str, str]:
             continue
         if OPTIONAL_MARKERS.search(sentence):
             continue
-        level = ""
-        for lvl, pattern in GERMAN_PHRASES:
-            if pattern.search(sentence):
-                level = lvl
-                break
-        for pattern in LEVEL_NEAR_GERMAN:
-            m = pattern.search(sentence)
-            if m and m.group(1).upper() in LEVELS:
-                level = max(level, m.group(1).upper(), key=lambda l: LEVELS.index(l) if l else -1)
+        level = stated_german_level(sentence)        # "German (B2 level or higher)": the stated level decides
+        if not level:
+            for lvl, pattern in GERMAN_PHRASES:      # no level stated: words like "fluent", "sehr gute"
+                if pattern.search(sentence):
+                    level = lvl
+                    break
         if level and (not best or LEVELS.index(level) > LEVELS.index(best)):
             best, evidence = level, sentence.strip()[:200]
     return best, evidence

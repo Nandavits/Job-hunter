@@ -40,7 +40,11 @@ REJECTION = re.compile(
     r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)|"
     r"(?:entschieden|entschlossen)[^.!?\n]{0,120}\bnicht\b", re.I)
 INTERVIEW = re.compile(
-    r"invit(?:e|ing) you (?:to|for)|(?:you(?:'ve| have)? been|you're|you are) invited|invited to (?:complete|take|join|an? |the |your )|"
+    # "we invite you to ..." only counts with a meeting or a test in the same sentence: receipts also "invite you to
+    # continue your job search with us" (GSK) or "to create a profile"
+    r"(?:invit(?:e|ed|ing) you|(?:you(?:'ve| have)? been|you're|you are) invited|invited)\s+(?:to|for)\b[^.!?\n]{0,80}?"
+    r"\b(?:interview|call|chat|conversation|meeting|assessment|evaluation|test|challenge|questionnaire|case study|"
+    r"session|round|gespräch)|"
     r"complete (?:an?|your|the) (?:evaluation|assessment|test|challenge|questionnaire)|start (?:the |your )?evaluation|invitation (?:to|for) (?:an? )?(?:interview|call|chat|assessment|evaluation)|"
     r"interview invitation|schedule (?:an? |your )?(?:interview|call|time|chat)|book (?:a|your) (?:time|slot|call)|"
     r"calendly\.com|cal\.com/|(?:first|next|technical|video|phone) (?:interview|call|round)|"
@@ -51,7 +55,9 @@ RECEIVED = re.compile(
     r"thank(?:s| you) for (?:your |submitting your )?(?:application|applying)|confirmation that we received|(?:we have |we've )?received your application|"
     r"application (?:received|confirmation)|landed in our pipeline|vielen dank für (?:ihre|deine) bewerbung|"
     r"eingangsbestätigung|bewerbung (?:ist )?(?:bei uns )?eingegangen|danke für (?:ihre|deine) bewerbung|"
-    r"(?:wir )?haben (?:ihre|deine) bewerbung[^.!?\n]{0,80}erhalten", re.I)
+    r"(?:wir )?haben (?:ihre|deine) bewerbung[^.!?\n]{0,80}erhalten|"
+    r"(?:cv|resume|résumé)(?:\s*/\s*\w+)? received|your (?:resume|cv|application) will be reviewed|"
+    r"interest in a career (?:with|at)", re.I)
 # Receipts often describe the hiring steps ("1. Kennenlernen 2. Interview 3. Case Study"): that is not an invitation.
 # A receipt only counts as an interview when it really asks you to book / take the next step now.
 STRONG_INVITE = re.compile(
@@ -97,13 +103,27 @@ REVIEW_STEP = re.compile(r"[^.!?\n]*(?:nächsten? schritt|next steps?)[^.!?\n]*(
                          r"zukommen|get back|contact you|reach out|look at)[^.!?\n]*[.!?]?", re.I)
 
 
-def classify(text: str) -> str:
-    """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else."""
+# Newsletters and career tips from a recruiter you applied through ("Sichern Sie sich ein Vorstellungsgespräch",
+# Michael Page) talk about interviews without inviting you to one.
+BULK_BODY = re.compile(r"\babmelden\b|\bunsubscribe\b|newsletter abbestellen|nicht korrekt angezeigt|"
+                       r"view (?:this email |it )?in (?:your )?browser|im browser (?:öffnen|ansehen|anzeigen)", re.I)
+
+
+def is_bulk(headers, body: str) -> bool:
+    """A mass mailing: it has an unsubscribe header or link. `headers` is the email (or any mapping)."""
+    if headers.get("List-Unsubscribe") or str(headers.get("Precedence") or "").strip().lower() in ("bulk", "list"):
+        return True
+    return bool(BULK_BODY.search(body or ""))
+
+
+def classify(text: str, bulk: bool = False) -> str:
+    """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else.
+    bulk: the email is a mass mailing - only a clear request to book or take the next step counts as an invitation."""
     text = IF_SENTENCE.sub(" ", text)
     if REJECTION.search(text):
         return "rejected"
     calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
-    if STRONG_INVITE.search(calm) or (INTERVIEW.search(calm) and not RECEIVED.search(text)):
+    if STRONG_INVITE.search(calm) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
     if WEAK_REJECTION.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \
@@ -222,7 +242,7 @@ def _text(msg) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(style|script).*?</\1>", " ", html)))
 
 
-RULES_VERSION = 5          # raise when the rules above change: emails read before are then read again
+RULES_VERSION = 6          # raise when the rules above change: emails read before are then read again
 
 
 def _load_seen(path: Path) -> set:
@@ -270,7 +290,7 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
             _, msg_data = imap.fetch(num, "(BODY.PEEK[])")
             msg = email.message_from_bytes(msg_data[0][1])
             body = _text(msg)
-            kind = classify(f"{subject}\n{body[:4000]}")
+            kind = classify(f"{subject}\n{body[:4000]}", bulk=is_bulk(msg, body))
             if not kind:
                 seen.add(msg_id)                       # not about an application: never read again
                 continue

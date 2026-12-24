@@ -842,8 +842,6 @@ def create_app(engine=None, files=None, box=None, http=None):
         if status not in STATUSES:
             return PlainTextResponse("unknown status", status_code=400)
         values = {"status": status}
-        if status == "applied":
-            values["applied_at"] = date.today().isoformat()
         if status == "skipped":
             values["excluded_reason"] = "skipped by you"
         elif status == "new":
@@ -851,7 +849,9 @@ def create_app(engine=None, files=None, box=None, http=None):
         from .history import with_status
         with as_user(engine, user["id"]) as conn:
             mine = and_(matches.c.user_id == user["id"], matches.c.posting_uid == posting)
-            before = conn.execute(select(matches.c.status, matches.c.notes).where(mine)).first()
+            before = conn.execute(select(matches.c.status, matches.c.notes, matches.c.applied_at).where(mine)).first()
+            if status == "applied" and not (before and before[2]):     # set back to 'applied': keep the real day
+                values["applied_at"] = date.today().isoformat()
             if before:                                       # who changed it and when, for "why is this an interview?"
                 values["notes"] = with_status(before[1], before[0], status, "you on the website")
             conn.execute(update(matches).where(mine).values(**values))

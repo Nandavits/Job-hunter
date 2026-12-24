@@ -171,3 +171,15 @@ def test_the_assistant_gets_the_general_cv_through_list_documents(client):
                                                 "params": {"name": "list_documents", "arguments": {}}}).json()
     assert "General CV" not in out["result"]["content"][0]["text"]
     assert bare.get("/mcp/docs/general-cv", headers=head).status_code == 404
+
+
+def test_setting_applied_again_on_the_website_keeps_the_day_you_applied(client):
+    """A job set back from a wrong 'interview' to 'applied' showed today as the day of the application."""
+    c, engine, me, j = _setup(client)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == j.uid).values(
+            status="interview", applied_at="2026-12-18"))
+    c.post(f"/jobs/{j.uid}/status", data={"status": "applied"})
+    with engine.connect() as conn:
+        row = conn.execute(schema.matches.select().where(schema.matches.c.posting_uid == j.uid)).mappings().first()
+    assert row["status"] == "applied" and row["applied_at"] == "2026-12-18"

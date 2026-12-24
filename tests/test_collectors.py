@@ -389,3 +389,79 @@ def test_every_known_job_site_is_read_even_if_config_lists_few():
     from jobhunter.collectors.email_alerts import all_senders
     s = all_senders({"senders": ["my-own-site.de"]})
     assert s[0] == "my-own-site.de" and "germantechjobs" in s and "absolventa" in s and len(s) == len(set(s))
+
+
+# ---- 24 Dec 2026: alert emails gave wrong company names (they go into the cover letter and the duplicate check)
+LINKEDIN_SINGLE = """Hi Alex,
+Stromnetz Berlin GmbH is hiring for a Datenanalyst*in/ Datenstrateg*in role. This is based on your alert for “Bi developer”.
+Datenanalyst*in/ Datenstrateg*in
+Stromnetz Berlin GmbH
+Berlin
+View job: https://www.linkedin.com/comm/jobs/view/4499972855/?trackingId=abc&refId=def
+
+---------------------------------------------------------
+
+Data Engineer (m/w/d)
+Tchibo
+Hamburg
+View job: https://www.linkedin.com/comm/jobs/view/4488897704/?trackingId=ghi
+"""
+INDEED_ALERT = """Indeed Job Alert
+4 new Product Analyst jobs in Berlin
+
+Jobs 1-4 of 4 new jobs
+See matching results on Indeed: https://de.indeed.com/jobs?q=Product+Analyst&l=Berlin
+
+Senior Product Analyst
+Lieferando - Berlin-Kreuzberg
+Easily apply
+We are seeking a Senior Product Analyst to lead the measurement strategy for our Courier App.
+Just posted
+https://de.indeed.com/rc/clk/dl?jk=f2c67bf52047a188&from=ja
+
+Business Analyst (m/w/d) Leistungen
+AOK Systems GmbH - Berlin
+Unterstützung und Durchführung interner Testverfahren im Rahmen der Qualitätssicherung.
+1 day ago
+https://de.indeed.com/rc/clk/dl?jk=339b443f14f27040&from=ja
+
+Data Analyst (w/m/d)
+Fielmann AG - Hamburg
+Als Data Analyst (w/m/d) übersetzt du komplexe Daten in klare Insights.
+Just posted
+https://de.indeed.com/rc/clk/dl?jk=108611787ea54ddf&from=ja
+
+Werkstudent Data (m/w/d)
+Müller-Lüdenscheidt GmbH & Co. KG
+Potsdam
+https://de.indeed.com/rc/clk/dl?jk=aaaa11112222bbbb&from=ja
+"""
+
+
+def test_the_first_job_of_a_linkedin_alert_has_its_own_title_and_company():
+    from jobhunter.collectors.email_alerts import parse_alert_text
+    first, second = parse_alert_text(LINKEDIN_SINGLE)
+    assert (first.title, first.company, first.location) == \
+        ("Datenanalyst*in/ Datenstrateg*in", "Stromnetz Berlin GmbH", "Berlin")
+    assert (second.title, second.company, second.location) == ("Data Engineer (m/w/d)", "Tchibo", "Hamburg")
+
+
+def test_indeed_alerts_give_company_and_town_not_the_ad_snippet():
+    from jobhunter.collectors.email_alerts import parse_alert_text
+    jobs = {j.title: j for j in parse_alert_text(INDEED_ALERT)}
+    a = jobs["Senior Product Analyst"]
+    assert (a.company, a.location) == ("Lieferando", "Berlin-Kreuzberg")
+    b = jobs["Business Analyst (m/w/d) Leistungen"]
+    assert (b.company, b.location) == ("AOK Systems GmbH", "Berlin")
+    c = jobs["Data Analyst (w/m/d)"]
+    assert (c.company, c.location) == ("Fielmann AG", "Hamburg")
+    d = jobs["Werkstudent Data (m/w/d)"]                     # no ' - town' on the company line: nothing is cut off
+    assert (d.company, d.location) == ("Müller-Lüdenscheidt GmbH & Co. KG", "Potsdam")
+
+
+def test_a_company_written_as_at_x_in_is_cleaned():
+    from jobhunter.collectors.email_alerts import tidy_company
+    assert tidy_company("at Riverty in") == "Riverty"
+    assert tidy_company("bei Zalando SE") == "Zalando SE"
+    assert tidy_company("Attensi") == "Attensi" and tidy_company("Beiersdorf AG") == "Beiersdorf AG"
+    assert tidy_company("Insider Inc") == "Insider Inc"
