@@ -1233,3 +1233,13 @@
 **Looked at, not added:** die Bayerische (Munich insurer; working-student analysis roles reach Job Hunter via Arbeitnow, own ATS not found). globalsportsjobs.com – sports-industry job board (re-lists e.g. SPORTFIVE's Hamburg data-engineering working student, already covered); job page redirected to the list, not checked further. Low value.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add boards.
+
+## 2026-12-24
+
+**Searched:** Ashby data-analytics working students in Berlin; Teamtailor/Recruitee junior data engineers in Hamburg; "Data Analytics Trainee Programm 2027"; Personio data-analyst working students in Bremen, Münster and Hannover; Ashby analytics-engineer roles in Munich; EU-Greenhouse BI working students in Frankfurt; Recruitee/Teamtailor data-engineering working students in Cologne/Düsseldorf; English "graduate programme data analytics Germany 2027" (only university master's programmes); blog-style "best websites English data jobs Germany". Hits were already covered or logged (ES Group, DS Destination Solutions, CoreGo, plusYOU, Rheinmetall, Holidu, Seven Senders, Deutsche Börse, Lufthansa innovation-runway, AGAPLESION, YoungCapital, Frankfurt School job portal, egroup/ebuero, niologic, Deloitte, PwC, Telekom, The Information Lab, stepstone, builtin, arbeitnow, wearedevelopers, aijobs, devjobs, jobleads, campusjaeger, studyflix, jobmensa, lingoda, expatrio).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:** heycater (SmartRecruiters "heycater", Berlin; only account/event manager roles) and akirolabs (SmartRecruiters "Akirolabs", Berlin; founder's associate, marketing, sales and a generic tech pool – no data roles). Not worth the last slot. ziprecruiter.de – aggregator that re-lists ads (e.g. Deutsche Börse Power BI working student, Statista data engineer), duplicates only.
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
