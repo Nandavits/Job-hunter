@@ -61,3 +61,10 @@ def test_dashboard_humanizer_page(tmp_path):
     token = re.search(r'name="token" value="([^"]+)"', page).group(1)
     out = c.post("/humanizer", data={"token": token, "text": AI_TEXT}).text
     assert "Result" in out and "testament" not in out.split("Result", 1)[1]
+
+
+def test_an_exclamation_mark_inside_a_name_does_not_cut_the_sentence():
+    """Telekom's 'Start up! Trainee Program' became 'Start up. Trainee Program' in a letter (24 Dec 2026)."""
+    assert plain("The Start up! Trainee Program begins in Bonn.") == "The Start up Trainee Program begins in Bonn."
+    assert plain("I like the Start up! community and its events.") == "I like the Start up community and its events."
+    assert plain("I would love to talk! My number is above.") == "I would love to talk. My number is above."

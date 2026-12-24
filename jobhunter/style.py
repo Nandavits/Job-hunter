@@ -68,6 +68,8 @@ def tidy(text: str) -> str:
     text = drop_expected(text)
     text = re.sub(r"\s*[—–]\s*", ", ", text)
     text = re.sub(r"\s+-\s+", ", ", text)
+    # inside a name ("Start up! Trainee Program", "the Start up! community") it ends no sentence
+    text = re.sub(r"!(?= (?:[a-zäöü]|(?:Trainee|Graduate|Program|Programme|Programm|Community|Team|Internship)\b))", "", text)
     text = text.replace("!", ".")
     return re.sub(r",\s*,", ",", text).strip()
 

@@ -389,6 +389,18 @@ def _from_company(address: str, names: list[str]) -> bool:
     return False
 
 
+def _job_board(sender: str, jobs: list[dict]) -> bool:
+    """A job board or newsletter, never an answer. But some employers answer from their own job-alert address
+    (recruiting@jobalerts-de.pwc.com): that counts as the employer if you applied there."""
+    if not NOT_A_REPLY.search(sender):
+        return False
+    rest = re.sub(r"job-?alerts?", "", sender, flags=re.I)
+    if rest == sender or NOT_A_REPLY.search(rest):
+        return True
+    address = parseaddr(sender)[1].lower()
+    return not any(_from_company(address, company_names(j["company"], j.get("title") or "")) for j in jobs)
+
+
 def _said(text: str, name: str) -> bool:
     """A one-word name in running text only counts as a company after 'at', 'bei', 'to' ... ('Thank you for applying to
     Amazon', not 'SAP Consultant' or 'next steps')."""
@@ -603,7 +615,7 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
                 continue
             msg_id = (head.get("Message-ID") or "").strip()
             sender = _decode(head.get("From", ""))
-            if msg_id in seen or any(s in sender.lower() for s in skip) or NOT_A_REPLY.search(sender):
+            if msg_id in seen or any(s in sender.lower() for s in skip) or _job_board(sender, jobs):
                 continue
             subject = " ".join(_decode(head.get("Subject", "")).split())
             _, msg_data = imap.fetch(num, "(BODY.PEEK[])")

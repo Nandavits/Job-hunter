@@ -785,3 +785,14 @@ def test_an_appointment_at_the_town_hall_is_not_a_rejection_from_a_company_in_th
 
 def test_not_enough_for_the_next_round_is_a_no():
     assert classify("Vielen Dank für deine Bewerbung. Leider hat es dieses Mal nicht für die nächste Runde gereicht.") == "rejected"
+
+
+def test_an_employer_that_answers_from_its_job_alert_address_is_read(store, tmp_path, monkeypatch):
+    """24 Dec 2026: PwC sends its rejections from recruiting@jobalerts-de.pwc.com; they were taken for a job board."""
+    no = "Vielen Dank für deine Bewerbung. Wir bedauern, dass wir dir die Position Data Analyst nicht anbieten können. Bitte verstehe unsere Absage nicht als Abwertung."
+    mails = [_mail("Dein Karriere Team <recruiting@jobalerts-de.ablefy.com>", "Deine Bewerbung bei Ablefy", no, 31),
+             _mail("Moss jobs <jobalerts-noreply@linkedin.com>", "Your application at Moss", no, 32),
+             _mail("Job board <info@jobalert.example.com>", "Your application at Statista", no, 33)]
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP(mails))
+    check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    assert [_by(store, c)["status"] for c in ("Ablefy", "Moss", "Statista")] == ["rejected", "applied", "applied"]
