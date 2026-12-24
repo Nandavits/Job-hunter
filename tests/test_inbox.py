@@ -766,3 +766,22 @@ def test_long_text_without_full_stops_is_read_quickly(text):
     classify(text[:4000])
     inbox.is_clear_invite(text[:4000])
     assert time.process_time() - start < 3
+
+
+BUERGERAMT = ("Terminerinnerung\nGuten Tag, hiermit erinnern wir Sie an Ihren Termin: Montag, 14. Dezember um 09:12 Uhr, Bürgeramt, "
+              "12307 Berlin. Absage-Code: x1. Änderungs-/Absage-Link: https://service.berlin.de/termin/ Sollten Sie den Termin nicht "
+              "wahrnehmen können, sagen Sie ihn bitte ab.")
+
+
+def test_an_appointment_at_the_town_hall_is_not_a_rejection_from_a_company_in_that_town():
+    """24 Dec 2026: the reminder of buergeramt@ba-ts.berlin.de made 'DIN - Berlin' rejected."""
+    jobs = [{"uid": 1, "company": "DIN - Berlin", "title": "Data Analyst (m/w/d)", "status": "applied", "applied_at": "2026-12-08", "location": "Berlin"}]
+    assert classify(BUERGERAMT) == ""
+    assert match_job("Bürgeramt <amt@ba-ts.berlin.de>", "Terminerinnerung", BUERGERAMT, jobs, "2026-12-12") is None
+    assert match_job("DIN Karriere <karriere@din.de>", "Ihre Bewerbung", "Leider", jobs, "2026-12-12")["uid"] == 1
+    other = [{**jobs[0], "company": "Stadtwerke Potsdam - Frankfurt am Main"}]
+    assert match_job("Amt <amt@stadt.frankfurt.de>", "Termin", "Hallo", other, "2026-12-12") is None
+
+
+def test_not_enough_for_the_next_round_is_a_no():
+    assert classify("Vielen Dank für deine Bewerbung. Leider hat es dieses Mal nicht für die nächste Runde gereicht.") == "rejected"

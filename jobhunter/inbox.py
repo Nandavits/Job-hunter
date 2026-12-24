@@ -41,13 +41,13 @@ REJECTION = re.compile(
     r"not (?:been )?(?:selected|shortlisted)|(?:role|position|vacancy) has (?:already |now )?been filled|"
     r"passt (?:leider )?nicht (?:zu|auf)|leider nicht zu unserem|leider passt [^.!?\n]{0,40}nicht|not (?:be )?invit(?:e|ing) you|"
     r"nicht (?:mit )?in die engere (?:aus)?wahl|keine möglichkeit sehen|absagen zu müssen|abzusagen|"
-    r"absage|nicht (?:weiter |mehr )?ber(?:ü|ue)cksichtig|anderen? (?:kandidat|bewerber)|"
+    r"absage(?![-\s]?(?:code|link|frist))|nicht (?:weiter |mehr )?ber(?:ü|ue)cksichtig|anderen? (?:kandidat|bewerber)|"
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
     r"nicht (?:mit (?:dir|ihnen) )?(?:weiter )?fortzusetzen|nicht weiter (?:zu )?verfolgen|"
     r"(?:dich|sie|ihre bewerbung|deine bewerbung) nicht (?:weiter )?(?:berücksichtigen|einladen)|"
     r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)|"
     r"\b(?:chose|chosen|selected|decided on|decided for|went with|hired) (?:someone else|another (?:person|candidate|applicant)|"
-    r"other (?:candidates|applicants))|\bnicht gereicht\b|"
+    r"other (?:candidates|applicants))|\bnicht (?:für [^.!?\n]{0,40} )?gereicht\b|"
     r"\bleider\b[^.!?\n]{0,80}\b(?:stelle|position|zusage|angebot|praktikum)\b[^.!?\n]{0,40}\bnicht (?:anbieten|geben|machen|besetzen)", re.I)
 # These words of REJECTION also appear in real invitations ("parking is no longer available"): next to an invitation
 # they are no 'no', you get a message to look at the email yourself.
@@ -383,7 +383,7 @@ def _from_company(address: str, names: list[str]) -> bool:
         for n in names:
             if any(re.fullmatch(_AFFIX.format(re.escape(v)), t) for v in _spelled(n) for t in tokens):
                 return True
-            words = [w for w in n.split() if len(w) >= 5 and w not in COMMON_FIRST and w not in GENERIC_WORDS and w not in ROLE_WORDS]
+            words = [w for w in n.split() if len(w) >= 5 and not PLACE.fullmatch(w) and w not in COMMON_FIRST and w not in GENERIC_WORDS and w not in ROLE_WORDS]
             if " " in n and any(v in tokens for w in words for v in _spelled(w)):       # 'Robert Bosch' at bosch.com
                 return True
     return False
