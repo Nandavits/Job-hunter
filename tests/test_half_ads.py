@@ -210,3 +210,15 @@ def test_a_short_ad_the_assistant_sent_is_not_replaced_by_a_piece(client):
     run_fitcheck(engine, Box(), me, client=ai)
     row = _row(engine, j)
     assert row["ai_summary"] and not row["excluded_reason"]
+
+
+def test_a_user_who_is_not_the_owner_gets_short_ads_on_the_reading_list(client):
+    c, engine, me, j = _setup(client, text="Data Analyst wanted. SQL and Python.")
+    with engine.begin() as conn:
+        conn.execute(schema.users.update().values(role="user"))
+    run_fitcheck(engine, Box(), me, client=AI())
+    assert _row(engine, j)["excluded_reason"].startswith(adcheck.NEEDS_READING)
+    user = {"id": me, "daily_tailor_limit": 10, "role": "user", "name": "N"}
+    assert j.uid[:10] in mcp.call_tool(engine, as_user, user, "list_jobs", {"status": "to_read"})[0]
+    save_ad_text(engine, Box(), me, j.uid, FULL, client=AI())
+    assert not _row(engine, j)["excluded_reason"] and _row(engine, j)["ai_summary"]

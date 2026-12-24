@@ -34,7 +34,7 @@ class ServerStore:
         m, p = matches.c, postings.c
         with self.engine.connect() as conn:
             return [dict(r) for r in conn.execute(
-                select(m.posting_uid.label("uid"), m.status, m.notes, m.applied_at, p.company, p.title)
+                select(m.posting_uid.label("uid"), m.status, m.notes, m.applied_at, p.company, p.title, p.location)
                 .join(postings, p.uid == m.posting_uid)
                 .where(and_(m.user_id == self.user_id, m.status.in_(("applied", "interview", "rejected", "offer"))))
                 .limit(limit)).mappings()]
@@ -97,8 +97,8 @@ def check(engine, box, user_id: str, address: str, password: str, cfg: dict, che
         jobs = {j["uid"]: j for j in store.list()}
         for uid, status in store.changed:
             j = jobs.get(uid) or {}
-            if _old(j.get("notes") or ""):                 # read again after a rule change: corrected, but no old news
-                continue
+            if status != "interview" and _old(j.get("notes") or ""):      # read again after a rule change: corrected,
+                continue                                                  # without old news; an invitation is always told
             name = f"{j.get('title', '')} – {j.get('company', '')}".strip(" –")
             if status == "interview" and "ASSESSMENT to do" in (j.get("notes") or "").rsplit("\n", 1)[-1]:
                 tell(f"📝 Online test to do: {name}. Check your Gmail for the link and the deadline.")

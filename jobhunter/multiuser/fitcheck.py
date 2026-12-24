@@ -52,6 +52,19 @@ def reads_ads(engine: Engine, user_id: str, days: int = 7) -> bool:
     return bool(last) and last > now() - days * 86400
 
 
+def _wait_for_reader(engine: Engine, user_id: str) -> None:
+    from .schema import users
+    with engine.begin() as conn:
+        if conn.execute(select(users.c.role).where(users.c.id == user_id)).scalar() == "admin":
+            return                                                 # adcheck.check_open looks for the ad itself
+        short = select(postings.c.uid).where(and_(postings.c.closed.is_(False),
+                                                  func.length(func.coalesce(postings.c.description, "")) <= 200))
+        conn.execute(update(matches).where(and_(
+            matches.c.user_id == user_id, matches.c.status == "new", func.coalesce(matches.c.excluded_reason, "") == "",
+            matches.c.posting_uid.in_(short))).values(
+            excluded_reason=f"{NEEDS_READING} (Job Hunter only has a few words of this ad)"))
+
+
 def rekey_checks(engine: Engine) -> int:
     """Once after the 'k2' fingerprint: checks made with today's profile keep counting (no paid re-reading)."""
     from .. import aicheck
@@ -115,6 +128,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
     result = {"read": 0, "hidden": 0, "shown_again": 0, "rescored": 0, "budget_left": True}
 
     reader = reads_ads(engine, user_id)
+    if reader and not only:              # a few words only: the owner's jobs are looked up by the ad check first, for
+        _wait_for_reader(engine, user_id)                          # everybody else the assistant reads the ad
     if reader and not only:              # these wait until the assistant has read the whole ad; when a longer text came
         rows = [r for r in rows if not ((r["excluded_reason"] or "").startswith(NEEDS_READING)     # from another site, or
                                         and is_snippet(r["description"]))]                          # nobody reads: checked

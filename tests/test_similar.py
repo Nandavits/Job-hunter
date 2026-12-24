@@ -202,7 +202,9 @@ def test_a_hedge_word_elsewhere_in_the_sentence_does_not_excuse_a_claim():
     """Independent review, 24 Dec 2026: 'machine learning' and 'translate' let these through."""
     p = profile()
     for text in ("I built machine learning pipelines in Spark on Databricks.", "I translate business needs into Qlik dashboards.",
-                 "I adapted our Kafka setup for the team.", "I have used Snowflake for similar projects."):
+                 "I adapted our Kafka setup for the team.", "I have used Snowflake for similar projects.",
+                 "Instead of manual exports I built pipelines in Databricks.",
+                 "I work with PostgreSQL, comparable to Snowflake, and I built Kafka streams."):
         assert check_claims({"letter": text}, p), text
     for text in ("I work with PostgreSQL, comparable to Snowflake and Redshift.", "Ich arbeite mit PostgreSQL, vergleichbar mit Snowflake."):
         assert check_claims({"letter": text}, p) == [], text

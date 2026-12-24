@@ -454,7 +454,8 @@ def fallback_de(profile: dict, job: dict) -> Tailoring:
         "Datenmodelle, Pipelines und Dashboards und prüfe Zahlen gegen ihre Quellen, bevor sie bei den "
         "Fachbereichen ankommen.",
         "Ich arbeite gründlich, erkläre Ergebnisse verständlich und arbeite mich schnell in neue Werkzeuge ein.",
-        f"Ich lebe in {city}" + (f" und spreche {german.split('(')[0].strip()}" if german else "") +
+        f"Ich lebe in {city}" + (" und spreche Deutsch" + (f" ({level.group(0)})" if (level := re.search(
+            r"\b[ABC][12]\b", german)) else "") if german else "") +
         ". Über die Einladung zu einem persönlichen Gespräch freue ich mich.",
     ]
     base.language = "de"

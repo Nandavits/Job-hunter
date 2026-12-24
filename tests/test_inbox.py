@@ -589,7 +589,81 @@ REVIEW_RECEIPTS = ['Thank you for your application. We will review it. In the ne
 
 @pytest.mark.parametrize("text", REVIEW_INVITES)
 def test_real_invitations_are_found(text):
+    """At least a message to look at the email; what may change the status is tested below."""
+    assert classify(text) == "interview"
+
+
+@pytest.mark.parametrize("text", [
+    "Wir laden Sie herzlich zu einem Vorstellungsgespräch am 12.01.2027 ein.", "Einladung zum Telefoninterview als Data Analyst",
+    "Vielen Dank für Ihre Bewerbung. Gerne laden wir Sie zu einem Gespräch ein.", "Hiermit laden wir Sie zum Bewerbungsgespräch ein.",
+    "We would like to invite you to an interview for the Data Analyst position.", "Please complete the online assessment by Friday.",
+    "Your interview is confirmed for Monday, 12 January at 14:00 via Microsoft Teams.",
+    "You have been selected for the next round. Please book a slot here.", "Einladung zum Erstgespräch",
+    "Unfortunately our team is out on Friday, so please book a slot via calendly.com/acme."])
+def test_unmistakable_invitations_set_the_status(text):
     assert classify(text) == "interview" and inbox.is_clear_invite(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Leider passt Ihr Profil nicht. Wir würden Sie gerne für andere Stellen kennenlernen.",
+    "Vielen Dank für Ihre Bewerbung. Wir prüfen Ihre Unterlagen und laden Sie bei Interesse zu einem Gespräch ein.",
+    "Thank you for applying. We would like to have some more documents from you.",
+    "Haben Sie kurz Zeit für unsere Umfrage zum Bewerbungsprozess?",
+    "Unfortunately we will not invite you to an interview for this position.",
+    "Thanks for applying. If your profile fits, we will invite you to an interview.",
+    "Passt dein Profil, laden wir dich zu einem Interview ein. Danach folgt ein Kennenlernen im Team.",
+    "Tipps für Ihr Vorstellungsgespräch: So überzeugen Sie im Interview.",
+    "We are looking forward to reviewing your application. Our recruiters have a call every week about new applicants."])
+def test_these_never_set_the_status(text):
+    assert not inbox.is_clear_invite(text)
+
+
+@pytest.mark.parametrize("text", ["Passt Ihnen Dienstag um 14 Uhr für ein Gespräch?", "Can we talk on Wednesday at 3 pm?",
+                                  "We have scheduled your interview for 7 January", "Bitte nennen Sie uns zwei Terminvorschläge"])
+@pytest.mark.parametrize("lead", ["", "Vielen Dank für Ihre Bewerbung. "])
+def test_other_ways_to_ask_at_least_send_a_message(text, lead):
+    assert classify(lead + text) == "interview"
+
+
+# ---- wrong bookings found by the second review: (sender, subject, body, jobs, expected uid)
+def _j(company, title="Data Analyst", applied="2026-12-01", status="applied", uid=None, location=""):
+    return {**_job(uid or f"{company}/{title}", company, title, applied, status), "location": location}
+
+
+BOOKINGS = [
+    ("Acme <hr@acme.de>", "Your application: DB Administrator", "", [_j("DB")], None),
+    ("Acme <hr@acme.de>", "Absage: SAP Consultant", "", [_j("SAP", "Data Engineer")], None),
+    ("Otto Meier <otto.meier@acme.de>", "Ihre Bewerbung", "", [_j("Otto")], None),
+    ("Lisa Porter <lisa.porter@acme.com>", "Your application", "", [_j("Porter")], None),
+    ("Acme <x@acme.io>", "Next steps for your application", "", [_j("Next")], None),
+    ("Acme Recruiting Team <x@acme.io>", "Your application", "", [_j("Team")], None),
+    ("Acme <hr@acme.de>", "Your application - see career page", "", [_j("Page")], None),
+    ("Schmidt <michael@acme.de>", "Ihre Bewerbung", "", [_j("Michael Page")], None),
+    ("HR <x@db.com>", "Ihre Bewerbung bei der Deutsche Bank", "", [_j("Deutsche Bahn")], None),
+    ("Berliner Volksbank <x@bv.de>", "Ihre Bewerbung", "", [_j("Berliner Sparkasse")], None),
+    ("Anna <anna@hays.de>", "Absage: Controller (m/w/d)", "", [_j("Hays", "Data Engineer")], None),
+    ("x <hr@metropolis.de>", "Your application", "", [_j("Metro")], None),
+    ("HR <hr@acme.de>", "Absage: Senior Data Analyst", "", [_j("Acme"), _j("Acme", "Senior Data Analyst")], "Acme/Senior Data Analyst"),
+    ("x <no-reply@bosch.com>", "Ihre Bewerbung als Data Analyst", "", [_j("Robert Bosch GmbH")], "Robert Bosch GmbH/Data Analyst"),
+    ("Mueller <hr@mueller.de>", "Ihre Bewerbung", "", [_j("Müller")], "Müller/Data Analyst"),
+    ("Acme <acme@m.personio.de>", "Ihre Bewerbung bei Acme", "", [_j("Personio"), _j("Acme")], "Acme/Data Analyst"),
+    ("EY Careers <careers@ey.com>", "Your application", "", [_j("EY")], "EY/Data Analyst"),
+    ("HR <hr@acme.de>", "Absage: Data Analyst", "Standort Berlin",
+     [_j("Acme", applied="2026-12-10", uid="Ham", location="Hamburg"), _j("Acme", uid="Ber", location="Berlin, Germany")], "Ber"),
+]
+
+
+@pytest.mark.parametrize("sender,subject,body,jobs,uid", BOOKINGS, ids=[f"{b[0][:18]}-{b[1][:20]}" for b in BOOKINGS])
+def test_an_email_is_booked_on_the_right_job_or_on_none(sender, subject, body, jobs, uid):
+    assert (match_job(sender, subject, body, jobs, day="2026-12-20") or {}).get("uid") == uid
+
+
+def test_one_no_only_closes_copies_of_the_same_application():
+    from jobhunter.inbox import same_application as same
+    a = _j("Acme", uid="a", location="Berlin")
+    assert [x["uid"] for x in same(a, [a, _j("Acme - Berlin", uid="b"), _j("Acme", uid="c", location="Hamburg"),
+                                       _j("Acme", uid="d", status="interview"), _j("Acme Partners", uid="e")])] == ["b"]
+    assert same(_j("Hays", uid="x"), [_j("Hays", uid="y")]) == []                # another client of the recruiter
 
 
 @pytest.mark.parametrize("text", REVIEW_RECEIPTS)
@@ -613,3 +687,10 @@ def test_more_ways_to_say_no(text):
     "Vielen Dank für Ihre Bewerbung. Leider können wir Ihnen noch keinen genauen Termin nennen."])
 def test_receipts_with_no_in_them_are_not_rejections(text):
     assert classify("Your application\n" + text) == "received"
+
+
+def test_a_reference_number_in_front_is_not_part_of_the_title():
+    a, b = _j("Finanz Informatik GmbH & Co. KG", "836/B - Data Analyst Karten & Payment (m/w/d)", uid="a"), \
+        _j("Finanz Informatik GmbH & Co. KG", "Data Analyst Karten & Payment (m/w/d)", uid="b")
+    from jobhunter.inbox import same_application
+    assert [x["uid"] for x in same_application(a, [a, b])] == ["b"]

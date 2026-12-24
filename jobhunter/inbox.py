@@ -39,7 +39,7 @@ REJECTION = re.compile(
     r"(?:won't|will not|unable to|not able to|not to|cannot|can't) (?:be )?(?:able to )?(?:mov(?:e|ing)|progress(?:ing)?|tak(?:e|ing)|"
     r"advanc(?:e|ing)|proceed(?:ing)?)\b[^.!?\n]{0,40}\b(?:next (?:stage|step|round)|forward|further|application)|"
     r"not (?:been )?(?:selected|shortlisted)|(?:role|position|vacancy) has (?:already |now )?been filled|"
-    r"passt (?:leider )?nicht (?:zu|auf)|leider nicht zu unserem|"
+    r"passt (?:leider )?nicht (?:zu|auf)|leider nicht zu unserem|leider passt [^.!?\n]{0,40}nicht|not (?:be )?invit(?:e|ing) you|"
     r"nicht (?:mit )?in die engere (?:aus)?wahl|keine möglichkeit sehen|absagen zu müssen|abzusagen|"
     r"absage|nicht (?:weiter |mehr )?ber(?:ü|ue)cksichtig|anderen? (?:kandidat|bewerber)|"
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
@@ -108,11 +108,14 @@ ASKS_TO_MEET = re.compile(
     r"(?:kennenlernen|kennenzulernen|telefoninterview|gespräch führen|interview führen)|\bschlagen (?:wir )?[^.!?\n]{0,40}" + _TREFFEN + r"|"
     r"\bbitte (?:buchen|wählen|vereinbaren) sie\b[^.!?\n]{0,40}termin|\btermin (?:direkt )?(?:aussuchen|auswählen|buchen)\b|"
     r"\bwann (?:hätten|haben|hättest|hast|passt|passen|würde)\b[^.!?\n]{0,40}(?:zeit|ihnen|dir)\b[^.!\n]{0,40}\?|\bwann passt ihnen\b|"
-    r"\b(?:hast du|haben sie|hätten sie|hättest du)\b[^.!?\n]{0,40}zeit für\b|\bwelcher termin (?:ihnen|dir)\b[^.!?\n]{0,15}passt|"
+    r"\b(?:hast du|haben sie|hätten sie|hättest du)\b[^.!?\n]{0,40}zeit für (?:ein|einen|eine)\b[^.!?\n]{0,30}" + _TREFFEN + r"|\bwelcher termin (?:ihnen|dir)\b[^.!?\n]{0,15}passt|"
     r"\bare you (?:free|available) (?:for|on|to (?:talk|speak|meet))\b|\b(?:let me know|share|send)\b[^.!?\n]{0,30}your availability\b|"
     r"\bwhen (?:are you available|would (?:suit|work for) you)\b|\b(?:which|what) (?:day|days|time|times)\b[^.!?\n]{0,20}"
-    r"(?:suits?|works?)(?: for)? ?(?:you)?\?|\bdo you have time\b|"
-    r"\b(?:we|i)(?:'d| would) (?:like|love) to (?:schedule|set up|arrange|have|speak|talk|get to know|meet)\b|"
+    r"(?:suits?|works?)(?: for)? ?(?:you)?\?|\bdo you have time (?:for (?:a|an)|to (?:talk|speak|meet)|on|this|next)\b|"
+    r"\b(?:we|i)(?:'d| would) (?:like|love) to (?:schedule|set up|arrange|speak (?:with|to)|talk (?:with|to)|get to know|meet)\b|"
+    r"\b(?:have|having) (?:a|an) (?:\w+ ){0,2}(?:chat|call|conversation)\b|\bcan we (?:talk|speak|meet)\b|"
+    r"\b(?:have|has been|is) scheduled\b[^.!?\n]{0,30}(?:interview|call)|\bscheduled your (?:interview|call)|"
+    r"\bpasst (?:ihnen|dir)\b[^!?\n]{0,60}\?|\bterminvorschl(?:ag|äge)\b|"
     r"\b(?:use the link|link below)\b[^.!?\n]{0,40}(?:schedule|book) (?:your|an?) (?:interview|call)\b|"
     r"\bwould like to (?:get to know|speak with|talk to) you\b|\bfind a time that works\b|\bselect a (?:suitable )?time ?slot\b|\byour interview is (?:confirmed|scheduled)\b|"
     r"\binvite you (?:to|for) (?:an? |the )?(?:first |short |technical |video |phone |personal ){0,2}(?:interview|conversation|call|chat)\b|"
@@ -120,17 +123,41 @@ ASKS_TO_MEET = re.compile(
     r"\bhackerrank test\b", re.I)
 # "In the next step we may invite you", "Bei positiver Prüfung ...", "Bei Fragen ... einen Termin vereinbaren"
 _MAYBE_LATER = re.compile(r"[^.!?\n]*\b(?:we (?:may|might)|may be invited|will be invited|shortlisted|successful candidates|once "
-                          r"(?:reviewed|we|your)|bei (?:positiver|erfolgreicher|fragen|rückfragen)|nach (?:positiver|erfolgreicher)|"
+                          r"(?:reviewed|we|your)|if your|passt (?:dein|ihr)|bei (?:positiver|erfolgreicher|fragen|rückfragen|interesse)|im falle|"
+                          r"danach|anschließend|sofern|nach (?:positiver|erfolgreicher)|"
                           r"gegebenenfalls|ggf|eventuell|typically|usually)\b[^.!?\n]*[.!?]?|"
                           r"\bour (?:\w+ )?process:[^\n]*", re.I)
 _IF_YOU_LIKE = re.compile(r"\b(?:if you(?:'re| are) (?:still )?interested|wenn (?:sie|du) (?:noch )?(?:möchten|möchtest|interesse ha\w+))\s*,", re.I)
 
 
-def is_clear_invite(text: str) -> bool:
-    """Does this email ask YOU to meet, to pick a time or to take a test now?"""
+def _now(text: str) -> str:
+    """The email without conditions, process descriptions and newsletter lines: what it asks of you now."""
     text = IF_SENTENCE.sub(" ", _IF_YOU_LIKE.sub(" ", LINE_WRAP.sub(" ", (text or "").replace("’", "'"))))
-    calm = _MAYBE_LATER.sub(" ", REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text)))
-    return bool(CLEAR_INVITE.search(calm) or ASKS_TO_MEET.search(calm))
+    return _MAYBE_LATER.sub(" ", REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text)))
+
+
+def is_clear_invite(text: str) -> bool:
+    """Only this changes a job to 'interview': the email asks YOU to meet, to pick a time or to take a test now, and
+    has no bad news in it."""
+    calm = _now(text)
+    if not CLEAR_INVITE.search(calm) and not INVITES_YOU.search(calm):
+        return False
+    return not BAD_NEWS.search(calm) or bool(BOOK_NOW.search(calm))
+
+
+def may_be_invite(text: str) -> bool:
+    """Sounds like a request to meet: you get a message to look at the email, the status stays."""
+    return bool(ASKS_TO_MEET.search(_now(text)))
+
+
+# "Wir laden Sie zu einem Gespräch am 12.01. ein", "Einladung zum Telefoninterview", "Your interview is confirmed"
+INVITES_YOU = re.compile(
+    r"\bladen (?:wir )?(?:sie|dich)\b[^!?\n]{0,60}?(?:\w*gespräch\w*|\w*interview\w*|kennenlernen)[^!?\n]{0,50}\bein\b|"
+    r"\beinladung zu[mr]?(?: einem| einer)?(?: \w+)? (?:\w*gespräch|\w*interview)\b|"
+    r"\bsie zu (?:einem|einer) (?:\w+ )?(?:\w*gespräch|\w*interview) einzuladen|"
+    r"\byour interview (?:is|has been) (?:confirmed|scheduled)\b|\bscheduled your interview\b", re.I)
+BAD_NEWS = re.compile(r"\bleider\b|unfortunately|\babsage|\babsagen\b|not (?:be )?invit|nicht ein(?:zu)?laden", re.I)
+BOOK_NOW = re.compile(r"calendly\.com|\bcal\.com/|(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)\b", re.I)
 
 
 ASSESSMENT = re.compile(r"assessment|evaluation|\btest\b|challenge|questionnaire|fragebogen|case study|take[- ]home", re.I)
@@ -194,7 +221,7 @@ def classify(text: str, bulk: bool = False) -> str:
     if REJECTION.search(text) or (DECIDED_NOT.search(text) and not is_clear_invite(original)):
         return "rejected"
     calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
-    if STRONG_INVITE.search(calm) or is_clear_invite(original) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
+    if STRONG_INVITE.search(calm) or is_clear_invite(original) or (not bulk and may_be_invite(original)) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
     if WEAK_REJECTION.search(text) and not DELAY.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \
@@ -269,13 +296,78 @@ def _word(text: str, key: str) -> bool:
     return re.search(rf"(?<![a-z0-9äöüß]){re.escape(key)}(?![a-z0-9äöüß])", text) is not None
 
 
-def _in_sender(address: str, key: str) -> bool:
-    """The company in an email address: 'careers@getmoss.com', 'x@orange-engineering.de', 'gsk@myworkday.com'."""
-    joined = re.sub(r"[^a-z0-9äöüß@.]+", "", address)
-    key = key.replace(" ", "")
-    if len(key) >= 5:
-        return key in joined
-    return re.search(rf"(?:^|@|\.|get|join|team){re.escape(key)}(?=@|\.|$)", joined) is not None
+# Words that start many company names or are names of people: alone they say nothing about the company.
+COMMON_FIRST = set("""deutsche deutscher deutsches berliner hamburger münchner frankfurter american european global international
+first next united general national royal swiss michael robert peter thomas martin otto lisa anna north south west smart digital
+future health energy engineering media trade team page data new open best""".split())
+ROLE_NOUN = r"(?:analyst\w*|analytiker\w*|datenanalyst\w*|engineer(?:s|in|innen)?|ingenieur\w*|scientist\w*|developer\w*|entwickler\w*|" \
+            r"consultant\w*|berater\w*|controller\w*|manager\w*|architect\w*|administrator\w*|specialist\w*|spezialist\w*|trainee\w*|" \
+            r"referent\w*|expert\w*)"
+_SAME_NOUN = (("analyst", "analytiker", "datenanalyst"), ("engineer", "ingenieur"), ("developer", "entwickler"),
+              ("consultant", "berater"), ("specialist", "spezialist"))
+_NEAR = r"(?:at|an|bei|bei der|bei dem|with|from|to|by|von|joining|joined|in der|@)"
+_AFFIX = r"(?:get|join|team|career|careers|jobs|my)?{}(?:group|gruppe|jobs|careers?|hr|ag|gmbh|online|media|medien|holding|tech|hiring|" \
+         r"talent|recruiting|deutschland|germany|de|ai|io|app|inc)?"
+_NOISE = set("""hiring team recruiting recruitment talent acquisition careers career karriere hr human resources jobs job bewerbung
+bewerbungen personal personalabteilung via the from at your dein deine ihr ihre people culture opportunities postfach feedback
+mein meine application applications mail info service softgarden""".split())
+RECRUITERS = re.compile(r"\b(?:hays|michael page|page personnel|franklin fitch|randstad|adecco|robert half|manpower|gulp|brunel|akkodis|"
+                        r"computer futures|harvey nash|darwin recruitment|amadeus fire|dis ag|ferchau|univativ|talentrabbit)\b", re.I)
+
+
+def _spelled(name: str) -> set[str]:
+    """How a name appears in an address: 'müller' -> 'müller', 'mueller', 'muller'."""
+    n = name.replace(" ", "")
+    return {n, n.translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})),
+            n.translate(str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "s"}))}
+
+
+def _from_company(address: str, names: list[str]) -> bool:
+    """Does the email address belong to this company? 'careers@getmoss.com', 'x@mail.orange-engineering.de'; at an
+    application system the name stands before the @: 'gsk@myworkday.com' (and the system itself is not the sender)."""
+    for local, domain in re.findall(r"([^\s<>@]*)@([^\s<>@]+)", address):
+        if ATS_SENDERS.search(domain):
+            own = [label for label in domain.split(".")[:-2] if not ATS_SENDERS.search(label)]     # ablefy.breezy-mail.com
+            if any(_word(_flat(" ".join([local, *own])), n) for n in names):
+                return True
+            continue
+        labels = domain.split(".")[:-1] or [domain]
+        tokens = {t for label in labels for t in (label, label.replace("-", ""), *label.split("-"))}
+        for n in names:
+            if any(re.fullmatch(_AFFIX.format(re.escape(v)), t) for v in _spelled(n) for t in tokens):
+                return True
+            words = [w for w in n.split() if len(w) >= 5 and w not in COMMON_FIRST and w not in GENERIC_WORDS and w not in ROLE_WORDS]
+            if " " in n and any(v in tokens for w in words for v in _spelled(w)):       # 'Robert Bosch' at bosch.com
+                return True
+    return False
+
+
+def _said(text: str, name: str) -> bool:
+    """A one-word name in running text only counts as a company after 'at', 'bei', 'to' ... ('Thank you for applying to
+    Amazon', not 'SAP Consultant' or 'next steps')."""
+    return re.search(rf"\b{_NEAR} (?:the |der |dem )?{re.escape(name)}(?![a-z0-9äöüß])(?! (?:\w+ ){{0,2}}{ROLE_NOUN}\b)", text) is not None
+
+
+def _named_in(display: str, subject: str, names: list[str]) -> bool:
+    shown = " ".join(w for w in normalize_company(display).split() if w not in _NOISE)
+    raw, flat = (subject or "").lower(), _flat(subject)
+    for n in names:
+        if " " in n:
+            if _word(_flat(display), n) or _word(flat, n):
+                return True
+        elif shown == n or _said(flat, n) or _word(flat, f"your {n} application") or \
+                re.match(rf"\s*{re.escape(n)}\b(?:\s*(?:gmbh|inc|ag|se))?\.?\s*[|:–-]", raw) or \
+                re.match(rf"{re.escape(n)} (?:job )?(?:application|bewerbung|hiring|careers?)\b", flat):
+            return True
+    return False
+
+
+def _nouns(text: str) -> set[str]:
+    found = {re.sub(r"(?:in|innen|en|s)$", "", w) for w in re.findall(rf"\b{ROLE_NOUN}\b", text)}
+    for group in _SAME_NOUN:
+        if any(w.startswith(g) or w.endswith(g) for w in found for g in group):
+            found.add(group[0])
+    return found
 
 
 def _flat(text: str) -> str:
@@ -286,37 +378,41 @@ def role_key(title: str) -> str:
     """'Data Analyst - Advanced Analytics & AI (m/f/d)' -> 'data analyst advanced analytics ai'."""
     from .dedupe import GENDER_TAGS
     m = re.search(r"is hiring (?:for )?an? (.+?) role\b", title or "", re.I)
-    return _flat(GENDER_TAGS.sub(" ", m.group(1) if m else (title or "")))
+    title = re.sub(r"^\s*#?[\w/]*\d[\w/]*\s*[-–:]\s+", "", m.group(1) if m else (title or ""))      # '836/B - Data Analyst'
+    return _flat(GENDER_TAGS.sub(" ", title))
 
 
 def match_job(sender: str, subject: str, body: str, jobs: list[dict], day: str = "") -> dict | None:
-    """The one applied job this email is about, or None if unclear. day: the date of the email (YYYY-MM-DD); a job you
-    applied to later cannot be meant."""
+    """The one applied job this email is about, or None if unclear (a wrong booking is worse than none).
+    day: the date of the email (YYYY-MM-DD); a job you applied to later cannot be meant."""
     sender = ROBOT.sub(" ", (sender or "").lower())
-    address = " ".join(re.findall(r"[^\s<>]*@[^\s<>]*", sender)) or sender
-    head = _flat(f"{re.sub(r'[^ <>]*@[^ <>]*', ' ', sender)} {ROBOT.sub(' ', subject or '')}")
+    display = re.sub(r"[^\s<>]*@[^\s<>]*|[<>\"]", " ", sender)
+    subject = ROBOT.sub(" ", subject or "")
     text = _flat((body or "")[:3000])
     about = f" {_flat(subject)} {text} "
+    asked = _nouns(_flat(subject))                      # the kind of role the subject names
     found = []
     for j in jobs:
         if day and _later((j.get("applied_at") or "")[:10], day):
             continue
         names = company_names(j["company"], j.get("title") or "")
         firsts = [n.split()[0] for n in names if " " in n]
-        firsts = [f for f in firsts if f not in GENERIC_WORDS and f not in ROLE_WORDS and not PLACE.fullmatch(f)
+        firsts = [f for f in firsts if f not in GENERIC_WORDS and f not in ROLE_WORDS and f not in COMMON_FIRST
+                  and not PLACE.fullmatch(f)
                   and (len(f) >= 5 or (len(f) >= 3 and re.search(rf"\b{re.escape(f.upper())}\b", j["company"])))]  # KWS SAAT
         role = role_key(j.get("title") or "")
         named = len(role) >= 8 and f" {role} " in about
-        if any(_word(head, n) or _in_sender(address, n) for n in names):
+        if not named and asked and not (asked & _nouns(role)):
+            continue                                    # 'Absage: Controller' is not about your Data Engineer application
+        if _from_company(sender, names) or _named_in(display, subject, names):
             score = 3
-        elif (named or ATS_SENDERS.search(sender)) and any(_word(text, n) for n in names):
+        elif (named or ATS_SENDERS.search(sender)) and any(_word(text, n) if " " in n else _said(text, n) for n in names):
             score = 2                                   # in the text only a full name counts, never its first word
-        # the first word alone: in the subject or address, not in the sender's name ('Michael from GermanTechJobs')
-        elif any((_word(_flat(subject), f) or _in_sender(address, f)) and (named or len(f) >= 5) for f in firsts):
+        elif any(_said(_flat(subject), f) for f in firsts):
             score = 1
         else:
             continue
-        found.append((score, named, names, j))
+        found.append((score, len(role) if named else 0, names, j))
     if not found:
         return None
     best = [f for f in found if f[0] == max(x[0] for x in found)]
@@ -324,13 +420,18 @@ def match_job(sender: str, subject: str, body: str, jobs: list[dict], day: str =
         best = [f for f in best if f[1]]                # two companies: the one whose job title is in the email
         if not best or not _one_company(best):
             return None
-    named = [f for f in best if f[1]]                   # several roles at one company: the one named in the email
-    if not named and len(best) > 1:                     # ... or nearly ('Associate DTDS' for 'Associate - Deals ... (DTDS)')
-        share = lambda f: sum(_word(about, w) for w in set(role_key(f[3].get("title") or "").split())) / \
-            max(1, len(set(role_key(f[3].get("title") or "").split())))
+    if any(f[1] for f in best):                         # several roles at one company: the one named in the email, and of
+        best = [f for f in best if f[1] == max(x[1] for x in best)]     # 'Data Analyst' / 'Senior Data Analyst' the longer
+    elif len({role_key(f[3].get("title") or "") for f in best}) > 1:    # ... or nearly ('Associate DTDS')
+        def share(f):
+            words = set(role_key(f[3].get("title") or "").split())
+            return sum(_word(about, w) for w in words) / max(1, len(words))
         top = max(share(f) for f in best)
+        if not top:
+            return None                                 # nothing says which of your applications there
         best = [f for f in best if share(f) == top]
-    hits = sorted((f[3] for f in named or best), key=lambda j: j.get("applied_at") or "", reverse=True)
+    here = [f for f in best if f[3].get("location") and _word(text, _flat(f[3]["location"].split(",")[0]) or "-")]
+    hits = sorted((f[3] for f in here or best), key=lambda j: j.get("applied_at") or "", reverse=True)
     return next((j for j in hits if j.get("status") in ("applied", "interview")), hits[0])
 
 
@@ -349,10 +450,19 @@ def _one_company(found: list) -> bool:
 
 
 def same_application(job: dict, jobs: list[dict]) -> list[dict]:
-    """Copies of this job in the list (the same role at the same company from another site): one decision closes all."""
-    names, role = company_names(job["company"], job.get("title") or ""), role_key(job.get("title") or "")
-    return [j for j in jobs if j is not job and role and role_key(j.get("title") or "") == role
-            and _one_company([(0, 0, names), (0, 0, company_names(j["company"], j.get("title") or ""))])]
+    """Copies of this application in the list (same company, same title, same town, from another site): one 'no' closes
+    all of them. Never at a recruiter (each entry is another client), never a job that already moved on."""
+    if RECRUITERS.search(job.get("company") or ""):
+        return []
+    def base(j):
+        names = company_names(re.split(r"\s[–|-]\s", j.get("company") or "")[0], j.get("title") or "")
+        return names[0] if names else ""
+    def town(j):
+        return _flat((j.get("location") or "").split(",")[0])
+    name, role = base(job), role_key(job.get("title") or "")
+    return [j for j in jobs if j is not job and name and role and j.get("status") == "applied"
+            and base(j) == name and role_key(j.get("title") or "") == role
+            and (not town(j) or not town(job) or town(j) in town(job) or town(job) in town(j))]
 
 
 def apply_reply(store, job: dict, kind: str, subject: str, day: str) -> str:
