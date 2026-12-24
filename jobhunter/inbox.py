@@ -36,6 +36,10 @@ REJECTION = re.compile(
     r"sorry to inform you|cannot consider your application|"
     r"(?:decided|chosen) to (?:pursue|proceed with|move forward with|go (?:ahead|forward) with|continue with) "
     r"(?:other |another )?(?:candidates?|applicants?)|"
+    r"(?:won't|will not|unable to|not able to|not to|cannot|can't) (?:be )?(?:able to )?(?:mov(?:e|ing)|progress(?:ing)?|tak(?:e|ing)|"
+    r"advanc(?:e|ing)|proceed(?:ing)?)\b[^.!?\n]{0,40}\b(?:next (?:stage|step|round)|forward|further|application)|"
+    r"not (?:been )?(?:selected|shortlisted)|(?:role|position|vacancy) has (?:already |now )?been filled|"
+    r"passt (?:leider )?nicht (?:zu|auf)|leider nicht zu unserem|"
     r"nicht (?:mit )?in die engere (?:aus)?wahl|keine möglichkeit sehen|absagen zu müssen|abzusagen|"
     r"absage|nicht (?:weiter |mehr )?ber(?:ü|ue)cksichtig|anderen? (?:kandidat|bewerber)|"
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
@@ -185,7 +189,7 @@ def is_bulk(headers, body: str) -> bool:
 def classify(text: str, bulk: bool = False) -> str:
     """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else.
     bulk: the email is a mass mailing - only a clear request to book or take the next step counts as an invitation."""
-    original = text
+    original = text = (text or "").replace("’", "'")
     text = IF_SENTENCE.sub(" ", LINE_WRAP.sub(" ", text))
     if REJECTION.search(text) or (DECIDED_NOT.search(text) and not is_clear_invite(original)):
         return "rejected"

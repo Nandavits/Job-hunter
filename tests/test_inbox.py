@@ -595,3 +595,21 @@ def test_real_invitations_are_found(text):
 @pytest.mark.parametrize("text", REVIEW_RECEIPTS)
 def test_receipts_that_describe_the_process_are_not_invitations(text):
     assert not inbox.is_clear_invite(text)
+
+
+@pytest.mark.parametrize("text", [
+    "We've looked through your background, and while we enjoyed learning about you, we won’t be moving to the next stage of the process.",
+    "Unfortunately we won't be able to progress your application.", "We have decided not to progress your application further.",
+    "You have not been selected for this role.", "Your profile was not shortlisted.", "We won't be taking your application further.",
+    "We are unable to move forward with your application.", "The role has been filled.",
+    "Ihre Bewerbung passt leider nicht zu unserem Profil. Vielen Dank für Ihre Bewerbung."])
+def test_more_ways_to_say_no(text):
+    assert classify("Your application\n" + text) == "rejected"
+
+
+@pytest.mark.parametrize("text", [
+    "Thank you for applying. If you have not been selected, we will let you know.",
+    "Thank you for your application. Only shortlisted candidates will be contacted.",
+    "Vielen Dank für Ihre Bewerbung. Leider können wir Ihnen noch keinen genauen Termin nennen."])
+def test_receipts_with_no_in_them_are_not_rejections(text):
+    assert classify("Your application\n" + text) == "received"
