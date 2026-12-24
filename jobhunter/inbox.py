@@ -72,6 +72,27 @@ STRONG_INVITE = re.compile(
     r"einladung (?:zum|zu einem|zu einer) (?:vorstellungs)?(?:gespräch|interview|kennenlernen)|"
     r"(?:complete|take|start) (?:the|your|an?) (?:assessment|test|challenge|evaluation)\b|"
     r"next step[^.!?\n]{0,60}\b(?:assessment|interview|call)\b", re.I)
+# Only these change a job to "interview": the email asks YOU to meet, to pick a time or to take a test now. Everything
+# else that sounds like an invitation is noted as "possible invitation, please check the email" (six receipts and
+# newsletters had become "interviews" in one week).
+_MEET = r"(?:interview|call|chat|conversation|meeting|assessment|evaluation|test|challenge|questionnaire|case study)\b"
+CLEAR_INVITE = re.compile(
+    r"calendly\.com|\bcal\.com/|termin(?:vorschlag|e)?\b[^.!?\n]{0,60}(?:vereinbaren|buchen|auswählen|wählen)|"
+    r"wähle?n? (?:sie |dir |bitte )*(?:einen|deinen|ihren) (?:passenden )?termin|"
+    r"(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)\b|"
+    r"please (?:schedule|book) (?:a|an|your) (?:call|interview|meeting|chat)\b|"
+    r"(?:möchten|würden|wollen) (?:wir )?(?:dich|sie) [^.!?\n]{0,50}(?:gespräch|interview|kennenlernen|telefonat|call)\w*[^.!?\n]{0,30}einladen|"
+    r"einladung (?:zum|zu einem|zu einer|zu deinem|zu ihrem) (?:\w+ )?(?:vorstellungs|bewerbungs|kennenlern)?(?:gespräch|interview|kennenlernen)|"
+    r"(?:invit(?:e|ing) you|you(?:'ve| have)? been invited|you(?:'re| are) invited)\s+(?:to|for)\s+(?:complete |take |join |have )?"
+    r"(?:an? |the |your |our )?(?:[\w-]+ ){0,3}" + _MEET + r"|"
+    r"(?:complete|take|start) (?:the|your|an?) (?:[\w-]+ ){0,2}(?:assessment|test|challenge|evaluation)\b", re.I)
+
+
+def is_clear_invite(text: str) -> bool:
+    text = IF_SENTENCE.sub(" ", text)
+    return bool(CLEAR_INVITE.search(REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))))
+
+
 ASSESSMENT = re.compile(r"assessment|evaluation|\btest\b|challenge|questionnaire|fragebogen|case study|take[- ]home", re.I)
 INCOMPLETE = re.compile(
     r"vervollständigen sie ihre bewerbung|schicken sie ihre bewerbung|complete your application|"
@@ -203,6 +224,7 @@ def match_job(sender: str, subject: str, body: str, jobs: list[dict]) -> dict | 
 def apply_reply(store, job: dict, kind: str, subject: str, day: str) -> str:
     """Update the job for one reply. Returns what changed ('' if nothing)."""
     note = {"rejected": "rejection", "interview": "INTERVIEW invitation", "received": "application received",
+            "maybe": "possible invitation, please check the email",
             "incomplete": "the company says your application is NOT complete - check it"}[kind]
     if kind == "interview" and ASSESSMENT.search(subject) and not re.search(r"interview|gespräch|kennenlernen", subject, re.I):
         note = "ASSESSMENT to do"                       # a test to take is the next step, but not an interview call
@@ -297,6 +319,8 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
             msg = email.message_from_bytes(msg_data[0][1])
             body = _text(msg)
             kind = classify(f"{subject}\n{body[:4000]}", bulk=is_bulk(msg, body))
+            if kind == "interview" and not is_clear_invite(f"{subject}\n{body[:4000]}"):
+                kind = "maybe"                         # noted, and you are told; the status stays
             if not kind:
                 seen.add(msg_id)                       # not about an application: never read again
                 continue

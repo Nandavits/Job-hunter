@@ -359,3 +359,35 @@ def test_an_email_about_a_job_that_is_already_rejected_is_not_booked_on_another_
     check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
     assert _by(store, "Statista")["status"] == "applied"
     assert _by(store, "Moss")["status"] == "rejected"
+
+
+# ---- 24 Dec 2026: six wrong 'interview' jobs in a week. An unclear email no longer changes the status.
+def test_only_a_clear_invitation_is_certain():
+    for text in (INVITE, "Gerne möchten wir Sie zu einem Vorstellungsgespräch einladen.",
+                 "Please book a slot via calendly.com/acme.", "We would like to invite you to an interview next week.",
+                 "We invite you to a 30-minute video call with the hiring manager.",
+                 "Hallo, wir möchten dich gerne zu einem Kennenlernen einladen. Bitte wähle einen Termin.",
+                 "You are invited to complete an online assessment for the Data Analyst role.",
+                 "The next step in the Veeva hiring process is a Rembrandt Personality Assessment. Please complete your assessment."):
+        assert classify(text) == "interview" and inbox.is_clear_invite(text), text
+    for text in ("The next steps may include a phone interview or a case study.",
+                 "Our process: first interview, technical interview, offer.",
+                 "We are happy to invite you to our careers webinar about the first interview."):
+        assert not inbox.is_clear_invite(text), text
+
+
+def test_an_unclear_email_leaves_the_status_and_asks_you_to_look(store, tmp_path, monkeypatch):
+    unclear = _mail("Statista <jobs@statista.com>", "Your application at Statista",
+                    "Our process: first interview, technical interview, offer. More soon.", 21)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([unclear]))
+    changes = check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    row = _by(store, "Statista")
+    assert row["status"] == "applied" and "possible invitation, please check the email" in row["notes"]
+    assert len(changes) == 1
+
+
+def test_a_clear_invitation_still_sets_interview(store, tmp_path, monkeypatch):
+    mail = _mail("Statista <jobs@statista.com>", "Your application at Statista", INVITE, 22)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([mail]))
+    check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    assert _by(store, "Statista")["status"] == "interview"

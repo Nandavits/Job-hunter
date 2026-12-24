@@ -47,6 +47,8 @@ class ServerStore:
                          .values(**allowed))
         if allowed.get("status"):
             self.changed.append((uid, allowed["status"]))
+        elif "possible invitation" in (allowed.get("notes") or "").rsplit("\n", 1)[-1]:
+            self.changed.append((uid, "maybe"))
 
 
 def _seen_load(engine, box, user_id: str) -> bytes:
@@ -90,6 +92,9 @@ def check(engine, box, user_id: str, address: str, password: str, cfg: dict, che
             name = f"{j.get('title', '')} – {j.get('company', '')}".strip(" –")
             if status == "interview":
                 tell(f"🎉 Interview invite: {name}. Job Hunter now shows it as 'interview'. Check your Gmail to reply.")
+            elif status == "maybe":
+                tell(f"📬 Possible invitation: {name}. The email is not clear, so the status did not change. "
+                     "Please check your Gmail.")
             elif status == "rejected":
                 tell(f"Rejection from {j.get('company', 'a company')} ({j.get('title', '')}). Marked in Job Hunter. "
                      "Onwards - Pocket keeps applying.")
