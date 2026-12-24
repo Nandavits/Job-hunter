@@ -1266,3 +1266,19 @@
 **Suggested:**
 - hirebase.org – job-data service that says it indexes postings straight from company career pages and 120+ ATS; Hamburg data-analyst page showed ~30 roles (Holtzbrinck, EDEKA, Stage Entertainment, EOS, The Quality Group, Marsh McLennan, Studyflix); mixed English/German titles. Offers a Jobs API / Job Export API (pricing and terms not checked; likely paid, key needed); no email alerts seen; robots.txt not checked. Could fill gaps like own-site employers if the API is affordable.
 - Raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
+
+## 2026-12-24 (fourth run)
+
+**Searched:** Ashby/Lever/EU-Greenhouse data roles in Berlin, Munich and Hamburg; Personio data-analytics working students in Nuremberg, Leipzig and Dresden; Teamtailor/Recruitee/Workable data working students; Darmstadt and Hannover data working students; public-sector and Leibniz-institute data jobs in Berlin; media houses (SPIEGEL, ZEIT, Burda); fintech/HR-tech companies not yet in the lists (Sastrify, Ginmon, WorkMotion, Spendesk, Rasa); Workday/SuccessFactors working students; "Trainee Data Analytics 2027"; blog-style "job portals for international students in Germany". Hits were already covered or logged (GLS eCommerce, MOIA, KNIME, Bettermile, ecoPlanet, markt-pilot, adjoe, pricenow, pub-tech, Statista, Seven Senders, Merck, TK Elevator, HDI, Hannover Re, SAP, Deloitte, MAN, statworx, Charité-like research jobs, myability-style boards, TUM job portal, studysmarter, jobsbyculture, hirebase, techstars, builtin, arbeitnow, aijobs, wearedevelopers, englishjobs, iagora, stellenwerk, connexion-emploi).
+
+**Added to boards.json:** nothing (the cap is now 1500, so space is no longer the issue; nothing new qualified).
+
+**Looked at, not added:**
+- Sastrify (Personio "sastrify", Cologne; Tech Lead, IT buyer, account roles) and Ginmon (Recruitee "ginmon", Frankfurt; software working students, product roles): no data roles, and both already reach Job Hunter via Arbeitnow.
+- Spendesk (career.spendesk.com, Teamtailor): 11 jobs in Barcelona, Paris and London, none in Germany now.
+- WorkMotion (Workable "workmotion", Berlin/remote): marketing, product and GTM roles; board API not reachable to verify; no data roles seen.
+- Rasa (rasa.com/careers): job widget loads by script, ATS not identified; remote, no German data roles seen.
+- Charité Berlin (karriere.charite.de): own portal, research data-scientist posts (C1 German); no feed or alerts seen – would need a custom reader. Low value.
+- myability.jobs – inclusive-employer job board (re-lists e.g. a Darmstadt AI-transformation working student without naming the employer); has email alerts. Duplicates only.
+
+**Suggested:** nothing new; the usual ATS searches now return covered companies only. Future runs could try industry associations' job boards (e.g. Bitkom, TDWI) or university career portals outside Berlin/Munich.
