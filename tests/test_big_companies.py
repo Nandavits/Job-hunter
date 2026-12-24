@@ -282,3 +282,14 @@ def test_careers_sites_are_read_several_at_once(monkeypatch):
     jobs = collectors.collect_all(S(), session=object())
     assert t.monotonic() - start < 1.5                       # 12 × 0.3 s one after another would be 3.6 s
     assert [j.company for j in jobs] == [f"Co{i}" for i in range(12)]   # same order as before
+
+
+def test_the_scout_list_may_grow_past_500_boards(tmp_path):
+    """24 Dec 2026: the list had 499 entries and the code read 500, so the Scout could not add anything for days."""
+    import json
+    from jobhunter import bigcompanies
+    boards = [{"name": f"Firm {i}", "ats": "greenhouse", "slug": f"firm{i}"} for i in range(650)]
+    (tmp_path / "scout-boards.json").write_text(json.dumps({"boards": boards}), encoding="utf-8")
+    assert len(bigcompanies.scout_boards()) == 650
+    (tmp_path / "scout-boards.json").write_text(json.dumps({"boards": boards * 4}), encoding="utf-8")
+    assert len(bigcompanies.scout_boards()) == bigcompanies.SCOUT_MAX == 1500      # still a limit: a broken file

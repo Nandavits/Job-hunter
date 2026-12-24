@@ -301,3 +301,14 @@ def test_german_levels_that_were_read_correctly_still_are():
     assert level("C1 German is required.")[0] == "C1"
     assert level("Very good German, good English.")[0] == "C1"            # no level stated: the words decide
     assert level("Fließend Englisch und Deutsch in Wort und Schrift")[0] == "C1"
+
+
+def test_confident_german_counts_as_above_b2():
+    """Muse skipped these by hand (Dec 2026): 'sicher auf Deutsch kommunizieren' is more than B2."""
+    from jobhunter.filters import required_german_level as level
+    assert level("Du kannst sicher auf Deutsch und Englisch kommunizieren.")[0] == "C1"
+    assert level("Sichere Deutschkenntnisse in Wort und Schrift setzen wir voraus.")[0] == "C1"
+    assert level("Du kommunizierst sicher in deutscher und englischer Sprache.")[0] == "C1"
+    assert level("Confident German communication skills are required.")[0] == "C1"
+    assert level("Sicherer Umgang mit SQL; Deutschkenntnisse sind von Vorteil.")[0] == ""     # 'sicher' about SQL
+    assert level("Sicherer Umgang mit Python und gute Deutschkenntnisse.")[0] == "B2"

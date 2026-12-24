@@ -56,10 +56,14 @@ For each requirement:
     dbt on PostgreSQL IS data warehouse development; Airflow DAGs ARE orchestration).
   Specific tools, platforms and domain experience the profile does not show stay false.
 min_years: the minimum years of professional experience the ad asks for (lowest number of a range;
-"mindestens drei Jahre" = 3; "erste Berufserfahrung"/"first experience" = 0; null if not stated).
+"mindestens drei Jahre" = 3; "erste Berufserfahrung"/"first experience" = 0; "mehrjährige"/"mehrere Jahre"/
+"several years"/"multi-year" experience = 3; "langjährige"/"many years"/"extensive" experience = 5; null if
+not stated).
 german_level: the German the ad asks for (none, A1..C2; "sehr gute/fließende/verhandlungssichere
 Deutschkenntnisse", "Deutsch in Wort und Schrift" without a lower level, "very good/excellent/fluent/
-business-fluent German", "German mother tongue/native" = C1 (C2 only when it says C2 or native level);
+business-fluent German", "sicher auf Deutsch kommunizieren", "sichere Deutschkenntnisse", "confident German",
+"German mother tongue/native" = C1 (C2 only when it says C2 or native level); a stated level always wins over
+such words ("fluent German (B2 or higher)" = B2), and a level stated for English is not the German level;
 "gute Deutschkenntnisse"/"good German" = B2; German only "a plus"/"nice to have"/"von Vorteil" = none;
 an ad written in German without saying = B2).
 Eligibility: also list requirements about citizenship, work authorization, security clearance or where

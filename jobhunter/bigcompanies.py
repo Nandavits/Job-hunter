@@ -184,6 +184,9 @@ def _valid(entry: dict) -> dict | None:
     return out
 
 
+SCOUT_MAX = 1500          # entries read from the Scout's list (a limit only against a broken or huge file)
+
+
 def scout_boards(session=None) -> list[dict]:
     """The scout agent's list: local copy (data/scout-boards.json) refreshed from GitHub once a day."""
     local = (Path(FILE).parent if FILE else DATA_DIR) / "scout-boards.json"
@@ -207,7 +210,7 @@ def scout_boards(session=None) -> list[dict]:
         except (OSError, ValueError):
             data = {}
     entries = data.get("boards") if isinstance(data, dict) else []
-    return [e for e in (_valid(x) for x in (entries or [])[:500]) if e]
+    return [e for e in (_valid(x) for x in (entries or [])[:SCOUT_MAX]) if e]
 
 
 def candidates(session=None) -> list[dict]:

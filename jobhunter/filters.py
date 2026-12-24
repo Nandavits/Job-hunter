@@ -21,7 +21,10 @@ GERMAN_PHRASES: list[tuple[str, re.Pattern]] = [
         r"(?:command of |knowledge of |skills in |proficiency in )?german|"
         r"(?:very good|excellent|fluent|outstanding)\s+(?:english|englisch)\s+(?:and|&|und)\s+(?:german|deutsch)|"
         r"(?:sehr gut|fließend|fliessend|verhandlungssicher)\w*\s+(?:englisch\w*-?\s+(?:und|&)\s+)?deutsch|"
-        r"\bgerman\b[^.\n]{0,25}\b(?:mother tongue|native speaker|very good|excellent)", re.I)),
+        r"\bgerman\b[^.\n]{0,25}\b(?:mother tongue|native speaker|very good|excellent)|"
+        # "sicher auf Deutsch kommunizieren", "sichere Deutschkenntnisse", "confident German" (not "sicherer
+        # Umgang mit Python und gute Deutschkenntnisse": the word must stand right before the language)
+        r"\bsicher\w*\s+(?:(?:auf|in)\s+)?deutsch|\bconfident\w*\s+(?:in\s+)?german", re.I)),
     ("B2", re.compile(
         r"good (?:command of |knowledge of |level of )?german|solid german|strong german|"
         r"\bgute\w*\s+deutsch|german (?:language )?skills (?:are )?required|german is required|"
