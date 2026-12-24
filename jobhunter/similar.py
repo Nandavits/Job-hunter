@@ -40,6 +40,12 @@ HEDGE = re.compile(r"comparable|similar|transferab|equivalent|new to|not yet|lea
                    r"(?:have|has)(?:n't| not)(?: yet)? (?:used|worked)|no (?:direct|hands-on)|carry over|translat|"
                    r"apply (?:the same|these|this|my)|same (?:concepts|principles|patterns)|adapt|"
                    r"vergleichbar|ähnlich|übertragbar|einarbeiten|lernen|neu für|statt|anstelle", re.I)
+# ... and it must stand right before the tool: "I built machine learning pipelines in Spark" or "I translate needs into
+# Tableau dashboards" are claims, although they contain 'learn' and 'translat'.
+HONEST = re.compile(r"(?:comparable (?:to|with)|similar to|equivalent (?:to|of)|vergleichbar mit|ähnlich (?:wie|zu)|rather than|"
+                    r"instead of|(?:an)?statt|anstelle von|(?:have|has) not(?: yet)? (?:used|worked with)|haven't(?: yet)? "
+                    r"(?:used|worked with)|noch nicht mit|new to|not yet|(?:can|could|will|would)(?: quickly)? (?:learn|pick up)|"
+                    r"get up to speed (?:in|on|with)|productive in)\b[^.!?;]{0,70}$", re.I)
 SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
 TRICKY = {"r", "go", "make", "word", "git", "sql", "excel", "lambda", "glue", "beam", "s3"}   # also normal words
 
@@ -138,6 +144,12 @@ def comparable_lines(pairs) -> list[str]:
     return [f"{', '.join(mine)} (comparable to {', '.join(ad)})" for mine, ad in groups.items()]
 
 
+def _honest(sentence: str, tool: str) -> bool:
+    """Every mention of the tool follows an honest word: 'PostgreSQL, comparable to Snowflake and Redshift'."""
+    spots = [m.start() for m in re.finditer(rf"(?<![\w+#/]){re.escape(tool)}(?![\w+#])", sentence, re.I)]
+    return bool(spots) and all(HONEST.search(sentence[:i]) for i in spots)
+
+
 def check_claims(texts: dict[str, str], profile: dict) -> list[str]:
     """Problems in what the AI wrote: a tool you do not have, named without an honest 'comparable / new to me /
     can learn' in the same sentence. texts: {"title": .., "summary": .., "letter": ..}. In the title no tool you
@@ -151,7 +163,7 @@ def check_claims(texts: dict[str, str], profile: dict) -> list[str]:
                     continue
                 if any(tool != o and tool in o and _has_word(sentence, o) for o in TOOL_VOCAB):
                     continue                                  # 'google cloud' covers 'cloud' words etc.
-                if where != "title" and HEDGE.search(sentence):
+                if where != "title" and _honest(sentence, tool):
                     continue
                 quote = " ".join(sentence.split())[:160]
                 found.append(f"{where} names {tool} as if the candidate had it: \"{quote}\"")

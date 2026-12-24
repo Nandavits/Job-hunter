@@ -254,8 +254,14 @@ _COURSE_SIGNS = [re.compile(p, re.I) for p in (
     r"1:1 coaching|career services|application document reviews?|bewerbungscoaching|jobcoaching|interview preparation")]
 
 
+# Signs of a real employment contract: a training company also hires trainers and analysts.
+_REAL_JOB = re.compile(r"unbefristet|festanstellung|arbeitsvertrag|\bgehalt\b|jahresgehalt|urlaubstage|tage urlaub|"
+                       r"permanent (?:contract|position|employment)|annual salary|salary (?:of|range|:)|days of (?:vacation|holiday|leave)|"
+                       r"\d{2}[.,]?\d{3}\s*(?:€|eur)|(?:€|eur)\s*\d{2}[.,]?\d{3}", re.I)
+
+
 def is_course(text: str) -> bool:
-    return bool(_VOUCHER.search(text or "")) and sum(bool(p.search(text)) for p in _COURSE_SIGNS) >= 2
+    return not _REAL_JOB.search(text or "") and bool(_VOUCHER.search(text or "")) and sum(bool(p.search(text)) for p in _COURSE_SIGNS) >= 2
 
 
 # German names of the same roles, so "Datenanalyst (m/w/d)" counts as "data analyst".

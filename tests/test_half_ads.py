@@ -136,3 +136,77 @@ def test_a_course_is_skipped_without_asking_the_ai(client):
     run_fitcheck(engine, Box(), me, client=ai)
     row = _row(engine, j)
     assert row["status"] == "skipped" and row["excluded_reason"].startswith("not a job: a training course") and ai.calls == 0
+
+
+# ---- findings of the independent review, 24 Dec 2026
+def _more(engine, me, n):
+    js = []
+    for i in range(20, 20 + n):
+        j = job(i)
+        j.description = PIECE.replace("finance", f"finance {i}")
+        js.append(j)
+    save_postings(engine, js, "germany")
+    run_match(engine, me)
+    return js
+
+
+def test_jobs_the_ai_cannot_check_are_not_looked_up_again_and_again(client, monkeypatch):
+    from jobhunter.multiuser import fitcheck
+    monkeypatch.setattr(fitcheck, "DAILY", 0)                       # today's checks are used up
+    monkeypatch.setattr(adcheck.time, "sleep", lambda s: None)
+    c, engine, me, j = _setup(client)
+    _more(engine, me, 40)
+    looked = []
+    rounds = [adcheck.check_open(engine, Box(), me, session=object(), client=AI(), lookup=lambda r: looked.append(1) or {})
+              for _ in range(4)]
+    assert len(looked) == 41 and rounds[-1]["more"] == 0            # each job once, then it is done for today
+
+
+def test_a_waiting_job_comes_back_when_a_longer_ad_arrives(client):
+    c, engine, me, j = _setup(client)
+    ai = AI()
+    run_fitcheck(engine, Box(), me, client=ai)
+    assert _row(engine, j)["excluded_reason"].startswith(adcheck.NEEDS_READING)
+    j.description = FULL                                            # the same job from another site, with its whole ad
+    save_postings(engine, [j], "germany")
+    run_fitcheck(engine, Box(), me, client=ai)
+    row = _row(engine, j)
+    assert row["ai_summary"] and not row["excluded_reason"] and row["status"] == "new"
+
+
+def test_a_waiting_job_is_released_when_nobody_reads_any_more(client):
+    c, engine, me, j = _setup(client)
+    ai = AI()
+    run_fitcheck(engine, Box(), me, client=ai)
+    with engine.begin() as conn:                                    # the assistant was last used 9 days ago
+        conn.execute(schema.mcp_tokens.update().values(last_used=schema.now() - 9 * 86400))
+    run_fitcheck(engine, Box(), me, client=ai)
+    row = _row(engine, j)
+    assert row["ai_summary"] and not row["excluded_reason"] and ai.calls == 1       # the earlier reading is reused
+
+
+def test_no_automatic_cv_from_a_few_words(client):
+    c, engine, me, j = _setup(client, text="Data Analyst wanted. SQL and Python.")
+    tailoring.queue_auto_cvs(engine, me)
+    with engine.connect() as conn:
+        assert not [t for t in conn.execute(select(schema.tasks)) if t.kind == "tailor"]
+    assert "whole ad" in tailoring.run_tailor(engine, None, Box(), me, j.uid, auto=True)["skipped"]
+
+
+def test_pocket_does_not_pass_half_an_ad(client):
+    c, engine, me, j = _setup(client)
+    run_fitcheck(engine, Box(), me, client=AI(), only=j.uid)        # how the applier checks a job it is about to apply to
+    assert _row(engine, j)["excluded_reason"].startswith(adcheck.NEEDS_READING)
+
+
+def test_a_short_ad_the_assistant_sent_is_not_replaced_by_a_piece(client):
+    c, engine, me, j = _setup(client)
+    ai = AI()
+    run_fitcheck(engine, Box(), me, client=ai)
+    short = "This is the whole ad: you build dashboards with SQL and Python for finance. " * 5
+    save_ad_text(engine, Box(), me, j.uid, short, client=ai)
+    j.description = PIECE
+    save_postings(engine, [j], "germany")
+    run_fitcheck(engine, Box(), me, client=ai)
+    row = _row(engine, j)
+    assert row["ai_summary"] and not row["excluded_reason"]

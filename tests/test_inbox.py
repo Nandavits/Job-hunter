@@ -523,3 +523,75 @@ def test_a_senders_first_name_is_not_a_company():
     jobs = [_job("mp", "Michael Page", "Data Scientist (m/w/d)")]
     assert match_job("Michael from Techjobs <app@techjobs.example>", "40 new Data jobs", "Data Scientist", jobs) is None
     assert match_job("Michael Page <x@michaelpage.de>", "Ihre Bewerbung", "Danke", jobs)["uid"] == "mp"
+
+
+# ---- invitations and receipts of an independent review (24 Dec 2026)
+REVIEW_INVITES = ['We would like to invite you to an interview for the Data Analyst position.',
+ "We'd love to schedule a call with you next week. When are you available?",
+ 'Are you available for a 30-minute call on Tuesday at 10:00?',
+ "I'd like to set up a first interview with you. Please let me know your availability.",
+ 'Could you please share your availability for a short introductory call?',
+ 'We were impressed by your profile and would like to get to know you in a video call.',
+ 'Please find a time that works for you here: https://meetings.hubspot.com/anna',
+ 'Please use the link below to schedule your interview.',
+ 'Please select a suitable time slot for your interview via the link below.',
+ 'You have been selected for the next round. Please book a slot here.',
+ 'We would like to move forward with your application and invite you to a technical interview.',
+ 'We are happy to invite you for a first conversation with our hiring manager.',
+ 'Your interview is confirmed for Monday, 12 January at 14:00 via Microsoft Teams.',
+ 'Thank you for your application. We would like to invite you to a video interview on 12 January.',
+ 'Please complete the HackerRank test within 5 days.',
+ 'Please complete the online assessment by Friday.',
+ 'Next steps: a phone screen with our recruiter. What times suit you?',
+ 'We would like to speak with you about the role. Do you have time on Thursday?',
+ 'Gerne möchten wir Sie zu einem persönlichen Gespräch einladen.',
+ 'Wir möchten Sie gerne zu einem Vorstellungsgespräch einladen.',
+ 'Gerne würden wir dich in einem ersten Gespräch kennenlernen.',
+ 'Wir würden Sie gerne persönlich kennenlernen. Wann hätten Sie Zeit?',
+ 'Wir laden Sie herzlich zu einem Vorstellungsgespräch am 12.01.2027 ein.',
+ 'Wir laden dich zu einem ersten Kennenlernen per Teams ein.',
+ 'Hiermit laden wir Sie zum Bewerbungsgespräch ein.',
+ 'Hast du nächste Woche Zeit für ein kurzes Telefonat?',
+ 'Bitte teilen Sie uns mit, welcher Termin Ihnen passt: Montag 10 Uhr oder Dienstag 14 Uhr.',
+ 'Bitte buchen Sie einen Termin über folgenden Link.',
+ 'Über diesen Link kannst du dir direkt einen Termin aussuchen.',
+ 'Einladung zum Vorstellungsgespräch',
+ 'Einladung zum Erstgespräch',
+ 'Einladung zum Telefoninterview als Data Analyst',
+ 'Einladung zu einem digitalen Kennenlerngespräch',
+ 'Ihre Bewerbung hat uns überzeugt. Gerne möchten wir mit Ihnen ein Telefoninterview führen.',
+ 'Vielen Dank für Ihre Bewerbung. Wir möchten Sie gerne näher kennenlernen und schlagen ein Teams-Gespräch am 8. '
+ 'Januar vor.',
+ 'Vielen Dank für Ihre Bewerbung. Gerne laden wir Sie zu einem Gespräch ein.',
+ 'Vielen Dank für Ihre Bewerbung. Wann passt Ihnen ein kurzes Telefonat?',
+ 'Thank you for applying. I would like to have a quick chat with you. When would suit you?',
+ "Thank you for your application. We'd like to schedule an interview with you. Which day works?",
+ 'If you are interested, we would like to invite you to an interview next week.',
+ 'Wenn Sie möchten, laden wir Sie gerne zu einem Vorstellungsgespräch ein.',
+ 'Falls der Termin nicht passt, melden Sie sich. Wir laden Sie zum Vorstellungsgespräch am Montag ein.',
+ 'We would like to invite you to an interview. Unfortunately our office is closed, therefore we can not offer you '
+ 'parking.',
+ 'Termineinladung: Interview mit Contoso GmbH',
+ 'Wir freuen uns, Sie zu einem Interview einzuladen.',
+ 'Wir haben uns für Sie entschieden, das Gespräch findet nicht vor Ort, sondern online statt. Einladung zum '
+ 'Interview.',
+ 'Wir haben uns entschieden, dich kennenzulernen, falls du nicht schon ein anderes Angebot hast. Einladung zum '
+ 'Gespräch.']
+REVIEW_RECEIPTS = ['Thank you for your application. We will review it. In the next step we may invite you to an interview.',
+ 'Thank you for applying! Our process: 1. Application 2. We invite you to a phone call 3. You take a test',
+ 'Thank you for your application. Shortlisted candidates will be invited to an interview.',
+ 'Danke für deine Bewerbung. Bei Fragen kannst du gerne einen Termin vereinbaren.',
+ 'Vielen Dank für Ihre Bewerbung. Bei positiver Prüfung möchten wir Sie gerne zu einem Gespräch einladen.',
+ 'Thanks for applying. Once reviewed, you will be invited to complete the assessment.',
+ 'Thank you for applying. We take the evaluation of your documents seriously. We start the evaluation now.',
+ 'We take the time to start the evaluation of your application. Thank you for your application.']
+
+
+@pytest.mark.parametrize("text", REVIEW_INVITES)
+def test_real_invitations_are_found(text):
+    assert classify(text) == "interview" and inbox.is_clear_invite(text)
+
+
+@pytest.mark.parametrize("text", REVIEW_RECEIPTS)
+def test_receipts_that_describe_the_process_are_not_invitations(text):
+    assert not inbox.is_clear_invite(text)

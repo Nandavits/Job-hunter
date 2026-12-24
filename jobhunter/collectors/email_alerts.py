@@ -291,7 +291,7 @@ def _site(url: str) -> str:
 
 
 def _is_sentence(line: str) -> bool:
-    return len(line) > 60 or bool(re.search(r"[.!?]$|[.!?] \w", line))
+    return len(line) > 60 or (len(line.split()) >= 6 and bool(re.search(r"[.!?]$|[.!?] \w", line)))   # not 'St. Gallen'
 
 
 def tidy_company(name: str) -> str:

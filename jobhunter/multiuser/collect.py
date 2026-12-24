@@ -269,6 +269,12 @@ def service_api_keys(engine: Engine, box) -> dict:
 MERGED = [0]        # duplicates merged since the process started (for the search note)
 
 
+def _better_ad(new: str, old: str) -> bool:
+    """A longer text replaces the saved ad, but never a piece ('... we offer…') a whole ad an assistant has sent."""
+    from ..models import is_snippet
+    return len(new or "") > len(old or "") and not (is_snippet(new) and old and not is_snippet(old))
+
+
 def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
     """Insert jobs not seen before; refresh last_seen (and a longer ad text) of known ones. Returns new ones."""
     if not jobs:
@@ -289,7 +295,7 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                     values = {"last_seen": now(), "closed": False}
                     if job.extra.get("via"):
                         values["via"] = str(job.extra["via"])[:40]
-                    if len(job.description or "") > len(known[uid].description or ""):
+                    if _better_ad(job.description, known[uid].description):
                         values["description"] = job.description
                         values["language"] = ad_language(job.title, job.description)
                     conn.execute(update(postings).where(postings.c.uid == uid).values(**values))
@@ -304,7 +310,7 @@ def save_postings(engine: Engine, jobs: list[Job], region: str) -> int:
                     values = {"sources": merged, "last_seen": now()}
                     if job.source in OFFICIAL and twin.source not in OFFICIAL:
                         values.update(source=job.source, url=job.url, apply_url=job.apply_url or job.url)
-                    if len(job.description or "") > len(twin.description or ""):
+                    if _better_ad(job.description, twin.description):
                         values.update(description=job.description, language=ad_language(job.title, job.description))
                     if job.posted_at and (not twin.posted_at or job.posted_at < twin.posted_at):
                         values["posted_at"] = job.posted_at     # the earliest date any site gives

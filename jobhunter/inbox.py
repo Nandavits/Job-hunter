@@ -41,8 +41,9 @@ REJECTION = re.compile(
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
     r"nicht (?:mit (?:dir|ihnen) )?(?:weiter )?fortzusetzen|nicht weiter (?:zu )?verfolgen|"
     r"(?:dich|sie|ihre bewerbung|deine bewerbung) nicht (?:weiter )?(?:berücksichtigen|einladen)|"
-    r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)|"
-    r"(?:entschieden|entschlossen)[^.!?\n]{0,120}\bnicht\b", re.I)
+    r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)", re.I)
+# "Wir haben uns entschieden, ... nicht ...": nearly always a no, but not next to a clear invitation
+DECIDED_NOT = re.compile(r"(?:entschieden|entschlossen)[^.!?\n]{0,120}\bnicht\b", re.I)
 INTERVIEW = re.compile(
     # "we invite you to ..." only counts with a meeting or a test in the same sentence: receipts also "invite you to
     # continue your job search with us" (GSK) or "to create a profile"
@@ -89,12 +90,43 @@ CLEAR_INVITE = re.compile(
     r"einladung (?:zum|zu einem|zu einer|zu deinem|zu ihrem) (?:\w+ )?(?:vorstellungs|bewerbungs|kennenlern)?(?:gespräch|interview|kennenlernen)|"
     r"(?:invit(?:e|ing) you|you(?:'ve| have)? been invited|you(?:'re| are) invited)\s+(?:to|for)\s+(?:complete |take |join |have )?"
     r"(?:an? |the |your |our )?(?:[\w-]+ ){0,3}" + _MEET + r"|"
-    r"(?:complete|take|start) (?:the|your|an?) (?:[\w-]+ ){0,2}(?:assessment|test|challenge|evaluation)\b", re.I)
+    r"(?:please (?:complete|take|start)|(?:to|required:) complete|complete your) (?:(?:the|your|an?) )?(?:[\w-]+ ){0,2}"
+    r"(?:assessment|test|challenge)\b", re.I)
+
+
+_TREFFEN = r"(?:\w*gespräch\w*|\w*interview\w*|kennenlernen|\w*telefonat\w*|probearbeiten|\w*call|video\w*)"
+# More ways recruiters really ask (German and English), all collected from an independent review on 24 Dec 2026.
+ASKS_TO_MEET = re.compile(
+    r"\bladen (?:wir )?(?:sie|dich)\b[^!?\n]{0,70}?" + _TREFFEN + r"|"
+    r"\b(?:sie|dich) zu (?:einem|einer|unserem) (?:\w+ ){0,2}" + _TREFFEN + r" einzuladen|"
+    r"\b(?:termineinladung|einladung zu[mr]?(?: einem| einer)?(?: \w+)? " + _TREFFEN + r")|"
+    r"\b(?:möchten|würden) (?:wir )?(?:sie|dich|gerne mit ihnen|gerne mit dir|mit ihnen|mit dir)\b[^.!?\n]{0,60}"
+    r"(?:kennenlernen|kennenzulernen|telefoninterview|gespräch führen|interview führen)|\bschlagen (?:wir )?[^.!?\n]{0,40}" + _TREFFEN + r"|"
+    r"\bbitte (?:buchen|wählen|vereinbaren) sie\b[^.!?\n]{0,40}termin|\btermin (?:direkt )?(?:aussuchen|auswählen|buchen)\b|"
+    r"\bwann (?:hätten|haben|hättest|hast|passt|passen|würde)\b[^.!?\n]{0,40}(?:zeit|ihnen|dir)\b[^.!\n]{0,40}\?|\bwann passt ihnen\b|"
+    r"\b(?:hast du|haben sie|hätten sie|hättest du)\b[^.!?\n]{0,40}zeit für\b|\bwelcher termin (?:ihnen|dir)\b[^.!?\n]{0,15}passt|"
+    r"\bare you (?:free|available) (?:for|on|to (?:talk|speak|meet))\b|\b(?:let me know|share|send)\b[^.!?\n]{0,30}your availability\b|"
+    r"\bwhen (?:are you available|would (?:suit|work for) you)\b|\b(?:which|what) (?:day|days|time|times)\b[^.!?\n]{0,20}"
+    r"(?:suits?|works?)(?: for)? ?(?:you)?\?|\bdo you have time\b|"
+    r"\b(?:we|i)(?:'d| would) (?:like|love) to (?:schedule|set up|arrange|have|speak|talk|get to know|meet)\b|"
+    r"\b(?:use the link|link below)\b[^.!?\n]{0,40}(?:schedule|book) (?:your|an?) (?:interview|call)\b|"
+    r"\bwould like to (?:get to know|speak with|talk to) you\b|\bfind a time that works\b|\bselect a (?:suitable )?time ?slot\b|\byour interview is (?:confirmed|scheduled)\b|"
+    r"\binvite you (?:to|for) (?:an? |the )?(?:first |short |technical |video |phone |personal ){0,2}(?:interview|conversation|call|chat)\b|"
+    r"\bcomplete the (?:\w+ )?(?:hackerrank|codility|coding|online|technical)\b[^.!?\n]{0,20}(?:test|assessment|challenge)|"
+    r"\bhackerrank test\b", re.I)
+# "In the next step we may invite you", "Bei positiver Prüfung ...", "Bei Fragen ... einen Termin vereinbaren"
+_MAYBE_LATER = re.compile(r"[^.!?\n]*\b(?:we (?:may|might)|may be invited|will be invited|shortlisted|successful candidates|once "
+                          r"(?:reviewed|we|your)|bei (?:positiver|erfolgreicher|fragen|rückfragen)|nach (?:positiver|erfolgreicher)|"
+                          r"gegebenenfalls|ggf|eventuell|typically|usually)\b[^.!?\n]*[.!?]?|"
+                          r"\bour (?:\w+ )?process:[^\n]*", re.I)
+_IF_YOU_LIKE = re.compile(r"\b(?:if you(?:'re| are) (?:still )?interested|wenn (?:sie|du) (?:noch )?(?:möchten|möchtest|interesse ha\w+))\s*,", re.I)
 
 
 def is_clear_invite(text: str) -> bool:
-    text = IF_SENTENCE.sub(" ", text)
-    return bool(CLEAR_INVITE.search(REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))))
+    """Does this email ask YOU to meet, to pick a time or to take a test now?"""
+    text = IF_SENTENCE.sub(" ", _IF_YOU_LIKE.sub(" ", LINE_WRAP.sub(" ", (text or "").replace("’", "'"))))
+    calm = _MAYBE_LATER.sub(" ", REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text)))
+    return bool(CLEAR_INVITE.search(calm) or ASKS_TO_MEET.search(calm))
 
 
 ASSESSMENT = re.compile(r"assessment|evaluation|\btest\b|challenge|questionnaire|fragebogen|case study|take[- ]home", re.I)
@@ -153,11 +185,12 @@ def is_bulk(headers, body: str) -> bool:
 def classify(text: str, bulk: bool = False) -> str:
     """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else.
     bulk: the email is a mass mailing - only a clear request to book or take the next step counts as an invitation."""
+    original = text
     text = IF_SENTENCE.sub(" ", LINE_WRAP.sub(" ", text))
-    if REJECTION.search(text):
+    if REJECTION.search(text) or (DECIDED_NOT.search(text) and not is_clear_invite(original)):
         return "rejected"
     calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
-    if STRONG_INVITE.search(calm) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
+    if STRONG_INVITE.search(calm) or is_clear_invite(original) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
     if WEAK_REJECTION.search(text) and not DELAY.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \

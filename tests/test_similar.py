@@ -118,7 +118,7 @@ def test_cv_shows_comparable_experience(tmp_path):
 
 def test_honest_wording_passes_and_normal_words_are_not_tools():
     p = profile()
-    assert check_claims({"letter": "I run my pipelines on Google Cloud rather than AWS. I have not used Snowflake yet, "
+    assert check_claims({"letter": "I run my pipelines on BigQuery rather than AWS. I have not used Snowflake yet, "
                                    "but I model data in PostgreSQL every day."}, p) == []
     assert check_claims({"letter": "I know Snowflake well."}, p)
     p["similar_tools"]["n8n"] = ["Zapier", "Make"]
@@ -196,3 +196,13 @@ def test_similar_label_is_not_shown_when_a_required_skill_is_missing():
     from jobhunter.multiuser.mcp import _has_similar
     assert not _has_similar({"ai_summary": "You have: SQL · MISSING REQUIRED: SAP BW · Similar tools: X ← Y"})
     assert _has_similar({"ai_summary": "You have: SQL · All required skills: yes · Similar tools: Snowflake ← PostgreSQL"})
+
+
+def test_a_hedge_word_elsewhere_in_the_sentence_does_not_excuse_a_claim():
+    """Independent review, 24 Dec 2026: 'machine learning' and 'translate' let these through."""
+    p = profile()
+    for text in ("I built machine learning pipelines in Spark on Databricks.", "I translate business needs into Qlik dashboards.",
+                 "I adapted our Kafka setup for the team.", "I have used Snowflake for similar projects."):
+        assert check_claims({"letter": text}, p), text
+    for text in ("I work with PostgreSQL, comparable to Snowflake and Redshift.", "Ich arbeite mit PostgreSQL, vergleichbar mit Snowflake."):
+        assert check_claims({"letter": text}, p) == [], text

@@ -82,7 +82,9 @@ def rekey_checks(engine: Engine) -> int:
     return moved
 
 
-def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | None = None) -> dict:
+def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | None = None,
+                 whole: bool = False) -> dict:
+    """whole: the text of the job `only` is the whole ad (the assistant just sent it), however short it is."""
     from .. import aicheck
     with engine.connect() as conn:
         prof = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
@@ -102,8 +104,6 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
                         (matches.c.status.in_(OPEN)) |
                         ((matches.c.status == "skipped") & matches.c.excluded_reason.like("low match score%")
                          & recheck_low),       # a keyword-score skip is provisional until the AI has decided once
-                        True if only else             # it waits until the assistant has read the whole ad
-                        func.coalesce(matches.c.excluded_reason, "").notlike(NEEDS_READING + "%"),
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
             .order_by(matches.c.score.desc())).mappings()]
     if not prof or not (sealed or client):
@@ -115,6 +115,9 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
     result = {"read": 0, "hidden": 0, "shown_again": 0, "rescored": 0, "budget_left": True}
 
     reader = reads_ads(engine, user_id)
+    if reader and not only:              # these wait until the assistant has read the whole ad; when a longer text came
+        rows = [r for r in rows if not ((r["excluded_reason"] or "").startswith(NEEDS_READING)     # from another site, or
+                                        and is_snippet(r["description"]))]                          # nobody reads: checked
 
     def apply(row: dict, data: dict) -> None:
         v = aicheck.verdict(data, search)
@@ -128,10 +131,11 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
         elif v["skip"] and row["status"] in OPEN:
             values.update(status="skipped", excluded_reason=v["skip"])
             result["hidden"] += 1
-        elif not v["skip"] and row["status"] == "new" and reader and not only and is_snippet(row["description"]):
+        elif not v["skip"] and row["status"] in ("new", "skipped") and reader and not whole \
+                and is_snippet(row["description"]):
             # it fits as far as the first lines go: the whole ad decides (level of German, years, tools), and the CV
             # and letter are written from the whole ad
-            values.update(ai_summary="", excluded_reason=f"{NEEDS_READING} (Job Hunter only has the beginning of this ad)")
+            values.update(status="new", ai_summary="", excluded_reason=f"{NEEDS_READING} (Job Hunter only has the beginning of this ad)")
             result["for_muse"] = result.get("for_muse", 0) + 1
         elif not v["skip"] and row["status"] == "skipped":          # your profile or settings changed
             values.update(status="new", excluded_reason="")
@@ -140,6 +144,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
             values["excluded_reason"] = v["skip"]
         else:
             result["rescored"] += 1
+            if (row["excluded_reason"] or "").startswith(NEEDS_READING):       # read and checked: it no longer waits
+                values["excluded_reason"] = ""
         with engine.begin() as conn:
             conn.execute(update(matches).where(and_(matches.c.user_id == user_id,
                                                     matches.c.posting_uid == row["uid"])).values(**values))
@@ -210,4 +216,4 @@ def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str,
         conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid,
                                                 matches.c.excluded_reason.like(NEEDS_READING + "%")))
                      .values(excluded_reason=""))                 # read now: the fit check decides
-    return run_fitcheck(engine, box, user_id, client=client, only=posting_uid)
+    return run_fitcheck(engine, box, user_id, client=client, only=posting_uid, whole=True)

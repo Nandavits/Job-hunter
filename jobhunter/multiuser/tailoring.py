@@ -48,6 +48,11 @@ def run_tailor(engine, files, box, user_id: str, posting_uid: str, *, tailor_fn=
         return {"skipped": f"status {mine[0]}"}
     if not sealed:
         return {"skipped": "no AI key"}
+    if auto:
+        from ..models import is_snippet
+        from .fitcheck import reads_ads
+        if is_snippet(job["description"]) and reads_ads(engine, user_id):    # made from the whole ad, not from a piece
+            return {"skipped": "waits until the whole ad was read"}
     if auto and mine[1]:
         return {"skipped": "already has a CV"}
     if auto:                                           # made by itself: an allowance of its own, so
@@ -187,6 +192,7 @@ def queue_auto_cvs(engine, user_id: str) -> int:
     """Every open job gets its own CV + letter by itself: newest first, one task after the other, up to the
     person's daily number. A job with a full ad waits for the fit check; a snippet-only job goes right away.
     Returns how many were queued."""
+    from ..models import is_snippet
     from .fitcheck import NEEDS_READING, reads_ads
     today = __import__("datetime").date.today().isoformat()
     reader = reads_ads(engine, user_id)
@@ -209,7 +215,7 @@ def queue_auto_cvs(engine, user_id: str) -> int:
                                                              ai_checks.c.posting_uid == m.posting_uid)).exists()
         ad_len = func.length(func.coalesce(p.description, ""))
         rows = conn.execute(
-            select(m.posting_uid)
+            select(m.posting_uid, p.description)
             .join(postings, p.uid == m.posting_uid)
             .where(and_(m.user_id == user_id, m.status == "new", func.coalesce(m.cv_key, "") == "",
                         p.closed.is_(False),
@@ -218,10 +224,10 @@ def queue_auto_cvs(engine, user_id: str) -> int:
                         # a full ad: after the fit check read it (it may skip the job); only a snippet: right away,
                         # tailored to the title, company and the snippet (better than the general CV)
                         or_(and_(ad_len > FULL_AD, checked), ad_len <= FULL_AD)))
-            .order_by(p.collected_at.desc(), m.score.desc()).limit(room + len(waiting))).all()
+            .order_by(p.collected_at.desc(), m.score.desc()).limit(500)).all()
         queued = 0
-        for (uid,) in rows:                             # ids go up in this order, so the queue keeps it
-            if uid in waiting or queued >= room:
+        for uid, text in rows:                          # ids go up in this order, so the queue keeps it
+            if uid in waiting or queued >= room or (reader and is_snippet(text)):
                 continue
             if enqueue(conn, "tailor", {"posting": uid, "auto": True}, user_id, priority=6,
                        dedupe_key=f"tailor:{user_id}:{uid}:auto:{today}"):

@@ -100,9 +100,11 @@ def check(engine, box, user_id: str, address: str, password: str, cfg: dict, che
             if _old(j.get("notes") or ""):                 # read again after a rule change: corrected, but no old news
                 continue
             name = f"{j.get('title', '')} – {j.get('company', '')}".strip(" –")
-            if status == "interview":
+            if status == "interview" and "ASSESSMENT to do" in (j.get("notes") or "").rsplit("\n", 1)[-1]:
+                tell(f"📝 Online test to do: {name}. Check your Gmail for the link and the deadline.")
+            elif status == "interview":
                 tell(f"🎉 Interview invite: {name}. Job Hunter now shows it as 'interview'. Check your Gmail to reply.")
-            elif status == "maybe":
+            elif status == "maybe" and j.get("status") == "applied":      # in contact already: you know about it
                 tell(f"📬 Possible invitation: {name}. The email is not clear, so the status did not change. "
                      "Please check your Gmail.")
             elif status == "rejected":

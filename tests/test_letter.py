@@ -154,3 +154,96 @@ def test_a_letter_without_a_company_name(tmp_path):
     build_letter(p, t, {"title": "Data Analyst", "company": "", "location": ""}, tmp_path / "l.docx")
     lines = [x.text for x in Document(tmp_path / "l.docx").paragraphs]
     assert "Dear Hiring Team," in lines and not any("Hiring Team Hiring Team" in l or "Team – " in l for l in lines)
+
+
+# ---- sentences of an independent review (24 Dec 2026): the first version flagged 34 of 42 good ones
+REVIEW_GOOD = ['When a pipeline fails, an alert goes to Slack and I fix it before the business day starts.',
+ 'I set up monitoring in Airflow so the alert reaches the right person within minutes.',
+ 'I built data quality tests in dbt so that gaps are found before the dashboard is refreshed.',
+ 'I found the main gap in our sales funnel and the team fixed it within two weeks.',
+ 'I speak daily with remote teams in India and Germany.',
+ 'I talk to stakeholders in every location to understand their numbers.',
+ 'I discuss requirements with remote colleagues every week.',
+ 'My query now runs in less than the 10 minutes it took before.',
+ 'I do not stop at the dashboard: I check whether people use it.',
+ 'I never publish a number that I have not checked against its source.',
+ 'My pipelines process 2 million rows a day, not counting the nightly backfills.',
+ 'My work reduced reporting time by 40%, not by adding people but by automating.',
+ "I don't wait for tickets; I look at the logs first.",
+ 'I cannot imagine a better place to use my dbt skills.',
+ 'My closest work partners are finance controllers.',
+ 'I wrote the job description parser that ends manual tagging.',
+ 'I maintain product listing data and cut errors by 30%.',
+ 'I reduced the listing load time and made the description field short and consistent.',
+ 'I cleaned up 4,000 product descriptions, and the listing has only valid entries now.',
+ 'I am improving the way German customer data is matched.',
+ 'I load data from the German B2B shop into BigQuery.',
+ 'I translate basic German reports into English dashboards.',
+ 'I built a classifier for A1 and A2 paper formats for a German printer.',
+ 'Ich habe die Berichte automatisiert, sodass keine manuellen Schritte mehr nötig sind.',
+ 'Ich habe Datenqualitätstests eingeführt, damit fehlerhafte Zahlen nicht in Dashboards landen.',
+ 'Ich arbeite strukturiert und verliere auch bei vielen Anfragen nicht den Überblick.',
+ 'Im Monitoring sehe ich Lücken sofort, denn Lücken sind im Dashboard rot markiert.',
+ 'Dabei habe ich gelernt, dass gute Zahlen nichts wert sind, wenn sie niemand versteht.',
+ 'Mit dbt habe ich 40 Modelle gebaut, die es bisher nicht gab.',
+ 'Bisher nicht genutzte Datenquellen habe ich in BigQuery zusammengeführt.',
+ 'Über den Standort Berlin hinaus betreue ich Teams in Indien.',
+ 'In my current role I own 30 Airflow DAGs and 120 dbt models.',
+ 'I would like to discuss how my work with dbt fits your remote team.',
+ 'I am based in Berlin and I would be glad to talk about the role in an interview, on site or remote.',
+ 'I would like to talk about the role; I can work from your Hamburg location.',
+ 'I ask questions early so the team does not build the wrong report.',
+ 'My work at Tangent covers the full path from raw data to dashboard, not only the SQL part.',
+ 'My experience covers modelling, testing and reporting, not just queries.',
+ 'I check data every morning, so problems never reach the board, and I have no backlog.',
+ 'I am responsible for the pipelines and the alerts.',
+ 'The dashboard shows gaps are closing.',
+ 'My daily work is with dbt, not Excel.',
+ 'Ich kann Ergebnisse so erklären, dass keine Fragen offen bleiben.',
+ 'I cannot wait to join.',
+ 'I have never missed a reporting deadline.',
+ 'I do not need sponsorship to work in Germany.',
+ 'I analyse location data for the sales team.']
+REVIEW_BAD = ['Although I have not used Kafka, I know streaming.',
+ 'Although I lack Spark experience, I learn fast.',
+ 'I am new to Snowflake.',
+ 'I have less than five years of experience.',
+ 'I have little experience with Tableau.',
+ 'I have never used Spark.',
+ 'I have only basic knowledge of Power BI.',
+ 'I have yet to work with Azure.',
+ "I haven't used Spark.",
+ 'I speak German at A2.',
+ 'I would need to relocate to Munich.',
+ "I've not used Spark.",
+ 'Ich habe zwar keine Erfahrung mit Snowflake, aber mit BigQuery.',
+ 'Kafka is something I still need to learn.',
+ 'Meine Deutschkenntnisse sind noch ausbaufähig.',
+ 'Mit Azure habe ich nur wenig Erfahrung.',
+ 'Mit Snowflake habe ich noch keine Erfahrung.',
+ 'My German is at A2 level.',
+ 'My experience with AWS is limited.',
+ "Snowflake is a tool I haven't worked with.",
+ 'Snowflake ist neu für mich.',
+ 'Snowflake kenne ich nicht.',
+ 'Snowflake müsste ich noch lernen.',
+ 'Spark would be a new tool for me.',
+ "While I haven't used Snowflake, I know BigQuery well."]
+
+
+@pytest.mark.parametrize("s", REVIEW_GOOD)
+def test_good_sentences_of_the_review_stay(s):
+    assert weakness(s) == "", weakness(s)
+
+
+@pytest.mark.parametrize("s", REVIEW_BAD)
+def test_weak_sentences_of_the_review_are_found(s):
+    assert weakness(s)
+
+
+def test_nothing_false_or_broken_is_left_after_taking_a_sentence_out():
+    assert strip_weak(["I have not used Spark. That said, I know its concepts well. However, dbt is my daily tool. I test it."]) == \
+        ["I test it."]
+    assert strip_weak(["Ich habe Werkzeuge wie z. B. Airflow noch nicht benutzt. Ich baue Modelle."]) == ["Ich baue Modelle."]
+    assert strip_weak(["I would enjoy working with Kafka. It is new to me. I run streaming jobs in Airflow."]) == \
+        ["I would enjoy working with Kafka. I run streaming jobs in Airflow."]

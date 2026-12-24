@@ -340,3 +340,12 @@ def test_a_course_is_dropped_with_a_clear_reason():
     j = Job("email", "1", "Hyra", "Data Analyst", "https://x.y/1", location="Germany", description=COURSE_EN)
     assert evaluate(j, {"title_keywords": ["data analyst"], "anywhere_in_germany": True, "german_level": "B2"}
                     ).excluded_reason == "not a job: a training course (paid by a Bildungsgutschein)"
+
+
+def test_real_jobs_at_training_companies_are_kept():
+    from jobhunter.filters import is_course
+    for t in ("Data Analytics Trainer (m/w/d), Festanstellung, 48.000 € Gehalt. Quereinsteiger willkommen. Du unterrichtest "
+              "Teilnehmer mit Bildungsgutschein nach unserem Curriculum in der Weiterbildung.",
+              "BI Analyst at an EdTech company, permanent contract. Our certified training for career changers is paid by a "
+              "Bildungsgutschein; you analyse how participants finish the curriculum."):
+        assert not is_course(t)

@@ -444,11 +444,11 @@ def fallback_de(profile: dict, job: dict) -> Tailoring:
     matched = [s.split(" (")[0].replace("Apache ", "") for cat in profile.get("skills", {}).values()
                for s in cat if _skill_in(job_text.lower(), s)][:5] or ["SQL", "Python"]
     exp0 = (profile.get("experience") or [{}])[0]
-    company = job.get("company") or "Ihr Unternehmen"
+    company = f"bei {job['company']}" if job.get("company") else "in Ihrem Unternehmen"
     city = profile.get("personal", {}).get("city", "")
     german = next((l for l in profile.get("languages", []) if re.search(r"german|deutsch", l, re.I)), "")
     base.letter_paragraphs = [
-        f"mit großem Interesse habe ich Ihre Stellenanzeige als {job.get('title', '')} bei {company} gelesen. "
+        f"mit großem Interesse habe ich Ihre Stellenanzeige als {job.get('title', '')} {company} gelesen. "
         f"Meine tägliche Arbeit passt gut zu dieser Rolle: {_join(matched).replace(' and ', ' und ')}.",
         f"Derzeit arbeite ich bei {exp0.get('company', '')} als {exp0.get('title', '')}. Dort baue und betreue ich "
         "Datenmodelle, Pipelines und Dashboards und prüfe Zahlen gegen ihre Quellen, bevor sie bei den "

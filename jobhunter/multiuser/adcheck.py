@@ -285,8 +285,6 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
         session = make_session()
     for r in todo[:limit]:
         text = read_ad(session, r, lookup)
-        if not text and not _short(r["description"]):      # half an ad: the fit check looks at that half first
-            continue
         if not text:
             _mark(engine, user_id, r["posting_uid"], f"{UNREADABLE} (tried {date.today().isoformat()})")
             out["not_readable"] += 1
