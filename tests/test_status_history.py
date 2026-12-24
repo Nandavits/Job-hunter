@@ -183,3 +183,14 @@ def test_setting_applied_again_on_the_website_keeps_the_day_you_applied(client):
     with engine.connect() as conn:
         row = conn.execute(schema.matches.select().where(schema.matches.c.posting_uid == j.uid)).mappings().first()
     assert row["status"] == "applied" and row["applied_at"] == "2026-12-18"
+
+
+def test_replies_look_back_14_days_whatever_the_job_alerts_do(env):  # noqa: F811
+    """24 Dec 2026: the alert reader's 'days_back: 2' was used for the answers of companies too, so an answer that was
+    not booked within two days was lost for good."""
+    from jobhunter.multiuser import replies
+    engine, _, box, _ = env
+    asked = []
+    replies.check(engine, box, "nobody", "me@example.com", "pw", {"days_back": 2, "enabled": True},
+                  checker=lambda store, address, password, cfg, seen, skip_senders: asked.append(cfg["days_back"]) or [])
+    assert asked == [14]

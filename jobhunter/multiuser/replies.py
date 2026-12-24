@@ -22,6 +22,7 @@ from .schema import matches, now, postings, secrets_table
 
 log = logging.getLogger("jobhunter")
 SEEN = "replies_seen"
+DAYS_BACK = 14
 
 
 class ServerStore:
@@ -86,7 +87,8 @@ def check(engine, box, user_id: str, address: str, password: str, cfg: dict, che
         old = _seen_load(engine, box, user_id)
         if old:
             seen.write_bytes(old)
-        changes = checker(store, address, password, {**cfg, "days_back": min(int(cfg.get("days_back", 14) or 14), 14)},
+        # not cfg["days_back"]: that is the job-alert reader's setting (2 days); answers not booked in time were lost
+        changes = checker(store, address, password, {**cfg, "days_back": DAYS_BACK},
                           seen, skip_senders=list(cfg.get("senders") or []))
         if seen.exists():
             _seen_save(engine, box, user_id, seen.read_bytes())
