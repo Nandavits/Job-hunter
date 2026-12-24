@@ -316,3 +316,46 @@ def test_marketing_mail_from_a_recruiter_does_not_set_interview(store, tmp_path,
     monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([promo]))
     check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
     assert _by(store, "Statista")["status"] == "applied"
+
+
+# ---- 24 Dec 2026, evening: found by checking the server after the fix above was installed
+HILTI = ("Your application to Hilti – what’s next\nHi Alex,\nThanks for applying to the Global Trainee Program role "
+         "here at Hilti. We’ve received your application and here’s what you can expect next:\n"
+         "* Our team does their best to personally review each application.\n"
+         "* After reviewing your application, we’ll reach out to let you know the outcome and, if applicable, the "
+         "next steps — typically within 2 to 3 weeks.\n"
+         "* From application to decision, the full recruitment process normally takes between 3 to 6 weeks.")
+ZEPPELIN = ("Guten Tag Alex,\n\nvielen Dank für die Zusendung Ihrer Bewerbung. Nach sorgfältiger Prüfung aller "
+            "Bewerbungen müssen wir Ihnen leider mitteilen, dass wir Sie diesmal nicht zur nächsten Phase unseres "
+            "Auswahlverfahrens einladen können.\n\nIhr Zeppelin Recruiting Team\n\nZeppelin Energy Solutions GmbH\n"
+            "Geschäftsführer: Michael Hierholzer (Vorsitzender), Verena Wolfinger")
+
+
+def test_typically_is_not_a_call():
+    assert classify(HILTI) == "received"                       # 'next steps — typiCALLy' was read as 'next step: call'
+    assert classify("We received your application. The next step is a short call with our recruiter.") == "interview"
+    assert classify("Our chatbot can schedule a chatbot demo for you. Thanks for applying.") != "interview"
+
+
+def test_a_first_name_in_the_signature_is_not_a_company():
+    """A rejection from Zeppelin (signed 'Geschäftsführer: Michael ...') was booked on the job at Michael Page."""
+    page = {"company": "Michael Page", "title": "Data Scientist (m/w/d)", "status": "applied", "uid": "p"}
+    subject = "Ihre Bewerbung für die Position Data & Analytics Engineer Energy Solutions (m/w/d)"
+    assert match_job("zeppelin@myworkday.com zeppelin@myworkday.com", subject, ZEPPELIN, [page]) is None
+    zeppelin = {"company": "Zeppelin Group", "title": "Data & Analytics Engineer Energy Solutions (m/w/d)",
+                "status": "rejected", "uid": "z"}
+    assert match_job("zeppelin@myworkday.com zeppelin@myworkday.com", subject, ZEPPELIN, [page, zeppelin])["uid"] == "z"
+    # the full company name in the text of an application-system email still finds the job
+    body = "Thank you for applying to Michael Page. We have received your application."
+    assert match_job("no-reply@myworkday.com", "Your application", body, [page])["uid"] == "p"
+
+
+def test_an_email_about_a_job_that_is_already_rejected_is_not_booked_on_another_job(store, tmp_path, monkeypatch):
+    moss = _by(store, "Moss")
+    store.update(moss["uid"], status="rejected", notes="[2026-11-23] rejection: Moss - Application Update")
+    mail = _mail("Moss Talent <no-reply@greenhouse.io>", "Moss - Application Update",
+                 MOSS + "\nWe found you through Statista, by the way.", 9)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([mail]))
+    check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    assert _by(store, "Statista")["status"] == "applied"
+    assert _by(store, "Moss")["status"] == "rejected"

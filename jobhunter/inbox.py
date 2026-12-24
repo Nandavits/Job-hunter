@@ -44,11 +44,13 @@ INTERVIEW = re.compile(
     # continue your job search with us" (GSK) or "to create a profile"
     r"(?:invit(?:e|ed|ing) you|(?:you(?:'ve| have)? been|you're|you are) invited|invited)\s+(?:to|for)\b[^.!?\n]{0,80}?"
     r"\b(?:interview|call|chat|conversation|meeting|assessment|evaluation|test|challenge|questionnaire|case study|"
-    r"session|round|gespräch)|"
-    r"complete (?:an?|your|the) (?:evaluation|assessment|test|challenge|questionnaire)|start (?:the |your )?evaluation|invitation (?:to|for) (?:an? )?(?:interview|call|chat|assessment|evaluation)|"
-    r"interview invitation|schedule (?:an? |your )?(?:interview|call|time|chat)|book (?:a|your) (?:time|slot|call)|"
-    r"calendly\.com|cal\.com/|(?:first|next|technical|video|phone) (?:interview|call|round)|"
-    r"(?:coding|technical|online) (?:assessment|challenge|test)|take[- ]home|case study|evaluation invite|"
+    r"session|round|gespräch)\b|"
+    # every word below ends at a word boundary: 'typically' is not a 'call', a 'dataset' is not a 'date'
+    r"complete (?:an?|your|the) (?:evaluation|assessment|test|challenge|questionnaire)\b|start (?:the |your )?evaluation\b|"
+    r"invitation (?:to|for) (?:an? )?(?:interview|call|chat|assessment|evaluation)\b|"
+    r"interview invitation|schedule (?:an? |your )?(?:interview|call|time|chat)\b|book (?:a|your) (?:time|slot|call)\b|"
+    r"calendly\.com|\bcal\.com/|\b(?:first|next|technical|video|phone) (?:interview|call|round)\b|"
+    r"\b(?:coding|technical|online) (?:assessment|challenge|test)\b|take[- ]home|case study|evaluation invite|"
     r"einladung zu|vorstellungsgespräch|kennenlerngespräch|kennenlernen möchten|nächste(?:n)? (?:schritt|runde)|"
     r"termin (?:vereinbaren|vorschlagen)", re.I)
 RECEIVED = re.compile(
@@ -61,14 +63,15 @@ RECEIVED = re.compile(
 # Receipts often describe the hiring steps ("1. Kennenlernen 2. Interview 3. Case Study"): that is not an invitation.
 # A receipt only counts as an interview when it really asks you to book / take the next step now.
 STRONG_INVITE = re.compile(
-    r"calendly|cal\.com|termin(?:vorschlag|e)?\b[^.!?\n]{0,60}(?:vereinbaren|buchen|auswählen|wählen)|"
-    r"(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)|schedule (?:a|an|your) (?:call|interview|meeting|chat)|"
+    r"calendly|\bcal\.com|termin(?:vorschlag|e)?\b[^.!?\n]{0,60}(?:vereinbaren|buchen|auswählen|wählen)|"
+    r"(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)\b|schedule (?:a|an|your) (?:call|interview|meeting|chat)\b|"
     r"(?:möchten|würden|wollen) (?:dich|sie|ihnen|dir) (?:gerne |gern )?(?:zu |für )?(?:einem|einen|ein|einer) "
     r"(?:gespräch|interview|kennenlernen|telefonat|video)|(?:zu|zum) (?:einem |einer )?(?:kennenlernen|gespräch|interview|"
     r"vorstellungsgespräch)\w* einladen|(?:we(?:'d| would) like|we are pleased|happy) to invite you|"
-    r"invite you (?:to|for) (?:an? |the )?(?:interview|call|chat|assessment|meeting)|"
+    r"invite you (?:to|for) (?:an? |the )?(?:interview|call|chat|assessment|meeting)\b|"
     r"einladung (?:zum|zu einem|zu einer) (?:vorstellungs)?(?:gespräch|interview|kennenlernen)|"
-    r"(?:complete|take|start) (?:the|your|an?) (?:assessment|test|challenge|evaluation)|next step[^.!?\n]{0,60}(?:assessment|interview|call)", re.I)
+    r"(?:complete|take|start) (?:the|your|an?) (?:assessment|test|challenge|evaluation)\b|"
+    r"next step[^.!?\n]{0,60}\b(?:assessment|interview|call)\b", re.I)
 ASSESSMENT = re.compile(r"assessment|evaluation|\btest\b|challenge|questionnaire|fragebogen|case study|take[- ]home", re.I)
 INCOMPLETE = re.compile(
     r"vervollständigen sie ihre bewerbung|schicken sie ihre bewerbung|complete your application|"
@@ -152,7 +155,7 @@ def _is_role(name: str) -> bool:
     return bool(words) and all(w in ROLE_WORDS for w in words)
 
 
-def company_keys(company: str) -> list[str]:
+def company_keys(company: str, first_words: bool = True) -> list[str]:
     """'Almetra (formerly Deltia)' -> ['almetra', 'deltia'];  'Trade Republic' -> ['trade republic'];
     'Data Engineer (Franklin Fitch)' -> ['franklin fitch', 'franklin']  (the role is not a company name)."""
     raw = (company or "").lower()
@@ -166,7 +169,7 @@ def company_keys(company: str) -> list[str]:
         if len(name) >= 3:
             keys.append(name)
         first = name.split()[0] if name else ""
-        if len(first) >= 5 and first not in GENERIC_WORDS and first not in keys:
+        if first_words and len(first) >= 5 and first not in GENERIC_WORDS and first not in keys:
             keys.append(first)
     return [k for k in dict.fromkeys(keys) if k not in GENERIC_WORDS]
 
@@ -184,8 +187,10 @@ def match_job(sender: str, subject: str, body: str, jobs: list[dict]) -> dict | 
     head = f"{sender} {subject}"
     hits = [j for j in jobs if any(_mentions(head, k) for k in company_keys(j["company"]))]
     if not hits and ATS_SENDERS.search(sender):
+        # in the text only the full name counts: its first word alone is often somebody's first name in the
+        # signature ('Geschäftsführer: Michael ...' booked a Zeppelin rejection on the job at Michael Page)
         text = body[:3000]
-        hits = [j for j in jobs if any(_mentions(text, k) for k in company_keys(j["company"]))]
+        hits = [j for j in jobs if any(_mentions(text, k) for k in company_keys(j["company"], first_words=False))]
     companies = {normalize_company(j["company"]) for j in hits}
     if len(companies) != 1:
         return None
@@ -242,7 +247,7 @@ def _text(msg) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(style|script).*?</\1>", " ", html)))
 
 
-RULES_VERSION = 6          # raise when the rules above change: emails read before are then read again
+RULES_VERSION = 7          # raise when the rules above change: emails read before are then read again
 
 
 def _load_seen(path: Path) -> set:
@@ -260,7 +265,8 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
     """Read recent emails and update applied jobs. Returns one line per change."""
     if not (address and app_password) or not cfg.get("enabled", True):
         return []
-    jobs = [j for j in store.list(limit=100_000) if j["status"] in ("applied", "interview")]
+    # rejected jobs too: an email about one of them must find it, and not be booked on another job by a chance word
+    jobs = [j for j in store.list(limit=100_000) if j["status"] in ("applied", "interview", "rejected")]
     if not jobs:
         return []
     seen = _load_seen(seen_file)
