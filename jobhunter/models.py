@@ -49,6 +49,13 @@ LISTING = re.compile(r"\((?:m|w|d|f|x)\s*/\s*(?:m|w|d|f|x)\s*/\s*(?:m|w|d|f|x)\)
                      r"no result found|keine treffer|0 jobs found", re.I)
 
 
+def is_snippet(text: str) -> bool:
+    """Only the beginning of an ad: nothing, a few words, or a short text that breaks off with '…' (the Adzuna API
+    gives about 500 characters)."""
+    text = (text or "").rstrip()
+    return len(text) <= 200 or (len(text) <= 700 and text.endswith(("…", "...")))
+
+
 def looks_like_ad(text: str, title: str = "") -> bool:
     """Is this page text really the ad of THIS job? Not a cookie page, not a list of many jobs or an empty search
     page, it talks about the job (tasks / requirements) and names the role."""

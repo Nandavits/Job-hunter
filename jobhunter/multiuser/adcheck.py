@@ -28,7 +28,7 @@ log = logging.getLogger("jobhunter")
 OPEN = ("new", "prepared")
 BATCH = 30
 UNREADABLE = "ad not readable"
-NEEDS_READING = "Muse, please read"        # excluded_reason of an OPEN job whose ad needs the user's login to read          # excluded_reason of an open job whose ad could not be read
+from .fitcheck import NEEDS_READING        # excluded_reason of an OPEN job whose ad needs the user's login to read
 RETRY_DAYS = 2
 AD_MIN = 300
 JUNK_COMPANY = ("deine suchergebnisse", "your search results", "?")
@@ -266,15 +266,18 @@ def repair_bad_reads(engine, user_id: str) -> int:
 def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=None, limit: int = BATCH,
                save=None) -> dict:
     """One batch for one user. Returns counts; 'more' > 0 when another batch is needed."""
-    from .fitcheck import run_fitcheck, save_ad_text
+    from ..models import is_snippet
+    from .fitcheck import reads_ads, run_fitcheck, save_ad_text
     save = save or (lambda uid, text: save_ad_text(engine, box, user_id, uid, text, client=client))
+    reader = reads_ads(engine, user_id)            # then a job with half an ad waits, so its whole ad is looked for first
     repaired = repair_bad_reads(engine, user_id)
     rows = _open_rows(engine, user_id)
     out = {"repaired": repaired, "open_before": len(rows), "duplicates": 0, "ads_read": 0, "skipped_after_check": 0,
            "kept_open": 0, "not_readable": 0, "more": 0}
     out["duplicates"] = len(drop_duplicates(engine, user_id, rows))
     rows = _open_rows(engine, user_id)
-    todo = [r for r in rows if _short(r["description"]) and not tried_recently(r["excluded_reason"] or "")
+    todo = [r for r in rows if (_short(r["description"]) or (reader and r["status"] == "new"
+                                                             and is_snippet(r["description"]))) and not tried_recently(r["excluded_reason"] or "")
             and not (r["excluded_reason"] or "").startswith(NEEDS_READING)]           # waiting for Muse
     out["more"] = max(0, len(todo) - limit)
     if todo and session is None:
@@ -282,6 +285,8 @@ def check_open(engine, box, user_id: str, *, session=None, lookup=None, client=N
         session = make_session()
     for r in todo[:limit]:
         text = read_ad(session, r, lookup)
+        if not text and not _short(r["description"]):      # half an ad: the fit check looks at that half first
+            continue
         if not text:
             _mark(engine, user_id, r["posting_uid"], f"{UNREADABLE} (tried {date.today().isoformat()})")
             out["not_readable"] += 1

@@ -187,7 +187,9 @@ def queue_auto_cvs(engine, user_id: str) -> int:
     """Every open job gets its own CV + letter by itself: newest first, one task after the other, up to the
     person's daily number. A job with a full ad waits for the fit check; a snippet-only job goes right away.
     Returns how many were queued."""
+    from .fitcheck import NEEDS_READING, reads_ads
     today = __import__("datetime").date.today().isoformat()
+    reader = reads_ads(engine, user_id)
     with engine.begin() as conn:
         if not conn.execute(select(secrets_table.c.name).where(and_(
                 secrets_table.c.user_id == user_id, secrets_table.c.name == "ai_key"))).first():
@@ -211,6 +213,8 @@ def queue_auto_cvs(engine, user_id: str) -> int:
             .join(postings, p.uid == m.posting_uid)
             .where(and_(m.user_id == user_id, m.status == "new", func.coalesce(m.cv_key, "") == "",
                         p.closed.is_(False),
+                        # the user's assistant still has to read the ad: a CV is made from the whole ad, not a piece
+                        func.coalesce(m.excluded_reason, "").notlike(NEEDS_READING + "%") if reader else True,
                         # a full ad: after the fit check read it (it may skip the job); only a snippet: right away,
                         # tailored to the title, company and the snippet (better than the general CV)
                         or_(and_(ad_len > FULL_AD, checked), ad_len <= FULL_AD)))

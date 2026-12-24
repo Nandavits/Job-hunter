@@ -483,7 +483,7 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                         warn = f"\n⚠️ Do NOT apply: {dup}."
                 return (_line(d) + warn + f"\nStatus: {d['status']}" + (f" (applied {d['applied_at']})" if d.get("applied_at") else "")
                         + (f"\nWhy skipped: {d['excluded_reason']}" if d['status'] == "skipped" and d.get("excluded_reason") else "")
-                        + ("\n📖 Ad not read yet (sign-in page): open the link with the user's login and send the "
+                        + ("\n📖 Ad not read yet (sign-in page, or only its first lines are known): open the link with the user's login and send the "
                            "whole ad with save_ad_text; do not apply before that."
                            if (d.get("excluded_reason") or "").startswith("Muse, please read") else "")
                         + (f"\nAI fit check: {d['ai_summary']}" if d.get("ai_summary") else "")
@@ -547,6 +547,9 @@ def call_tool(engine, as_user, user: dict, name: str, args: dict, base: str = ""
                 if r.get("status") not in ("new", "prepared"):   # the worker makes a CV only for an open job
                     return (f"No CV was made: this job is '{r.get('status')}'. A CV is only made for an open job "
                             f"(new or prepared). The CV of an application that was sent is kept as it is."), True
+                if (r.get("excluded_reason") or "").startswith("Muse, please read"):
+                    return ("No CV was made yet: Job Hunter does not know the whole ad. Open the link, send the full ad "
+                            "with save_ad_text, then call make_cv: the CV and letter are written from the whole ad."), True
                 has_key = conn.execute(select(secrets_table.c.name).where(and_(
                     secrets_table.c.user_id == uid, secrets_table.c.name == "ai_key"))).first()
                 if not has_key:

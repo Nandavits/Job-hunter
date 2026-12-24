@@ -239,6 +239,25 @@ NOT_A_JOB = re.compile(r"we found (?:these )?new jobs|match(?:es)? your search|t
                        r"^(?:strong|good|great|possible) fit$", re.I)
 
 
+# Courses for career changers advertised like jobs ("Data Analyst – Hyra", "Quereinsteiger Data Scientist"): the
+# participant is paid nothing and needs a Bildungsgutschein. The voucher alone is not enough (a training company also
+# has real jobs), two more signs of a course must be there.
+COURSE = "not a job: a training course (paid by a Bildungsgutschein)"
+_VOUCHER = re.compile(r"bildungsgutschein|\bAVGS\b|vermittlungsgutschein|(?:training|education\w*) vouchers?|"
+                      r"eligib\w+ for (?:educational|government)[^.]{0,40}(?:funding|vouchers?)", re.I)
+_COURSE_SIGNS = [re.compile(p, re.I) for p in (
+    r"career[- ]chang\w+|career transition|quereinst\w+|umschulung|retrain\w*|transition(?:ing)? into",
+    r"training modules?|modular curriculum|curriculum|certified training|weiterbildung|\bnach (?:dem|der) (?:kurs|weiterbildung)|"
+    r"completion of the (?:program|course|modul)\w*|(?:professional development|training) program",
+    r"(?:no|previous|prior) [^.]{0,40}experience (?:is )?(?:not )?(?:required|needed|necessary)|keine vorkenntnisse|"
+    r"ohne vorkenntnisse",
+    r"1:1 coaching|career services|application document reviews?|bewerbungscoaching|jobcoaching|interview preparation")]
+
+
+def is_course(text: str) -> bool:
+    return bool(_VOUCHER.search(text or "")) and sum(bool(p.search(text)) for p in _COURSE_SIGNS) >= 2
+
+
 # German names of the same roles, so "Datenanalyst (m/w/d)" counts as "data analyst".
 GERMAN_TITLES = {
     "data analyst": ["datenanalyst", "datenanalystin", "daten-analyst", "analyst daten"],
@@ -535,6 +554,10 @@ def evaluate(job: Job, cfg: dict) -> Job:
         return job
     job.excluded_reason = title_matches(job, cfg) or location_matches(job, cfg)
     if job.excluded_reason:
+        return job
+
+    if is_course(job.description):
+        job.excluded_reason = COURSE
         return job
 
     my_level = cfg.get("german_level", "A2").upper()

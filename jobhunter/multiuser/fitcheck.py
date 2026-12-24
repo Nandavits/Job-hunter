@@ -24,13 +24,16 @@ import os
 from sqlalchemy import and_, func, select, update
 from sqlalchemy.engine import Engine
 
+from ..filters import COURSE, is_course
+from ..models import is_snippet
 from .collect import use_budget, user_settings
 from .queue import enqueue
-from .schema import ai_checks, matches, now, postings, profiles, secrets_table
+from .schema import ai_checks, matches, mcp_tokens, now, postings, profiles, secrets_table
 
 log = logging.getLogger("jobhunter")
 
 OPEN = ("new", "prepared")
+NEEDS_READING = "Muse, please read"      # excluded_reason of an OPEN job whose ad the user's assistant has to read
 PER_TASK = 15
 DAILY = int(os.environ.get("MULTI_DAILY_CHECKS", "100"))      # Sonnet: about 1-2 cents per ad, at most ~$2 a day
 MODEL = os.environ.get("MULTI_CHECK_MODEL", "")          # "" = aicheck.MODEL
@@ -39,6 +42,14 @@ MODEL = os.environ.get("MULTI_CHECK_MODEL", "")          # "" = aicheck.MODEL
 def _job(row) -> dict:
     return {"uid": row["uid"], "title": row["title"] or "", "company": row["company"] or "",
             "description": row["description"] or ""}
+
+
+def reads_ads(engine: Engine, user_id: str, days: int = 7) -> bool:
+    """Does an assistant (Muse, Claude ...) use this person's connector? Then it can open an ad that Job Hunter only
+    knows the beginning of. Without one such a job must not wait for a reader who never comes."""
+    with engine.connect() as conn:
+        last = conn.execute(select(func.max(mcp_tokens.c.last_used)).where(mcp_tokens.c.user_id == user_id)).scalar()
+    return bool(last) and last > now() - days * 86400
 
 
 def rekey_checks(engine: Engine) -> int:
@@ -91,6 +102,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
                         (matches.c.status.in_(OPEN)) |
                         ((matches.c.status == "skipped") & matches.c.excluded_reason.like("low match score%")
                          & recheck_low),       # a keyword-score skip is provisional until the AI has decided once
+                        True if only else             # it waits until the assistant has read the whole ad
+                        func.coalesce(matches.c.excluded_reason, "").notlike(NEEDS_READING + "%"),
                         func.length(func.coalesce(postings.c.description, "")) >= 200))
             .order_by(matches.c.score.desc())).mappings()]
     if not prof or not (sealed or client):
@@ -101,6 +114,8 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
     api_key = box.open(sealed) if sealed else ""
     result = {"read": 0, "hidden": 0, "shown_again": 0, "rescored": 0, "budget_left": True}
 
+    reader = reads_ads(engine, user_id)
+
     def apply(row: dict, data: dict) -> None:
         v = aicheck.verdict(data, search)
         values = {"ai_summary": aicheck.summary(data, search)[:500], "score": v["score"],
@@ -108,11 +123,16 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
         if v["skip"].startswith(aicheck.NOT_THE_AD) and row["status"] in (*OPEN, "skipped"):
             # the page read was not the ad (e.g. an Adzuna page): Muse reads it with the user's login instead
             values.update(status="new", ai_summary="",
-                          excluded_reason="Muse, please read (the page Job Hunter read was not the job ad)")
+                          excluded_reason=f"{NEEDS_READING} (the page Job Hunter read was not the job ad)")
             result["for_muse"] = result.get("for_muse", 0) + 1
         elif v["skip"] and row["status"] in OPEN:
             values.update(status="skipped", excluded_reason=v["skip"])
             result["hidden"] += 1
+        elif not v["skip"] and row["status"] == "new" and reader and not only and is_snippet(row["description"]):
+            # it fits as far as the first lines go: the whole ad decides (level of German, years, tools), and the CV
+            # and letter are written from the whole ad
+            values.update(ai_summary="", excluded_reason=f"{NEEDS_READING} (Job Hunter only has the beginning of this ad)")
+            result["for_muse"] = result.get("for_muse", 0) + 1
         elif not v["skip"] and row["status"] == "skipped":          # your profile or settings changed
             values.update(status="new", excluded_reason="")
             result["shown_again"] += 1
@@ -137,6 +157,13 @@ def run_fitcheck(engine: Engine, box, user_id: str, *, client=None, only: str | 
             todo.append(row)
     todo.sort(key=lambda r: r["status"] not in OPEN)            # open jobs first, then ones hidden earlier
     for row in todo[:PER_TASK]:
+        if is_course(row["description"]) and row["status"] in OPEN:      # e.g. an ad the assistant sent: no AI needed
+            with engine.begin() as conn:
+                conn.execute(update(matches).where(and_(matches.c.user_id == user_id,
+                                                        matches.c.posting_uid == row["uid"]))
+                             .values(status="skipped", excluded_reason=COURSE))
+            result["hidden"] += 1
+            continue
         if not only and not use_budget(engine, user_id, kind="check", limit=DAILY):   # asked for: no daily cap
             result["budget_left"] = False
             break
@@ -168,6 +195,8 @@ def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str,
     text = " ".join(str(text or "").split())[:AD_MAX]
     if len(text) < AD_MIN:
         return {"skipped": "too short to be a full ad"}
+    if is_snippet(text):                       # this IS all there is: it must not count as a piece again
+        text = text.rstrip(" .…") + "."
     with engine.begin() as conn:
         mine = conn.execute(select(matches.c.status).where(and_(matches.c.user_id == user_id,
                                                                 matches.c.posting_uid == posting_uid))).first()
@@ -176,9 +205,9 @@ def save_ad_text(engine: Engine, box, user_id: str, posting_uid: str, text: str,
         current = conn.execute(select(postings.c.description).where(postings.c.uid == posting_uid)).scalar() or ""
         waiting = conn.execute(select(matches.c.excluded_reason).where(and_(
             matches.c.user_id == user_id, matches.c.posting_uid == posting_uid))).scalar() or ""
-        if (len(current) <= 200 or waiting.startswith("Muse, please read")) and len(text) > 200:
+        if (is_snippet(current) or waiting.startswith(NEEDS_READING)) and len(text) > 200:
             conn.execute(update(postings).where(postings.c.uid == posting_uid).values(description=text))
         conn.execute(update(matches).where(and_(matches.c.user_id == user_id, matches.c.posting_uid == posting_uid,
-                                                matches.c.excluded_reason.like("Muse, please read%")))
+                                                matches.c.excluded_reason.like(NEEDS_READING + "%")))
                      .values(excluded_reason=""))                 # read now: the fit check decides
     return run_fitcheck(engine, box, user_id, client=client, only=posting_uid)

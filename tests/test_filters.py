@@ -312,3 +312,31 @@ def test_confident_german_counts_as_above_b2():
     assert level("Confident German communication skills are required.")[0] == "C1"
     assert level("Sicherer Umgang mit SQL; Deutschkenntnisse sind von Vorteil.")[0] == ""     # 'sicher' about SQL
     assert level("Sicherer Umgang mit Python und gute Deutschkenntnisse.")[0] == "B2"
+
+
+# ---- 24 Dec 2026: 'Data Analyst – Hyra' and 'Quereinsteiger Data Scientist' are courses paid by a Bildungsgutschein
+COURSE_EN = ("A growing education and professional development business is looking for motivated individuals to join a "
+             "certified training and career transition programme. Interest in business processes. Currently seeking new "
+             "employment or looking for a career change with eligibility for educational funding. German at a B2 level to "
+             "ensure success in the training modules. Fully funded training through government educational vouchers. 1:1 "
+             "coaching, application document reviews, and interview preparation.")
+COURSE_DE = ("Quereinstieg als Data Analyst: Weiterbildung mit Zertifikat, 100 % gefördert durch den Bildungsgutschein der "
+             "Agentur für Arbeit. Keine Vorkenntnisse nötig. Nach dem Kurs unterstützen wir dich mit Bewerbungscoaching.")
+REAL_JOBS = ["Data Analyst (m/w/d) bei einem Bildungsträger: Du baust Dashboards für unser Kursgeschäft und wertest aus, wie "
+             "viele Teilnehmer mit Bildungsgutschein starten. SQL, Power BI, 2 Jahre Erfahrung, unbefristeter Vertrag.",
+             "Trainee program: 18 months with training modules, mentoring, coaching and a permanent contract. SQL and Python.",
+             "We welcome career changers. No previous experience required. You get training on the job and a buddy."]
+
+
+def test_a_paid_course_is_not_a_job():
+    from jobhunter.filters import is_course
+    assert is_course(COURSE_EN) and is_course(COURSE_DE)
+    assert not any(is_course(t) for t in REAL_JOBS) and not is_course("")
+
+
+def test_a_course_is_dropped_with_a_clear_reason():
+    from jobhunter.filters import evaluate
+    from jobhunter.models import Job
+    j = Job("email", "1", "Hyra", "Data Analyst", "https://x.y/1", location="Germany", description=COURSE_EN)
+    assert evaluate(j, {"title_keywords": ["data analyst"], "anywhere_in_germany": True, "german_level": "B2"}
+                    ).excluded_reason == "not a job: a training course (paid by a Bildungsgutschein)"
