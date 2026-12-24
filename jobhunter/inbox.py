@@ -45,7 +45,20 @@ REJECTION = re.compile(
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
     r"nicht (?:mit (?:dir|ihnen) )?(?:weiter )?fortzusetzen|nicht weiter (?:zu )?verfolgen|"
     r"(?:dich|sie|ihre bewerbung|deine bewerbung) nicht (?:weiter )?(?:berücksichtigen|einladen)|"
-    r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)", re.I)
+    r"(?:uns |sich )?(?:für|gegen) (?:eine[nr]?|andere) (?:andere[nr]? )?(?:kandidat|bewerber|person)|"
+    r"\b(?:chose|chosen|selected|decided on|decided for|went with|hired) (?:someone else|another (?:person|candidate|applicant)|"
+    r"other (?:candidates|applicants))|\bnicht gereicht\b|"
+    r"\bleider\b[^.!?\n]{0,80}\b(?:stelle|position|zusage|angebot|praktikum)\b[^.!?\n]{0,40}\bnicht (?:anbieten|geben|machen|besetzen)", re.I)
+# These words of REJECTION also appear in real invitations ("parking is no longer available"): next to an invitation
+# they are no 'no', you get a message to look at the email yourself.
+WEAK_NO = re.compile(r"(?:other|another) candidates? (?:whose|who)|no longer available|cannot offer you|not (?:been )?(?:selected|shortlisted)|"
+                     r"absage(?! erteilen)|(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)", re.I)
+# Sentences with a "no" that is not about your application: travel costs, parking, post, "Zusage oder Absage"
+HARMLESS_NO = re.compile(
+    r"[^.!?:\n]*(?:(?:reise|fahrt|anreise|hotel|übernachtungs)kosten|travel (?:costs?|expenses)|\bparking\b|parkpl[aä]tz|"
+    r"zusage oder (?:eine )?absage|absage oder (?:eine )?zusage|\babsage bitte|\bwie lange\b|\b(?:per|by) post\b|"
+    r"(?:review|look|along with|compar)[^.!?:\n]*candidates? who\b|candidates? who (?:joined|takes?|took)\b|"
+    r"not (?:selected|shortlisted) (?:applicants|candidates))[^.!?:\n]*[.!?]?", re.I)
 # "Wir haben uns entschieden, ... nicht ...": nearly always a no, but not next to a clear invitation
 DECIDED_NOT = re.compile(r"(?:entschieden|entschlossen)[^.!?\n]{0,120}\bnicht\b", re.I)
 INTERVIEW = re.compile(
@@ -130,17 +143,44 @@ _MAYBE_LATER = re.compile(r"[^.!?\n]*\b(?:we (?:may|might)|may be invited|will b
 _IF_YOU_LIKE = re.compile(r"\b(?:if you(?:'re| are) (?:still )?interested|wenn (?:sie|du) (?:noch )?(?:möchten|möchtest|interesse ha\w+))\s*,", re.I)
 
 
+# "Zuerst prüfen wir ..., dann laden wir Sie ein", "after the CV screening, we invite you", "bis wir Sie einladen": later,
+# not now - but "after a careful review we would like to invite you" is now
+LATER = re.compile(r"[^.!?\n]*(?:\bzuerst\b|\bbis wir\b|\bdann laden\b|\bafter (?:the|a|an|our)\b(?![^.!?\n]*(?:\blike\b|pleased|happy|"
+                   r"delighted|glad)))[^.!?\n]*[.!?]?", re.I)
+MAX_SENTENCE = 300
+
+
+def _clean(text: str) -> str:
+    """One sentence per line at most, without the harmless "no"s. Texts without full stops (job lists, menus) are cut into
+    pieces: searching them as one long sentence took over a minute."""
+    text = LINE_WRAP.sub(" ", (text or "").replace("’", "'"))
+    text = re.sub(r"(\S{120})(?=\S)", r"\1 ", re.sub(r"[ \t]+", " ", text))
+    text = re.sub(r"([^.!?\n]{%d,%d}) " % (MAX_SENTENCE - 130, MAX_SENTENCE), "\\1 \n", text)
+    # a sentence with a clear "no" always stays ("after reviewing ... we decided to move forward with candidates who ...")
+    return HARMLESS_NO.sub(lambda m: m.group(0) if _clear_no(m.group(0)) else " ", text)
+
+
+def _clear_no(text: str) -> bool:
+    return bool(REJECTION.search(WEAK_NO.sub(" ", text)))
+
+
 def _now(text: str) -> str:
     """The email without conditions, process descriptions and newsletter lines: what it asks of you now."""
-    text = IF_SENTENCE.sub(" ", _IF_YOU_LIKE.sub(" ", LINE_WRAP.sub(" ", (text or "").replace("’", "'"))))
-    return _MAYBE_LATER.sub(" ", REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text)))
+    text = IF_SENTENCE.sub(" ", _IF_YOU_LIKE.sub(" ", _clean(text)))
+    text = _MAYBE_LATER.sub(" ", REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text)))
+    return LATER.sub(" ", text) if RECEIVED.search(text) else text
+
+
+def _invites(calm: str) -> bool:
+    calm = LATER.sub(" ", calm)
+    return bool(CLEAR_INVITE.search(calm) or INVITES_YOU.search(calm))
 
 
 def is_clear_invite(text: str) -> bool:
     """Only this changes a job to 'interview': the email asks YOU to meet, to pick a time or to take a test now, and
     has no bad news in it."""
     calm = _now(text)
-    if not CLEAR_INVITE.search(calm) and not INVITES_YOU.search(calm):
+    if not _invites(calm) or REJECTION.search(calm) or CANCELLED.search(calm):
         return False
     return not BAD_NEWS.search(calm) or bool(BOOK_NOW.search(calm))
 
@@ -157,6 +197,7 @@ INVITES_YOU = re.compile(
     r"\bsie zu (?:einem|einer) (?:\w+ )?(?:\w*gespräch|\w*interview) einzuladen|"
     r"\byour interview (?:is|has been) (?:confirmed|scheduled)\b|\bscheduled your interview\b", re.I)
 BAD_NEWS = re.compile(r"\bleider\b|unfortunately|\babsage|\babsagen\b|not (?:be )?invit|nicht ein(?:zu)?laden", re.I)
+CANCELLED = re.compile(r"\bcancell?ed\b|\babgesagt\b|\bentfällt\b|\bstorniert\b", re.I)
 BOOK_NOW = re.compile(r"calendly\.com|\bcal\.com/|(?:book|pick|choose|select) (?:a|your) (?:time|slot|date)\b", re.I)
 
 
@@ -216,12 +257,18 @@ def is_bulk(headers, body: str) -> bool:
 def classify(text: str, bulk: bool = False) -> str:
     """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else.
     bulk: the email is a mass mailing - only a clear request to book or take the next step counts as an invitation."""
-    original = text = (text or "").replace("’", "'")
-    text = IF_SENTENCE.sub(" ", LINE_WRAP.sub(" ", text))
-    if REJECTION.search(text) or (DECIDED_NOT.search(text) and not is_clear_invite(original)):
-        return "rejected"
+    original = text or ""
+    text = IF_SENTENCE.sub(" ", _clean(original))
+    invites = _invites(_now(original))
     calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
-    if STRONG_INVITE.search(calm) or is_clear_invite(original) or (not bulk and may_be_invite(original)) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
+    if RECEIVED.search(text):
+        calm = LATER.sub(" ", calm)
+    if REJECTION.search(text):
+        # a weak "no" next to an invitation: a person has to look at it
+        return "interview" if invites and not _clear_no(text) else "rejected"
+    if DECIDED_NOT.search(text) and not invites:
+        return "rejected"
+    if invites or STRONG_INVITE.search(calm) or (not bulk and (may_be_invite(original) or (INTERVIEW.search(calm) and not RECEIVED.search(text)))):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
     if WEAK_REJECTION.search(text) and not DELAY.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \

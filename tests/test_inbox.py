@@ -1,6 +1,7 @@
 """Replies to applications. The example texts are shortened versions of real emails (Nov 2026)."""
 from email.message import EmailMessage
 
+import time
 import pytest
 
 from jobhunter import inbox
@@ -694,3 +695,74 @@ def test_a_reference_number_in_front_is_not_part_of_the_title():
         _j("Finanz Informatik GmbH & Co. KG", "Data Analyst Karten & Payment (m/w/d)", uid="b")
     from jobhunter.inbox import same_application
     assert [x["uid"] for x in same_application(a, [a, b])] == ["b"]
+
+
+def _booked(text):
+    """What check_replies does with an email: the status it sets, or 'maybe' (only a message)."""
+    kind = classify(text)
+    return "maybe" if kind == "interview" and not inbox.is_clear_invite(text) else kind
+
+
+@pytest.mark.parametrize("text", [
+    "We would like to invite you to an interview. Another candidate who joined last year will be there too.",
+    "Your interview is confirmed for 9 January at 10:00. Please note that parking is no longer available on site.",
+    "Please complete the coding challenge by Sunday. We look at other candidates who take it too.",
+    "Einladung zum Vorstellungsgespräch: Fahrtkosten können Ihnen leider nicht erstattet werden.",
+    "Wir laden Sie zum Vorstellungsgespräch ein. Fahrtkosten können wir nicht übernehmen. Eine Absage bitte bis 24 Stunden vorher.",
+    "Einladung zum Interview. Wir werden Ihnen keine Reisekosten erstatten.",
+    "We'd like to invite you to an interview. We cannot offer you travel costs.",
+    "Nach Prüfung Ihrer Unterlagen laden wir Sie zu einem Gespräch am 8. Januar ein.",
+    "After a careful review we would like to invite you to an interview.",
+])
+def test_a_real_invitation_is_never_a_rejection(text):
+    assert _booked(text) == "interview"
+
+
+@pytest.mark.parametrize("text", [
+    "Thank you for your application. Only selected candidates will be contacted; not selected applicants will be informed by email.",
+    "Eingangsbestätigung: Wir haben Ihre Bewerbung erhalten. Sie erhalten in jedem Fall eine Zusage oder Absage von uns.",
+    "Vielen Dank für Ihre Bewerbung. Wir können Ihnen leider nicht sagen, wie lange die Prüfung dauert.",
+    "Vielen Dank für Ihr Interesse. Wir werden Ihnen keine Unterlagen per Post zurücksenden. Ihre Bewerbung ist eingegangen.",
+    "We have received your application. We are reviewing it along with other candidates who applied.",
+    "Vielen Dank für Ihre Bewerbung. Der Bewerbungsprozess: Zuerst prüfen wir Ihre Unterlagen, dann laden wir Sie zu einem Gespräch ein.",
+    "Thank you for your application. After the CV screening, we invite you to a video interview and then to a case study.",
+    "Vielen Dank für Ihre Bewerbung. Wir möchten Sie um etwas Geduld bitten, bis wir Sie zum Gespräch einladen.",
+])
+def test_a_receipt_stays_a_receipt(text):
+    assert _booked(text) == "received"
+
+
+@pytest.mark.parametrize("text", [
+    "Your interview is scheduled to be cancelled, as the role was closed.",
+    "Ihr Vorstellungsgespräch am Montag muss abgesagt werden. Die Einladung zum Interview entfällt.",
+])
+def test_a_cancelled_interview_is_not_an_interview(text):
+    assert _booked(text) != "interview"
+
+
+@pytest.mark.parametrize("text", [
+    "Vielen Dank für Ihre Bewerbung. Leider können wir Ihnen die Stelle nicht anbieten.",
+    "Vielen Dank für Ihre Bewerbung. Leider müssen wir Ihnen eine Absage erteilen.",
+    "Vielen Dank für Ihre Bewerbung. Wir können Ihnen leider keine positive Rückmeldung geben.",
+    "Thank you for applying. Unfortunately we cannot offer you a position at this time.",
+    "Thank you for your application. The position is no longer available.",
+    "Thank you for applying. We have decided on other candidates whose experience is closer.",
+    "Subject: Einladung zum Interview\nThank you for the interview. We regret to inform you that we chose another person.",
+    "Thank you for the interview. After careful consideration we have chosen someone else for the role.",
+    "Leider hat es diesmal nicht gereicht. Danke für das nette Kennenlernen am Montag.",
+    "We regret to inform you that after carefully reviewing your application we have decided to move forward with candidates whose backgrounds more closely align.",
+    "After reviewing all applications we have decided to proceed with candidates who applied earlier. We will not be moving forward with yours.",
+])
+def test_a_real_no_is_still_a_no(text):
+    assert _booked(text) == "rejected"
+
+
+@pytest.mark.parametrize("text", [
+    "Data Engineer Berlin Interview Tips Next Step Karriere Python SQL Remote Vollzeit Jetzt bewerben " * 60,
+    "interview next step " * 300, "entschieden sie möchten " * 200, "wir laden sie " * 300, "a" * 4000,
+])
+def test_long_text_without_full_stops_is_read_quickly(text):
+    start = time.process_time()
+    classify(text[:4000])
+    inbox.is_clear_invite(text[:4000])
+    assert time.process_time() - start < 3
