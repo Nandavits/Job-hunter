@@ -1251,3 +1251,18 @@
 **Added to boards.json:** nothing (still 499 of the 500 the code reads).
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
+
+## 2026-12-24 (third run)
+
+**Searched:** Personio data-analytics working students in Kiel, Rostock and Lübeck (only StepStone result pages came up); Ashby data-analyst roles in Hamburg/Cologne; Reddit-style "where to find English data-engineering jobs in Germany"; Stage Entertainment careers; "Supply Data Solutions" (turned out to be ABOUT YOU, already covered). Other hits were already covered or logged (The Information Lab, applike, ahead, muvn, CoreGo, SPORTFIVE, builtin, wearedevelopers, altjobs, arbeitnow, aijobs, lingoda, germanyhandbook, ziprecruiter).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Looked at, not added:**
+- Stage Entertainment (Hamburg; stage-entertainment.de/ueber-uns/stellenangebote, 21 roles incl. "(Senior) Marketing Analyst – Yield & Ticketing" and "Performance Marketing Analyst", German ads). Jobs sit on its own site, no ATS markers – would need a custom reader. Low value.
+- iagora.com – international jobs/internships board (sample: ABOUT YOU Data Analyst, Hamburg, English). Re-lists company ads; registration needed for alerts. Duplicates only.
+- careerfoundry.com, simplegermany.com, expatica.com – guide articles, no job boards.
+
+**Suggested:**
+- hirebase.org – job-data service that says it indexes postings straight from company career pages and 120+ ATS; Hamburg data-analyst page showed ~30 roles (Holtzbrinck, EDEKA, Stage Entertainment, EOS, The Quality Group, Marsh McLennan, Studyflix); mixed English/German titles. Offers a Jobs API / Job Export API (pricing and terms not checked; likely paid, key needed); no email alerts seen; robots.txt not checked. Could fill gaps like own-site employers if the API is affordable.
+- Raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
