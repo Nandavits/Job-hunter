@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import tempfile
 from pathlib import Path
 
@@ -68,6 +69,13 @@ def _seen_save(engine, box, user_id: str, data: bytes) -> None:
         conn.execute(insert(secrets_table).values(user_id=user_id, name=SEEN, value=box.seal(data.decode()), hint=""))
 
 
+def _old(notes: str, days: int = 3) -> bool:
+    """Is the email behind the newest note older than `days`? ('[2026-12-14] rejection: ...')"""
+    import datetime as dt
+    found = re.findall(r"^\[(\d{4}-\d{2}-\d{2})\] (?!status:)", notes, re.M)
+    return bool(found) and dt.date.fromisoformat(found[-1]) < dt.date.today() - dt.timedelta(days=days)
+
+
 def check(engine, box, user_id: str, address: str, password: str, cfg: dict, checker=None, tell=None) -> list[str]:
     """Read recent emails of one mailbox; update interview / rejected jobs and notify. Returns the changes."""
     from .. import inbox
@@ -89,6 +97,8 @@ def check(engine, box, user_id: str, address: str, password: str, cfg: dict, che
         jobs = {j["uid"]: j for j in store.list()}
         for uid, status in store.changed:
             j = jobs.get(uid) or {}
+            if _old(j.get("notes") or ""):                 # read again after a rule change: corrected, but no old news
+                continue
             name = f"{j.get('title', '')} – {j.get('company', '')}".strip(" –")
             if status == "interview":
                 tell(f"🎉 Interview invite: {name}. Job Hunter now shows it as 'interview'. Check your Gmail to reply.")

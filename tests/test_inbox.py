@@ -70,7 +70,7 @@ def store(tmp_path):
                            ("Ablefy", "Data Analyst")):
         job = Job(source="t", external_id=company, company=company, title=title, url=f"https://x/{company}")
         s.save([job])
-        s.update(job.uid, status="applied")
+        s.update(job.uid, status="applied", applied_at="2026-11-10")      # before the emails of these tests
     return s
 
 
@@ -391,3 +391,135 @@ def test_a_clear_invitation_still_sets_interview(store, tmp_path, monkeypatch):
     monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([mail]))
     check_replies(store, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
     assert _by(store, "Statista")["status"] == "interview"
+
+
+# ---- 24 Dec 2026: rejections that were never booked. Every "no-reply@..." sender counted as the company "Reply".
+def _job(uid, company, title, applied="2026-12-10", status="applied"):
+    return {"uid": uid, "company": company, "title": title, "applied_at": applied, "status": status, "notes": ""}
+
+
+MINE = [_job("reply", "Reply Deutschland SE", "(Junior) Data Scientist (m/w/d) - Datenbanken", "2026-12-19"),
+        _job("sumup", "SumUp", "Analytics Engineer - Global Fraud Prevention"),
+        _job("fi1", "Finanz Informatik GmbH & Co. KG", "Data Analyst Karten & Payment (m/w/d)"),
+        _job("fi2", "Finanz Informatik GmbH & Co. KG - Frankfurt am Main", "Data Analyst Karten & Payment (m/w/d)"),
+        _job("adv1", "Advantest Europe GmbH", "Global Data Analyst (m/f/d)"),
+        _job("adv2", "Advantest Europe GmbH", "Data Analyst - Advanced Analytics & AI (m/f/d)"),
+        _job("rhm", "Rheinmetall", "Data Analyst (m/w/d)"),
+        _job("orange", "ORANGE Engineering GmbH & Co. KG", "Business Intelligence Analyst (m/w/d)"),
+        _job("demant", "Engineering Graduate // Demant Graduate Programme",
+             "Demant is hiring for a Engineering Graduate // Demant Graduate Programme role. This is based on your alert"),
+        _job("e2m", "Data & Performance Analyst (gn)",
+             "Energy2market GmbH (e2m) is hiring for a Data & Performance Analyst (gn) role. This is based on your alert"),
+        _job("riverty", "Bertelsmann group (Riverty, Arvato) SmartRecruiters", "Trainee - Central IT (m/f/d)"),
+        _job("hcb", "Hamburger Containerboard – Prinzhorn Group", "Datenanalyst (m/w/d)"),
+        _job("netto", "Netto Marken-Discount", "(Junior) Analyst Data & Customer Insights (m/w/d)"),
+        _job("aldi", "ALDI Nord Group", "Business Analyst (m/w/d)"),
+        _job("porter", "Porter", "Data Analyst"), _job("rsm", "RSM", "SMI Data Analyst 1"),
+        _job("heringer", "Heringer", "Data Consultant Trainee")]
+
+REAL = [   # (sender, subject, body, job, kind)
+    ("SumUp <no-reply@sumup.com>", "Your application for Analytics Engineer - Global Fraud Prevention at SumUp",
+     "Thank you for your interest in the role at SumUp. After careful consideration, we’ve decided to proceed with "
+     "candidates who meet our needs more closely at this time.", "sumup", "rejected"),
+    ("karriere@f-i.de", 'Ihre Bewerbung auf unsere Stellenanzeige "836/B - Data Analyst Karten & Payment (m/w/d)"',
+     "nochmals herzlichen Dank für Ihre Bewerbung und das Interesse an einer Tätigkeit in der Finanz Informatik.\n\nNach "
+     "Prüfung Ihrer Unterlagen müssen wir Ihnen mitteilen, dass wir Sie bei der Besetzung der ausgeschriebenen Position "
+     "nicht mit in die engere Wahl einbeziehen konnten.", "fi1", "rejected"),
+    ("Advantest Career Opportunities <jobs@adp.com>", "Your application at Advantest",
+     "Thank you for your interest in the position Data Analyst – Advanced Analytics & AI (m/f/d) - 9410 and our company. "
+     "After careful review, we are sorry to inform you that we cannot consider your application further.", "adv2", "rejected"),
+    ("Jasmin F. <jasmin.external@cc.recruitmail.com>", "Ihre Bewerbung auf die Stelle Data Analyst (m/w/d)",
+     "vielen Dank für Ihre Bewerbung bei Rheinmetall. Nach eingehender Prüfung müssen wir Ihnen leider mitteilen, dass wir "
+     "diese im weiteren Auswahlprozess nicht berücksichtigen können.", "rhm", "rejected"),
+    ("Annika H. <annika@mail.orange-engineering.de>", "Ihre Bewerbung bei der ORANGE Engineering GmbH & Co. KG",
+     "Leider müssen wir Ihnen mitteilen, dass wir Sie für die ausgeschriebene Stelle nicht berücksichtigen.", "orange", "rejected"),
+    ("Postfach Jobs <jobs@e2m.energy>", "Deine Bewerbung auf die Position Data & Performance Analyst (gn)",
+     "Nach einer ersten Sichtung müssen wir Dir leider mitteilen, dass wir deine Bewerbung nicht berücksichtigen können.",
+     "e2m", "rejected"),
+    ("Riverty Hiring Team <notifications@smartrecruiters.com>", "Your application - Trainee - Central IT (m/f/d)",
+     "Thank you for applying for the role! After thoughtful consideration of all applications, we’ve decided not to move "
+     "forward with yours. Riverty", "riverty", "rejected"),
+    ("Your Recruiting Team <noreply@prinzhorn-holding.com>", "Prinzhorn Group - Vielen Dank für Ihr Interesse",
+     "herzlichen Dank für Ihre Bewerbung als Spezialist für Datenanalyse. Ihnen heute absagen zu müssen, ist nicht leicht: "
+     "wir werden Ihre Bewerbung im weiteren Auswahlprozess nicht berücksichtigen.", "hcb", "rejected"),
+    ("Netto Marken-Discount Stiftung & Co. KG <no-reply-netto@concludis.de>",
+     "(Junior) Analyst Data & Customer Insights (m/w/d) - Ihre Bewerbung",
+     "vielen Dank fuer Ihre Bewerbungsunterlagen. Nach einer Vorauswahl muessen wir Ihnen zu unserem\nBedauern mitteilen, dass "
+     "wir Ihre Bewerbung im nun\nfolgenden Verfahren nicht weiter beruecksichtigen\nkoennen.", "netto", "rejected"),
+    ("noreply@aldi-nord.de", "Feedback: Deine Bewerbung für die Position Business Analyst (m/w/d)",
+     "nochmals vielen Dank für deine Bewerbung bei ALDI Nord. Nach sorgfältiger Prüfung müssen wir dir leider mitteilen, dass "
+     "wir zurzeit keine Möglichkeit sehen, dich in der ausgeschriebenen Stelle einzusetzen.", "aldi", "rejected"),
+    ("rsm@myworkday.com", "Thank you from RSM", "Thank you for your interest in the SMI Data Analyst 1 position with RSM. "
+     "We have decided to pursue other candidates for this position. Please do not reply to this message.", "rsm", "rejected"),
+    ("Jobs <jobs@heringer-consulting.de>", "AW: Application for Data Consultant Trainee (m/w/d) — Berlin",
+     "Leider müssen wir dir mitteilen, dass wir deine Bewerbung nicht weiter berücksichtigen können.", "heringer", "rejected"),
+    ("Wall GmbH (via softgarden) <notifications@app.softgarden.io>", "Wall GmbH | Deine Bewerbung als Data Engineer",
+     "vielen Dank für Deine Bewerbung. Leider müssen wir Dir mitteilen, dass Deine Bewerbung nicht in die engere Auswahl "
+     "gekommen ist.", None, "rejected"),
+]
+
+
+@pytest.mark.parametrize("sender,subject,body,uid,kind", REAL, ids=[r[0][:24] for r in REAL])
+def test_real_rejections_reach_their_job(sender, subject, body, uid, kind):
+    assert classify(f"{subject}\n{body}") == kind
+    hit = match_job(sender, subject, body, MINE)
+    assert (hit or {}).get("uid") == uid
+
+
+def test_no_reply_senders_are_not_the_company_reply():
+    for sender in ("noreply_application@hays.de", "do_not_reply@successfactors.eu", "No Reply <no-reply@welo.com>"):
+        assert match_job(sender, "Your application", "Thank you for your application.", MINE) is None
+    assert match_job("Reply <careers@reply.com>", "Your application", "Thank you.", MINE)["uid"] == "reply"
+
+
+def test_a_name_inside_another_word_is_not_the_company():
+    assert match_job("Support <support@acme.com>", "Our reporter visits you", "Application news for supporters", MINE) is None
+
+
+def test_an_email_from_before_the_application_is_not_about_it():
+    old = match_job("Reply <careers@reply.com>", "Your application", "Thank you.", MINE, day="2026-12-13")
+    assert old is None
+    assert match_job("SumUp <x@sumup.com>", "Your application", "Thank you.", MINE, day="2026-12-22")["uid"] == "sumup"
+
+
+def test_a_rejection_closes_every_copy_of_the_same_application(tmp_path, monkeypatch):
+    s = Store(f"sqlite:///{tmp_path / 'x.db'}")
+    for i, company in enumerate(("Finanz Informatik GmbH & Co. KG", "Finanz Informatik GmbH & Co. KG - Frankfurt am Main")):
+        j = Job("x", str(i), company, "Data Analyst Karten & Payment (m/w/d)", f"https://f-i.de/{i}")
+        s.save([j])
+        s.update(j.uid, status="applied", applied_at="2026-11-20")
+    other = Job("x", "9", "Finanz Informatik GmbH & Co. KG", "Java Entwickler", "https://f-i.de/9")
+    s.save([other])
+    s.update(other.uid, status="applied", applied_at="2026-11-20")
+    mail = _mail("karriere@f-i.de", REAL[1][1], REAL[1][2], 31)
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", FakeIMAP([mail]))
+    check_replies(s, "me@gmail.com", "pw", {"days_back": 14}, tmp_path / "seen.json")
+    status = {r["title"]: [] for r in s.list(limit=10)}
+    for r in s.list(limit=10):
+        status[r["title"]].append(r["status"])
+    assert status == {"Data Analyst Karten & Payment (m/w/d)": ["rejected", "rejected"], "Java Entwickler": ["applied"]}
+
+
+def test_good_news_is_not_read_as_a_rejection():
+    for t in ("Leider müssen wir Ihnen mitteilen, dass sich der Prozess um eine Woche verzögert. Ihre Bewerbung ist weiter im Rennen.",
+              "Thank you for applying. We received your application and will proceed with candidates who fit within 2 weeks.",
+              "Vielen Dank für Ihre Bewerbung. Wir prüfen Ihre Unterlagen. Falls wir Sie nicht berücksichtigen können, melden wir uns."):
+        assert classify(t) != "rejected", t
+
+
+def test_two_roles_at_one_company_and_short_names():
+    jobs = [_job("sap", "PwC", "Trainee SAP Data Analytics & AI - Public S...", "2026-12-13"), _job("dtds", "PwC", "Associate DTDS"),
+            _job("kws", "KWS SAAT SE & Co. KGaA", "Data Analyst (m/w/d)"),
+            _job("charite", "Charité - Berlin-Mitte", "BI Analyst (d/w/m)"), _job("bbg", "Berlin Brands Group", "Data Analyst")]
+    body = "Many thanks for applying to Associate – Deal Advisory – Deals Tech & Data Solutions (DTDS). We regret to inform you"
+    assert match_job("pwc@myworkday.com", "PwC job application: Progress update", body, jobs)["uid"] == "dtds"
+    assert match_job("KWS Recruiting <do_not_reply@successfactors.eu>", "Your application to KWS",
+                     "Data Analyst (m/f/d) position at KWS. We regret", jobs)["uid"] == "kws"
+    assert match_job("LinkedIn <x@y.com>", "Analyst in Berlin-Mitte", "Jobs in Berlin", jobs) is None
+    assert match_job("Berlin Brands Group <hr@bbg.com>", "Your application", "Thanks", jobs)["uid"] == "bbg"
+
+
+def test_a_senders_first_name_is_not_a_company():
+    jobs = [_job("mp", "Michael Page", "Data Scientist (m/w/d)")]
+    assert match_job("Michael from Techjobs <app@techjobs.example>", "40 new Data jobs", "Data Scientist", jobs) is None
+    assert match_job("Michael Page <x@michaelpage.de>", "Ihre Bewerbung", "Danke", jobs)["uid"] == "mp"

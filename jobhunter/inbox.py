@@ -33,7 +33,11 @@ REJECTION = re.compile(
     r"decided to (?:move forward|proceed|go ahead|continue) with other|more closely match(?:ed)? (?:by|with) other|"
     r"(?:other|another) candidates? (?:whose|who)|isn.t a (?:fit|match) at this time|not (?:a|the right) (?:fit|match)|"
     r"position has (?:already )?been filled|no longer (?:considering|available)|cannot offer you|"
-    r"absage|nicht (?:weiter )?berücksichtig|anderen? (?:kandidat|bewerber)|"
+    r"sorry to inform you|cannot consider your application|"
+    r"(?:decided|chosen) to (?:pursue|proceed with|move forward with|go (?:ahead|forward) with|continue with) "
+    r"(?:other |another )?(?:candidates?|applicants?)|"
+    r"nicht (?:mit )?in die engere (?:aus)?wahl|keine möglichkeit sehen|absagen zu müssen|abzusagen|"
+    r"absage|nicht (?:weiter |mehr )?ber(?:ü|ue)cksichtig|anderen? (?:kandidat|bewerber)|"
     r"(?:können|werden) (?:ihnen|dir|ihre bewerbung) (?:leider )?(?:keine|nicht)|"
     r"nicht (?:mit (?:dir|ihnen) )?(?:weiter )?fortzusetzen|nicht weiter (?:zu )?verfolgen|"
     r"(?:dich|sie|ihre bewerbung|deine bewerbung) nicht (?:weiter )?(?:berücksichtigen|einladen)|"
@@ -105,10 +109,12 @@ ATS_SENDERS = re.compile(r"greenhouse|lever\.co|ashbyhq|smartrecruiters|personio
 # Job boards and newsletters: their emails are about new jobs, never about your application.
 NOT_A_REPLY = re.compile(r"jobalert|job-alert|jobagent|jobmail|jobs-noreply@linkedin|linkedin\.com|stepstone|indeed|"
                          r"xing\.com|glassdoor|jobvector|kimeta|yourfirm|jobware|goodjobs|interamt|joblift|"
-                         r"arbeitnow|empfehlungsbund|jobrapido|talentglade|nextraise|newsletter|crio\.in|connect\.in|"
+                         r"arbeitnow|germantechjobs|naukri|foundit|monsterindia|absolventa|unstop|empfehlungsbund|jobrapido|talentglade|nextraise|newsletter|crio\.in|connect\.in|"
                          r"familienunternehmen|entrepreneursclub", re.I)
 GENERIC_WORDS = {"data", "the", "group", "jobs", "digital", "tech", "solutions", "services", "global", "and",
                  "consulting", "company", "systems", "software", "labs", "formerly"}
+PLACE = re.compile(r"(?:berlin|hamburg|munich|münchen|frankfurt|cologne|köln|stuttgart|düsseldorf|mannheim|leipzig|remote|"
+                   r"gerolstein|nürnberg|hannover|bremen|dresden|bonn|essen|dortmund|india|germany|deutschland)\b", re.I)
 STEP = {"applied": 0, "interview": 1, "rejected": 2, "offer": 3}
 
 
@@ -133,6 +139,10 @@ BULK_BODY = re.compile(r"\babmelden\b|\bunsubscribe\b|newsletter abbestellen|nic
                        r"view (?:this email |it )?in (?:your )?browser|im browser (?:öffnen|ansehen|anzeigen)", re.I)
 
 
+LINE_WRAP = re.compile(r"(?<=[a-zäöüß,])\r?\n(?=[a-zäöüß])")      # plain-text emails break lines inside a sentence
+DELAY = re.compile(r"verzöger|dauert (?:noch|etwas|länger)|\bdelay", re.I)       # "leider verzögert sich der Prozess"
+
+
 def is_bulk(headers, body: str) -> bool:
     """A mass mailing: it has an unsubscribe header or link. `headers` is the email (or any mapping)."""
     if headers.get("List-Unsubscribe") or str(headers.get("Precedence") or "").strip().lower() in ("bulk", "list"):
@@ -143,14 +153,14 @@ def is_bulk(headers, body: str) -> bool:
 def classify(text: str, bulk: bool = False) -> str:
     """'rejected', 'interview', 'received', 'incomplete' or ''. A rejection wins over everything else.
     bulk: the email is a mass mailing - only a clear request to book or take the next step counts as an invitation."""
-    text = IF_SENTENCE.sub(" ", text)
+    text = IF_SENTENCE.sub(" ", LINE_WRAP.sub(" ", text))
     if REJECTION.search(text):
         return "rejected"
     calm = REVIEW_STEP.sub(" ", NOT_AN_INVITATION.sub(" ", text))
     if STRONG_INVITE.search(calm) or (not bulk and INTERVIEW.search(calm) and not RECEIVED.search(text)):
         return "interview"
     # a receipt confirmation often explains what happens to those who "unfortunately" don't go on (Sandvik)
-    if WEAK_REJECTION.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \
+    if WEAK_REJECTION.search(text) and not DELAY.search(text) and re.search(r"application|bewerbung|position|stelle|role", text, re.I) \
             and not RECEIVED.search(text):
         return "rejected"
     if INCOMPLETE.search(text):
@@ -176,49 +186,136 @@ def _is_role(name: str) -> bool:
     return bool(words) and all(w in ROLE_WORDS for w in words)
 
 
+HIRING = re.compile(r"^\s*(?P<company>.+?) is hiring (?:for )?an? .+? role\b", re.I)      # title of old LinkedIn alerts
+# "no-reply@sumup.com", "do_not_reply@successfactors.eu": never the company "Reply"
+ROBOT = re.compile(r"\b(?:do[-_. ]?not|no)[-_. ]?(?:reply|respond|antworten)(?:[-_. ]?(?:to|application|career|jobs?))?|"
+                   r"\breply to\b|\bnot reply\b", re.I)
+SAME_ROLE = re.compile(r"[^a-z0-9äöüß+#]+")
+
+
+def company_names(company: str, title: str = "") -> list[str]:
+    """Every full name a stored company can have in an email, without legal forms:
+    'Almetra (formerly Deltia)' -> ['almetra', 'deltia'];  'Hamburger Containerboard – Prinzhorn Group' -> both parts;
+    a role stored as the company ('Data Engineer (Franklin Fitch)', or the name only in the title 'Hays is hiring for a
+    ... role') gives the real company, never the role."""
+    raw = re.sub(r"^(?:at|bei)\s+(.+?)(?:\s+in)?$", r"\1", (company or "").strip(), flags=re.I).lower()
+    inside = [x for part in re.findall(r"\(([^)]*)\)", raw) for x in re.split(r"[,/]", part)]
+    outer = re.sub(r"\([^)]*\)", " ", raw) if inside else raw
+    parts = [outer, *(p for p in re.split(r"\s[–|-]\s", outer)[1:] if not PLACE.match(p.strip())),
+             re.split(r"\s[–|-]\s", outer)[0], *inside]
+    hiring = HIRING.search(title or "")
+    if hiring:                                         # then the company field holds the role
+        real = hiring.group("company").lower()
+        parts = [re.sub(r"\([^)]*\)", " ", real), *re.split(r"\s[–|-]\s", re.sub(r"\([^)]*\)", " ", real)),
+                 *re.findall(r"\(([^)]*)\)", real)]
+    names = []
+    for part in parts:
+        name = re.sub(r"^formerly\s+|\s+formerly$", "", normalize_company(part)).strip()
+        if len(name) >= 2 and not _is_role(name) and name not in GENERIC_WORDS:
+            names.append(name)
+    return list(dict.fromkeys(names))
+
+
 def company_keys(company: str, first_words: bool = True) -> list[str]:
-    """'Almetra (formerly Deltia)' -> ['almetra', 'deltia'];  'Trade Republic' -> ['trade republic'];
-    'Data Engineer (Franklin Fitch)' -> ['franklin fitch', 'franklin']  (the role is not a company name)."""
-    raw = (company or "").lower()
-    inside = re.findall(r"\(([^)]*)\)", raw)
-    names = [normalize_company(re.sub(r"\([^)]*\)", " ", raw) if inside else raw)] + [normalize_company(x) for x in inside]
+    """The full names, and (first_words) the first word of each: 'Trade Republic' -> ['trade republic', 'trade']."""
     keys = []
-    for name in names:
-        if _is_role(name):
-            continue
-        name = re.sub(r"^formerly\s+|\s+formerly$", "", name).strip()
+    for name in company_names(company):
         if len(name) >= 3:
             keys.append(name)
-        first = name.split()[0] if name else ""
-        if first_words and len(first) >= 5 and first not in GENERIC_WORDS and first not in keys:
+        first = name.split()[0]
+        if first_words and len(first) >= 5 and first not in GENERIC_WORDS and first not in ROLE_WORDS and first not in keys:
             keys.append(first)
-    return [k for k in dict.fromkeys(keys) if k not in GENERIC_WORDS]
+    return list(dict.fromkeys(k for k in keys if k not in GENERIC_WORDS))
 
 
-def _mentions(text: str, key: str) -> bool:
-    text = text.lower()
-    if len(key) >= 5:                         # 'getmoss.com', 'ablefy.breezy-mail.com' contain the name
-        return key in text or key.replace(" ", "") in text
-    return re.search(rf"(?<![a-z0-9]){re.escape(key)}(?![a-z0-9])", text) is not None or \
-        re.search(rf"(?:@|\.|get|join|team){re.escape(key)}\b", text) is not None
+def _word(text: str, key: str) -> bool:
+    return re.search(rf"(?<![a-z0-9äöüß]){re.escape(key)}(?![a-z0-9äöüß])", text) is not None
 
 
-def match_job(sender: str, subject: str, body: str, jobs: list[dict]) -> dict | None:
-    """The one applied job this email is about, or None if unclear."""
-    head = f"{sender} {subject}"
-    hits = [j for j in jobs if any(_mentions(head, k) for k in company_keys(j["company"]))]
-    if not hits and ATS_SENDERS.search(sender):
-        # in the text only the full name counts: its first word alone is often somebody's first name in the
-        # signature ('Geschäftsführer: Michael ...' booked a Zeppelin rejection on the job at Michael Page)
-        text = body[:3000]
-        hits = [j for j in jobs if any(_mentions(text, k) for k in company_keys(j["company"], first_words=False))]
-    companies = {normalize_company(j["company"]) for j in hits}
-    if len(companies) != 1:
+def _in_sender(address: str, key: str) -> bool:
+    """The company in an email address: 'careers@getmoss.com', 'x@orange-engineering.de', 'gsk@myworkday.com'."""
+    joined = re.sub(r"[^a-z0-9äöüß@.]+", "", address)
+    key = key.replace(" ", "")
+    if len(key) >= 5:
+        return key in joined
+    return re.search(rf"(?:^|@|\.|get|join|team){re.escape(key)}(?=@|\.|$)", joined) is not None
+
+
+def _flat(text: str) -> str:
+    return " ".join(SAME_ROLE.sub(" ", (text or "").lower()).split())
+
+
+def role_key(title: str) -> str:
+    """'Data Analyst - Advanced Analytics & AI (m/f/d)' -> 'data analyst advanced analytics ai'."""
+    from .dedupe import GENDER_TAGS
+    m = re.search(r"is hiring (?:for )?an? (.+?) role\b", title or "", re.I)
+    return _flat(GENDER_TAGS.sub(" ", m.group(1) if m else (title or "")))
+
+
+def match_job(sender: str, subject: str, body: str, jobs: list[dict], day: str = "") -> dict | None:
+    """The one applied job this email is about, or None if unclear. day: the date of the email (YYYY-MM-DD); a job you
+    applied to later cannot be meant."""
+    sender = ROBOT.sub(" ", (sender or "").lower())
+    address = " ".join(re.findall(r"[^\s<>]*@[^\s<>]*", sender)) or sender
+    head = _flat(f"{re.sub(r'[^ <>]*@[^ <>]*', ' ', sender)} {ROBOT.sub(' ', subject or '')}")
+    text = _flat((body or "")[:3000])
+    about = f" {_flat(subject)} {text} "
+    found = []
+    for j in jobs:
+        if day and _later((j.get("applied_at") or "")[:10], day):
+            continue
+        names = company_names(j["company"], j.get("title") or "")
+        firsts = [n.split()[0] for n in names if " " in n]
+        firsts = [f for f in firsts if f not in GENERIC_WORDS and f not in ROLE_WORDS and not PLACE.fullmatch(f)
+                  and (len(f) >= 5 or (len(f) >= 3 and re.search(rf"\b{re.escape(f.upper())}\b", j["company"])))]  # KWS SAAT
+        role = role_key(j.get("title") or "")
+        named = len(role) >= 8 and f" {role} " in about
+        if any(_word(head, n) or _in_sender(address, n) for n in names):
+            score = 3
+        elif (named or ATS_SENDERS.search(sender)) and any(_word(text, n) for n in names):
+            score = 2                                   # in the text only a full name counts, never its first word
+        # the first word alone: in the subject or address, not in the sender's name ('Michael from GermanTechJobs')
+        elif any((_word(_flat(subject), f) or _in_sender(address, f)) and (named or len(f) >= 5) for f in firsts):
+            score = 1
+        else:
+            continue
+        found.append((score, named, names, j))
+    if not found:
         return None
-    if len(hits) > 1:                         # several roles at one company: pick the one named in the email
-        named = [j for j in hits if (j.get("title") or "").lower()[:25] in f"{subject} {body}".lower()]
-        hits = named or sorted(hits, key=lambda j: j.get("applied_at") or "", reverse=True)
-    return hits[0]
+    best = [f for f in found if f[0] == max(x[0] for x in found)]
+    if not _one_company(best):
+        best = [f for f in best if f[1]]                # two companies: the one whose job title is in the email
+        if not best or not _one_company(best):
+            return None
+    named = [f for f in best if f[1]]                   # several roles at one company: the one named in the email
+    if not named and len(best) > 1:                     # ... or nearly ('Associate DTDS' for 'Associate - Deals ... (DTDS)')
+        share = lambda f: sum(_word(about, w) for w in set(role_key(f[3].get("title") or "").split())) / \
+            max(1, len(set(role_key(f[3].get("title") or "").split())))
+        top = max(share(f) for f in best)
+        best = [f for f in best if share(f) == top]
+    hits = sorted((f[3] for f in named or best), key=lambda j: j.get("applied_at") or "", reverse=True)
+    return next((j for j in hits if j.get("status") in ("applied", "interview")), hits[0])
+
+
+def _later(applied: str, day: str) -> bool:
+    """Applied more than 3 days after the email came (an application is sometimes recorded a day or two late)."""
+    try:
+        return date.fromisoformat(applied) > date.fromisoformat(day) + timedelta(days=3)
+    except ValueError:
+        return False
+
+
+def _one_company(found: list) -> bool:
+    """'Finanz Informatik' and 'Finanz Informatik - Frankfurt am Main' are one company."""
+    first = found[0][2]
+    return all(any(a == b or a.startswith(b + " ") or b.startswith(a + " ") for a in first for b in f[2]) for f in found)
+
+
+def same_application(job: dict, jobs: list[dict]) -> list[dict]:
+    """Copies of this job in the list (the same role at the same company from another site): one decision closes all."""
+    names, role = company_names(job["company"], job.get("title") or ""), role_key(job.get("title") or "")
+    return [j for j in jobs if j is not job and role and role_key(j.get("title") or "") == role
+            and _one_company([(0, 0, names), (0, 0, company_names(j["company"], j.get("title") or ""))])]
 
 
 def apply_reply(store, job: dict, kind: str, subject: str, day: str) -> str:
@@ -269,7 +366,7 @@ def _text(msg) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(style|script).*?</\1>", " ", html)))
 
 
-RULES_VERSION = 7          # raise when the rules above change: emails read before are then read again
+RULES_VERSION = 8          # raise when the rules above change: emails read before are then read again
 
 
 def _load_seen(path: Path) -> set:
@@ -314,7 +411,7 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
             sender = _decode(head.get("From", ""))
             if msg_id in seen or any(s in sender.lower() for s in skip) or NOT_A_REPLY.search(sender):
                 continue
-            subject = _decode(head.get("Subject", ""))
+            subject = " ".join(_decode(head.get("Subject", "")).split())
             _, msg_data = imap.fetch(num, "(BODY.PEEK[])")
             msg = email.message_from_bytes(msg_data[0][1])
             body = _text(msg)
@@ -324,17 +421,20 @@ def check_replies(store, address: str, app_password: str, cfg: dict, seen_file: 
             if not kind:
                 seen.add(msg_id)                       # not about an application: never read again
                 continue
-            job = match_job(f"{sender} {parseaddr(sender)[1]}", subject, body, jobs)
-            if not job:
-                continue                               # maybe a job you mark 'applied' later: look again next time
-            seen.add(msg_id)
             try:
                 day = email.utils.parsedate_to_datetime(head.get("Date")).date().isoformat()
             except (TypeError, ValueError):
                 day = date.today().isoformat()
-            changed = apply_reply(store, job, kind, subject, day)
-            if changed:
-                changes.append(f"{job['company']} - {job['title']}: {changed} ({subject[:60]})")
+            job = match_job(f"{sender} {parseaddr(sender)[1]}", subject, body, jobs, day)
+            if not job:
+                continue                               # maybe a job you mark 'applied' later: look again next time
+            seen.add(msg_id)
+            for j in [job, *(same_application(job, jobs) if kind == "rejected" else [])]:
+                if _later((j.get("applied_at") or "")[:10], day):
+                    continue
+                changed = apply_reply(store, j, kind, subject, day)
+                if changed:
+                    changes.append(f"{j['company']} - {j['title']}: {changed} ({subject[:60]})")
     try:
         seen_file.write_text(json.dumps({"version": RULES_VERSION, "ids": sorted(seen)[-5000:]}), encoding="utf-8")
     except OSError:

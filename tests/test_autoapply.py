@@ -520,7 +520,7 @@ def test_replies_update_the_job_and_notify(env):
         j = next(x for x in store.list() if x["company"] == "Acme 3")
         from jobhunter.inbox import apply_reply
         seen_file.write_text('{"version": 0, "ids": ["<m1>"]}')
-        return [f"Acme 3: {apply_reply(store, j, 'interview', 'Invitation to an interview', '2026-12-14')}"]
+        return [f"Acme 3: {apply_reply(store, j, 'interview', 'Invitation to an interview', __import__("datetime").date.today().isoformat())}"]
 
     told = []
     out = replies.check(engine, box, a, "me@gmail.com", "pw", {}, checker=fake_checker, tell=told.append)
@@ -654,7 +654,7 @@ def test_an_unclear_reply_tells_you_to_look_and_keeps_the_status(env):
         from jobhunter.inbox import apply_reply
         j = next(x for x in store.list() if x["company"] == "Acme 3")
         apply_reply(store, j, "received", "Thank you", "2026-12-13")
-        return [apply_reply(store, j, "maybe", "Your application at Acme", "2026-12-14")]
+        return [apply_reply(store, j, "maybe", "Your application at Acme", __import__("datetime").date.today().isoformat())]
 
     told = []
     replies.check(engine, box, a, "me@gmail.com", "pw", {}, checker=fake_checker, tell=told.append)
@@ -662,3 +662,26 @@ def test_an_unclear_reply_tells_you_to_look_and_keeps_the_status(env):
         row = conn.execute(select(schema.matches).where(schema.matches.c.posting_uid == job(3).uid)).mappings().one()
     assert row["status"] == "applied" and "possible invitation" in row["notes"]
     assert len(told) == 1 and "Acme 3" in told[0] and "check your Gmail" in told[0] and "Interview invite" not in told[0]
+
+
+def test_old_emails_read_again_correct_the_status_without_a_message(env):
+    """After a rule change two weeks of email are read again: 15 late 'Rejection from ...' messages would be noise."""
+    from jobhunter.multiuser import replies
+    engine, files, box, _ = env
+    a = add_user(engine, "asha@example.com")
+    make_owner(engine, a)
+    save_postings(engine, [job(3)], "germany")
+    run_match(engine, a)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().where(schema.matches.c.posting_uid == job(3).uid)
+                     .values(status="applied", applied_at="2026-12-01"))
+
+    def fake_checker(store, address, password, cfg, seen_file, skip_senders=()):
+        from jobhunter.inbox import apply_reply
+        return [apply_reply(store, store.list()[0], "rejected", "Your application", "2025-01-02")]
+
+    told = []
+    replies.check(engine, box, a, "me@gmail.com", "pw", {}, checker=fake_checker, tell=told.append)
+    with engine.connect() as conn:
+        st = conn.execute(select(schema.matches.c.status).where(schema.matches.c.posting_uid == job(3).uid)).scalar()
+    assert st == "rejected" and told == []
