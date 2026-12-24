@@ -1243,3 +1243,11 @@
 **Looked at, not added:** heycater (SmartRecruiters "heycater", Berlin; only account/event manager roles) and akirolabs (SmartRecruiters "Akirolabs", Berlin; founder's associate, marketing, sales and a generic tech pool – no data roles). Not worth the last slot. ziprecruiter.de – aggregator that re-lists ads (e.g. Deutsche Börse Power BI working student, Statista data engineer), duplicates only.
 
 **Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
+
+## 2026-12-24 (second run)
+
+**Searched:** Personio data-analytics working students in Leipzig; Ashby junior data engineers in Berlin; Reddit-style "best job board English data jobs Germany 2026"; Teamtailor/Recruitee BI working students in Dresden, Erfurt and Magdeburg; German "Absolventenprogramm Data Analytics 2027". Hits were already covered or logged (fluege.de/invia, Meierhofer, Cardmarket, DCMN, 1KOMMA5°, Alexander Thamm, AMBOSS, Ninox, quo data, statworx, wildstyle, Infineon, Sparkasse, Deloitte, EY, Siemens Energy, Bertelsmann, e-fellows, findenglish, join.com, jobrise, lingoda, englishjobs, jobs.techstars.com, stepstone, heyjobs, builtin, wearedevelopers, altjobs, campusjaeger, studyflix, get-in-it, ziprecruiter, mynejo).
+
+**Added to boards.json:** nothing (still 499 of the 500 the code reads).
+
+**Suggested:** raise the 500-entry cap in bigcompanies.scout_boards; until then scout runs cannot add more than one board.
