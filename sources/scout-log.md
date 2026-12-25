@@ -1282,3 +1282,18 @@
 - myability.jobs – inclusive-employer job board (re-lists e.g. a Darmstadt AI-transformation working student without naming the employer); has email alerts. Duplicates only.
 
 **Suggested:** nothing new; the usual ATS searches now return covered companies only. Future runs could try industry associations' job boards (e.g. Bitkom, TDWI) or university career portals outside Berlin/Munich.
+
+## 2026-12-25
+
+**Searched:** Bitkom and TDWI job boards (industry associations, as suggested last run); Ashby data-analyst roles in Stuttgart/Karlsruhe/Mannheim; EU-Greenhouse data working students in Düsseldorf/Cologne; Lever analytics-engineer roles in Germany; Teamtailor data working students in Berlin/Hamburg/Munich; Personio data working students in Bremen, Münster and Bielefeld; SmartRecruiters junior data engineers; Workday data-analytics working students; "Traineeprogramm Data & Analytics 2027"; university job portals outside Berlin/Munich (KIT Karlsruhe, Uni Mannheim); Reddit-style "which sites worked for data-analyst jobs in Germany". Hits were already covered or logged (auxmoney, Almedia, bunch, stackfuel, intermate, DKB, RWE, Deloitte, MAN, Bertelsmann, Bundesbank, nexmart, Rheinmetall, TK Elevator, ALDI DX, yoummday, think-cell, KNIME, dltHub, Bettermile, 1KOMMA5°, DCMN, paiqo, jobgether, remotely.de, workingstudentjobs, TU/HTW Stellenticket, VC portfolio boards, aijobs, builtin, arbeitnow, wearedevelopers, englishjobs, stepstone, jooble, tietalent, enhancv).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- Bitkom (bitkom.org/karriere/jobs): the association's own vacancies (it had a Data Analyst post, now filled); not a member job board. Low value.
+- TDWI job board: US-based, no German market.
+- KIT Career Service job board (careerservice.kit.edu/en/job_interface): ~66 ads (internships, working students, trainee, permanent; language filter incl. English), few data roles; no RSS, alerts need a KIT login – would need a custom reader. Low value.
+- remoterocketship.com: remote-job aggregator (Germany-remote data-engineer roles, e.g. smartclip, Kpler, virtual7); re-lists ads, no API/RSS seen. Duplicates only.
+- Tabula (Berlin working student, go-to-market, LinkedIn only) – no data role.
+
+**Suggested:** nothing new; association boards and the obvious ATS searches are exhausted. Future runs could try sector-specific boards (energy, health-tech, public research data offices) or the hirebase.org API idea from 2026-12-24.
