@@ -1328,3 +1328,19 @@
 - fuchsjobs.de, jobera.com, tealhq.com, jobicy.com, resumly.ai – aggregators re-listing known ads. Duplicates only.
 
 **Suggested:** nothing new; ATS site searches now only return covered companies. Remaining gaps are readers, not boards: Rippling ATS, softgarden (Wikimedia, Market Logic, Tagesspiegel) and Getro VC portfolio boards.
+
+## 2026-12-25 (fourth run)
+
+**Searched:** new topic – small BI/data consultancies not yet in the log (cimt, noventum, evodion, ventum, ORDIX, INFORM DataLab, s-peers, CubeServ); German startups funded in Nov/Dec 2026 (fundup.ai Munich list, Munich Startup recap – all too early-stage for data hires); niche boards not yet logged (meinestadt.de, careerjet, europelanguagejobs, jobsinnetwork); Ashby/Lever/EU-Greenhouse/Personio/Teamtailor/Recruitee/SmartRecruiters/Workday/SuccessFactors site searches for data working students and junior analysts (Munich, Hamburg, Cologne/Düsseldorf, Leipzig/Dresden/Jena, Nürnberg/Karlsruhe/Hannover); "Traineeprogramm Data Analytics 2027"; Reddit/Medium-style "English-speaking data jobs Germany". Hits were already covered or logged (everdrop, Staffbase, Statista, KNIME, Bettermile, 1KOMMA5°, Raisin, MOIA, think-cell, Wunderflats, gemma, MILES, Almedia, Zenjob, ABOUT YOU, Clariness, justdice, MRGE, Aiven, Biesterfeld, ctrl-QS, hypatos, ecdb, Roland Berger, Digital Charging Solutions, Crewmeister, ALDI DX, yoummday, Barmenia, Zurich, ERGO, Allianz, Deloitte, DKB, Bertelsmann, viadee, nextlytics, Capgemini, The Information Lab, builtin, wearedevelopers, aijobs, arbeitnow, englishjobs, heyjobs, studysmarter, mynejo, jobgether).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- TK Elevator (jobs.tkelevator.com) – earlier logs called it covered, but it is not in bigcompanies.py or boards.json. Own career site (URLs /<lang>/job/<title>-<city>?id=<n>, ATS not identified, not SuccessFactors/Workday as far as visible); open "Working Student (d/f/m) Data Analytics", Düsseldorf, ads in English. Needs a custom reader – suggested.
+- stp.one (Personio "stp-one", Karlsruhe): Consultant Business Intelligence ad (job 2202446) seen, but only as an old copy; current board has Data Migration consultant and non-data roles, and its jobs already reach Job Hunter via Arbeitnow. Not added.
+- Lightcast (Lever "economicmodeling"): remote "Data Analyst (German)" needs native German; already via Arbeitnow.
+- aconso (jobs.aconso.com, Berlin "Working Student Data & AI"): ad filled, no other data roles.
+- meinestadt.de (jobs.meinestadt.de): large German aggregator, re-lists EY/HU Berlin/NTT DATA etc. via partner redirects; mostly German ads, some English; daily e-mail alert; no RSS. Duplicates mostly, low value.
+- Staffline Solutions "Data Analytics Intern" (studysmarter, many cities) – recruitment-agency postings, no own feed.
+
+**Suggested:** a reader for TK Elevator's career site (Düsseldorf/Essen/Esslingen HQ roles, English ads).
