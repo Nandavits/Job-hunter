@@ -1297,3 +1297,17 @@
 - Tabula (Berlin working student, go-to-market, LinkedIn only) – no data role.
 
 **Suggested:** nothing new; association boards and the obvious ATS searches are exhausted. Future runs could try sector-specific boards (energy, health-tech, public research data offices) or the hirebase.org API idea from 2026-12-24.
+
+## 2026-12-25 (second run)
+
+**Searched:** sector-specific boards and employers (energy/renewables, health-tech, mobility/logistics, as suggested last run); Ashby/Lever/EU-Greenhouse data-analyst and analytics-engineer roles in Berlin and Hamburg; Personio data-engineering working students in Frankfurt/Stuttgart; Teamtailor/Recruitee data roles in Leipzig/Dresden and Cologne/Düsseldorf; BI working students in Munich; "Graduate Program 2027 data analytics"; Reddit-style "which job portals worked for data analysts in Berlin". Hits were mostly covered or logged (1KOMMA5°, Rabot Energy, klimainvest, MOIA, GLS eCommerce, Doctolib, GOREHA, mamahealth, dransay, Nelly, nilo.health, IONITY, salesfive, one data, ecoG, G+D, think-cell, Almedia, SMAVA, gemma, statworx, nexmart, Deutsche Börse, Supreme Sports Hospitality, Porsche Digital, CHECK24, Picnic, Deutsche Bank, MAN, Scope, ESA, rejobs, greenish, getbaito, jobteaser, builtin, wearedevelopers, aijobs, devjobs, hirebase, jobrise).
+
+**Added to boards.json:** CarOnSale (EU Greenhouse "caronsale", Berlin; "Praktikum Logistik & Data Analytics", German C1 asked).
+
+**Looked at, not added:**
+- Una Health (Berlin health-tech; analytics working student, NLP data scientist) – jobs on JOIN, already reach Job Hunter via Arbeitnow.
+- Free2Move (jobs.free2move.com, Teamtailor-style; only claims/ops working students seen) – no data roles.
+- jobgrid.eu – data-analyst-in-Berlin aggregator page; re-lists ads, nothing new seen. Duplicates only.
+- settle-in-berlin.com – guide article, not a job board.
+
+**Suggested:** nothing new; ATS and sector searches return covered companies. Rippling ATS (ats.rippling.com, used by Rabot Energy) remains the one reader gap seen repeatedly.
