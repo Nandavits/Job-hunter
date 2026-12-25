@@ -1311,3 +1311,20 @@
 - settle-in-berlin.com – guide article, not a job board.
 
 **Suggested:** nothing new; ATS and sector searches return covered companies. Rippling ATS (ats.rippling.com, used by Rabot Energy) remains the one reader gap seen repeatedly.
+
+## 2026-12-25 (third run)
+
+**Searched:** Ashby/EU-Greenhouse/Lever/Workable/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for data working students, junior analysts and analytics engineers (Berlin, Munich, Hamburg, Aachen/Bonn/Regensburg/Ulm, Potsdam/Mainz/Wiesbaden/Freiburg); Berlin gaming studios; nonprofit/social-sector boards (talents4good, idealist.org, politjobs); Staufenbiel-style graduate/trainee searches and "Graduate Programme 2027 data analytics"; German "Jobbörse Data Science Geheimtipp"; Reddit-style "best websites data analyst jobs Germany non-German speaker"; fintech names not yet checked (Circula). Hits were already covered or logged (Tripledot, Kolibri, Wooga, Swift Games, think-cell, SMAVA, Wunderflats, gemma, FINN, one data, onlinebirds, Orbem, ZDF, IONOS, Haufe, Wikimedia, denkwerk, Gymondo, Aroundhome, MILES, FREENOW, Zenjob, Blacklane, JustWatch, Charles, cheex, applike, Tourlane, freshflow, intermate, ABOUT YOU, Clariness, Deutsche Bank, KWS, Aurora, Picnic, Welthungerhilfe, Campact, jobvector, jobtensor, getbaito, studyflix, stellenwerk, VC Getro boards, builtin, wearedevelopers, aijobs, arbeitnow, heyjobs, englishjobs, iagora).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- Circula (Berlin expense software, Personio "circula": Data Scientist, AI/ML Engineer, RevOps working student). Personio has bought Circula and now hires for "Employee Finance" on its own board (already covered); the circula board could not be checked live from here. Not added.
+- Swift Games (Teamtailor "swiftgames"): its Senior Data Analyst / Analytics Engineer ad is closed again.
+- For Everyone Collective (Berlin "Data & Impact Analyst" on builtin): volunteer/unpaid roles, ad removed.
+- idealist.org – international nonprofit board; German data roles seen (Welthungerhilfe Marketing Data Analyst and Domain Data Owner, Bonn; Democracy Reporting International, Berlin). Few data roles, mostly also on jobverde/Arbeitnow; robots.txt not checked. Low value.
+- talents4good (Berlin social-sector recruiting agency; ads appear on idealist/getbaito) – no own job feed seen.
+- Market Logic Software (softgarden, not supported), Routine Labs (join.com, via Arbeitnow) – no new reader needed.
+- fuchsjobs.de, jobera.com, tealhq.com, jobicy.com, resumly.ai – aggregators re-listing known ads. Duplicates only.
+
+**Suggested:** nothing new; ATS site searches now only return covered companies. Remaining gaps are readers, not boards: Rippling ATS, softgarden (Wikimedia, Market Logic, Tagesspiegel) and Getro VC portfolio boards.
