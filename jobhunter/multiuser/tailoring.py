@@ -116,6 +116,8 @@ def _make(engine, files, box, user_id, posting_uid, job, prof, sealed, tailor_fn
                 t.letter_paragraphs = before               # the rewrite added a tool or a gap: undo
         except Exception as exc:                       # the letter is still usable without this step
             log.warning("Humanizing the letter failed: %s", exc)
+    from ..letter import calm_frequency
+    calm_frequency(t, profile)
     keys = {}
     with tempfile.TemporaryDirectory() as tmp:
         photo = f"users/{user_id}/photo/cv.jpg"         # uploaded on the Profile page

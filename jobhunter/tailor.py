@@ -239,6 +239,8 @@ SYSTEM_PROMPT = """You tailor a candidate's CV and cover letter to one job ad.
 Hard rules:
 - Use ONLY facts in the candidate profile. Never invent tools, employers, numbers, degrees or results.
 - You may reorder and rephrase.
+- Never say how often a tool is used ("every day", "in daily use") unless the profile says so. Tools under
+  "used_sometimes" are used now and then: name them, but never as daily work or as the main skill.
 - THE LETTER SELLS WHAT FITS. Never write what the candidate has not done, does not know or lacks: no "main gap", no
   "I have not used ...", no "... is new to me", no "my closest work is ...", no comparison with the years asked for.
   The recruiter has the CV; leave a gap out silently and use the space for one more concrete result. Never claim the
@@ -253,8 +255,8 @@ Hard rules:
   Never list a tool the candidate does not have as a skill.
 - SIMILAR TOOLS (given in <similar_tools>): the ad asks for a tool the candidate does not have, but the candidate
   uses a comparable one. You may name the ad's tool ONLY together with that honesty in the same sentence, e.g.
-  "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow
-  every day, comparable to Dagster". In bullet_rewrites: add "(comparable to <ad tool>)" right
+  "PostgreSQL and BigQuery (comparable to Snowflake)" in the summary, or in the letter "I build pipelines in Airflow,
+  comparable to Dagster". In bullet_rewrites: add "(comparable to <ad tool>)" right
   after the candidate's own tool in the 2-3 bullets where that tool does the job the ad describes, e.g. "Built ELT
   pipelines in Airflow (comparable to Dagster) ...". Never write it as the candidate's own skill, never in the
   CV title. Learnable tools (Jira, Confluence, Scrum): only in the letter, as quick to pick up.
@@ -687,6 +689,8 @@ def tailor(profile: dict, job: dict, api_key: str = "", model: str = "claude-son
             result.texts = german_cv_texts(profile, client=client, model=model)
         result.summary = tidy(result.summary)
         result.letter_paragraphs = [tidy(p) for p in result.letter_paragraphs]
+        from .letter import calm_frequency
+        calm_frequency(result, profile)
         result.similar = comparable_lines(pairs)
         result.keyword_report = keyword_report(result.requirements, pairs, base.skill_priority)
         return result

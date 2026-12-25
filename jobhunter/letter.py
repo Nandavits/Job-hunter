@@ -127,3 +127,30 @@ def strip_weak(paragraphs: list[str], german_asked: bool = False, also=None) -> 
         if kept:
             out.append(" ".join(kept))
     return out
+
+
+_DAILY = re.compile(r",? (?:in|for) (?:my |the )?(?:daily|everyday|day-to-day) (?:use|work)\b|,? (?:every (?:single )?|each )(?:working )?day\b|"
+                    r",? on a (?:daily|day-to-day) basis\b|(?<=\bmy )(?:daily|everyday|day-to-day) (?=work\b)|"
+                    r"(?<=work) daily(?= with\b)|(?<=use) daily\b|\bdaily (?=use\b)|,? täglich\b|,? jeden tag\b|"
+                    r"(?<=meine )tägliche (?=arbeit)|,? im täglichen einsatz\b", re.I)
+
+
+def no_daily_claims(text: str, sometimes: list[str]) -> str:
+    """'Kafka in daily use' is not true for a tool the person uses only now and then (profile: used_sometimes). Only
+    sentences that name such a tool are changed; 'I write SQL every day' stays."""
+    names = [n for n in sometimes or [] if str(n).strip()]
+    if not text or not names:
+        return text
+    tool = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(str(n)) for n in names) + r")(?!\w)", re.I)
+    parts = re.split(r"(?<=[.!?])(\s+)", text)
+    return "".join(_DAILY.sub("", p) if tool.search(p) else p for p in parts)
+
+
+def calm_frequency(result, profile: dict) -> None:
+    """The same for a finished CV and letter (summary, paragraphs, rewritten bullets)."""
+    some = profile.get("used_sometimes") or []
+    if not some:
+        return
+    result.summary = no_daily_claims(getattr(result, "summary", ""), some)
+    result.letter_paragraphs = [no_daily_claims(p, some) for p in result.letter_paragraphs]
+    result.rewrites = {k: no_daily_claims(v, some) for k, v in (getattr(result, "rewrites", None) or {}).items()}

@@ -247,3 +247,32 @@ def test_nothing_false_or_broken_is_left_after_taking_a_sentence_out():
     assert strip_weak(["Ich habe Werkzeuge wie z. B. Airflow noch nicht benutzt. Ich baue Modelle."]) == ["Ich baue Modelle."]
     assert strip_weak(["I would enjoy working with Kafka. It is new to me. I run streaming jobs in Airflow."]) == \
         ["I would enjoy working with Kafka. I run streaming jobs in Airflow."]
+
+
+SOMETIMES = ["Kubernetes", "Google Cloud", "Kafka"]
+
+
+@pytest.mark.parametrize("text,right", [
+    ("Works in SQL and dbt, with Kubernetes, Google Cloud (GCP) and Apache Kafka in daily use. Builds dashboards.",
+     "Works in SQL and dbt, with Kubernetes, Google Cloud (GCP) and Apache Kafka. Builds dashboards."),
+    ("I use Kafka every day.", "I use Kafka."),
+    ("I work daily with Kubernetes and SQL.", "I work with Kubernetes and SQL."),
+    ("My daily work includes Google Cloud.", "My work includes Google Cloud."),
+    ("Ich arbeite täglich mit Kubernetes.", "Ich arbeite mit Kubernetes."),
+    ("I write SQL every day. I review pipelines on Kubernetes.", "I write SQL every day. I review pipelines on Kubernetes."),
+    ("I forecast daily sales and stream them with Kafka.", "I forecast daily sales and stream them with Kafka."),
+    ("I work in English every day.", "I work in English every day.")])
+def test_a_tool_used_sometimes_is_never_in_daily_use(text, right):
+    from jobhunter.letter import no_daily_claims
+    assert no_daily_claims(text, SOMETIMES) == right
+    assert no_daily_claims(text, []) == text
+
+
+def test_the_tailored_texts_respect_used_sometimes():
+    from types import SimpleNamespace
+    from jobhunter.letter import calm_frequency
+    t = SimpleNamespace(summary="Kafka in daily use.", letter_paragraphs=["I use Kafka every day.", "Hi."],
+                        rewrites={"bullet.0.0": "Run Kafka every day"})
+    calm_frequency(t, {"used_sometimes": ["Kafka"]})
+    assert (t.summary, t.letter_paragraphs, t.rewrites) == ("Kafka.", ["I use Kafka.", "Hi."], {"bullet.0.0": "Run Kafka"})
+    calm_frequency(t, {})                                   # nobody has to fill this in
