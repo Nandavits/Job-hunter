@@ -1373,3 +1373,15 @@
 - wematch (Berlin, "Werkstudent Data Intelligence & Dashboarding", seen on workingstudentjobs.de) – source page could not be opened; ATS unknown.
 
 **Suggested:** nothing new. The open gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards, the TK Elevator career site and Rhenus' hidden Workday tenant.
+
+## 2026-12-26 (third run)
+
+**Searched:** Ashby/Lever/EU-Greenhouse/Personio/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for data analysts, junior data engineers and data/BI working students (Berlin, Munich, Hamburg/Frankfurt/Stuttgart, Köln/Düsseldorf/Essen, Leipzig/Dresden/Hannover); "Werkstudent Data 2027" on Workday; Reddit/teamblind-style "which websites for English data jobs in Germany"; a check of energy, utility and public-sector employers against all lists. Hits were already covered or logged (FINN, ClimatePartner, Cardmarket, DCMN, 1KOMMA5°, reeeliance, heyjobs, Meierhofer, quo data, Hornetsecurity, thyssenkrupp, TRUMPF, think-cell, charles, dltHub, KNIME, Bettermile, thermondo, Statista, ONE DATA, Experteer, Personio, ABOUT YOU, Studyflix, EnBW, Vattenfall, E.ON, RWE, 50Hertz, EWE, Uniper, builtin, wearedevelopers, aijobs, arbeitnow, englishjobs, startup-insider altjobs, jobgether, jobrise, stepstone).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- EngFlow (Munich/remote build-tools company, Ashby "engflow"): remote "Senior Data Analyst, Customer Value" seen on jobrise; its jobs already reach Job Hunter via Arbeitnow, and the Ashby board could not be opened from here. Senior role. Not added.
+- A LinkedIn post about a "Data Analyst – Tracking Data Solutions" role (sports data): not opened, since LinkedIn is not read directly; no source board found.
+
+**Suggested:** nothing new. The open gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards, the TK Elevator career site and Rhenus' hidden Workday tenant.
