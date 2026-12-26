@@ -1358,3 +1358,18 @@
 - kimeta.de (re-lists HDI etc.): aggregator, duplicates only.
 
 **Suggested:** nothing new. Board searches keep turning up companies that are already covered. The gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards and the TK Elevator career site.
+
+## 2026-12-26 (second run)
+
+**Searched:** Ashby/EU-Greenhouse/Lever/Workable/Teamtailor/Recruitee/Personio/SmartRecruiters/Workday site searches for data working students, BI working students, junior analysts and trainees (Berlin, Munich, Hamburg, Hannover, Nürnberg/Bremen/Leipzig, Kiel/Rostock/Magdeburg/Erfurt/Saarbrücken); "Graduate Programme 2027 data analytics"; "Trainee Data 2027"; JOIN's list of 18 German job sites; Reddit/teamblind/Medium-style "which sites worked for data jobs in Germany"; German "Jobbörse Datenjobs Nische"; a check of well-known German employers against all lists. Hits were already covered or logged (Deutsche Bank, Deloitte, PwC, Scope, Scalable Capital, statworx, MOIA, Crewmeister, think-cell, ONE DATA, IONOS, charles, ecoG, 4screen, adjoe, Statista, KNIME, FINN, JustWatch, The Information Lab, ABOUT YOU, Contentful, GEA, HDI, MTU, Nordex, Lufthansa, TK Elevator, ALDI DX, yoummday, Hornetsecurity, CHECK24, salesfive, INERATEC, Serviceplan, Atolls, Superchat, ZweiDigital, Rothenberger, DS Destination Solutions, Ramp106, VOIDS, Planet A, cygrid, Rhenus, Currenta, tesa, campusjaeger, studyflix, workingstudentjobs, aijobs, jobvector, stellenmarkt, startup.jobs, wellfound, builtin, wearedevelopers, heyjobs, englishjobs, jobrise).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- CENDAS (Bochum/remote construction software, "Werkstudent:in BI / User Dashboards"), AccountOne (Flensburg, Data Analyst / Analytics Engineer), ASP Group (Data Engineer) – all on join.com, so already reach Job Hunter via Arbeitnow.
+- itmitte.de – one of the Empfehlungsbund regional boards (with itbavaria, itsax), already read through Empfehlungsbund e-mail alerts.
+- JobNinja, stellenonline.de, it-jobs.de (from JOIN's "best German job sites" list) – general aggregators re-listing StepStone/agency ads, mostly German. Duplicates only.
+- Rhenus – its Workday tenant is still not visible; guessing tenant hosts is not possible from here.
+- wematch (Berlin, "Werkstudent Data Intelligence & Dashboarding", seen on workingstudentjobs.de) – source page could not be opened; ATS unknown.
+
+**Suggested:** nothing new. The open gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards, the TK Elevator career site and Rhenus' hidden Workday tenant.
