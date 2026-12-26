@@ -1344,3 +1344,17 @@
 - Staffline Solutions "Data Analytics Intern" (studysmarter, many cities) – recruitment-agency postings, no own feed.
 
 **Suggested:** a reader for TK Elevator's career site (Düsseldorf/Essen/Esslingen HQ roles, English ads).
+
+## 2026-12-26
+
+**Searched:** Ashby/EU-Greenhouse/Lever/Workable/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for data working students, junior analysts and analytics engineers (Berlin, Munich, Hamburg, Hannover, Ulm); "Traineeprogramm Data 2027 / Start April 2027"; Berlin and Hamburg start-ups funded in Dec 2026 (Reonic, Qdrant, Andercore, metr, Hygraph, Berlin Heals, Sereact, bunch, one five, Seven Senders); German niche data job boards ("Jobbörse Datenjobs"); Reddit/teamblind-style "which job portals worked for data roles in Germany". Hits were already covered or logged (HDI, MTU, Mercedes-Benz Tech Innovation, Wieland, TenneT, Finanz Informatik, Körber, Berenberg, Deutsche Giganetz, Deloitte, PwC, DKB, Porsche Digital, FINN, SMAVA, gemma, Almedia, Talon.One, Wikimedia (softgarden), ABOUT YOU, Clariness, Zenjob, Statista, intermate, KNIME, Bettermile, MOIA, think-cell, ecoG, one data, jobvector, feki, goausbildung, get-in-it, seedtable, builtin, wearedevelopers, aijobs, arbeitnow, heyjobs, englishjobs, jobgether, enhancv).
+
+**Added to boards.json:** nothing new qualified.
+
+**Looked at, not added:**
+- Hygraph (Recruitee "hygraph", custom host jobs.hygraph.com; Berlin/remote headless-CMS company, Series B Dec 2026): board shows no open positions right now (an FP&A analyst ad seen earlier). Add if data roles appear.
+- one five (Personio "one-five", Hamburg packaging start-up, Series A Dec 2026): lab/materials/ops roles only, no data roles.
+- aijobs.net job pages now redirect to foorilla.com, so the source company can't be seen there any more.
+- kimeta.de (re-lists HDI etc.): aggregator, duplicates only.
+
+**Suggested:** nothing new. Board searches keep turning up companies that are already covered. The gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards and the TK Elevator career site.
