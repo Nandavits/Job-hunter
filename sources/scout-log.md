@@ -1385,3 +1385,18 @@
 - A LinkedIn post about a "Data Analyst – Tracking Data Solutions" role (sports data): not opened, since LinkedIn is not read directly; no source board found.
 
 **Suggested:** nothing new. The open gaps are still readers, not boards: Rippling ATS, softgarden, Getro VC boards, the TK Elevator career site and Rhenus' hidden Workday tenant.
+
+## 2026-12-26 (fourth run)
+
+**Searched:** a check of ~250 large German employers, retailers, media groups, banks and start-ups against all lists (only Bofrost, NORD/LB, NRW.BANK, Postbank, Formo, Node.energy, mobile.de not yet in any list); mobile.de/Adevinta data roles; Workday "Werkstudent Data Analytics München 2027"; EU-Greenhouse/Ashby/Lever/Teamtailor/Recruitee data working students in Berlin and Cologne; "new job board Germany English tech jobs 2026"; Landesbanken, Förderbanken and Sparkassen data/Power BI working students. Hits were already covered or logged (BMW, Siemens, Porsche Digital, KNIME, yoummday, Lovehoney, Zenjob, denkwerk, think-cell, pergolux, Stadler, infraVelo, KPMG, Campana & Schott, DS Destination, VKB/mein-check-in.de, LBBW, sparkasse.de/jobboerse, jobteaser, germantechjobs, Zapply, arbeitsagentur, builtin, wearedevelopers, aijobs, heyjobs, workingstudentjobs, studyflix, goausbildung).
+
+**Added to boards.json:** NORD/LB (karriere.nordlb.de, SAP SuccessFactors career site – rmkcdn.successfactors.com assets and /NORDLB/job/ URLs; open "6216 Data-Analyse IT" working-student role in Hannover, posted 2026-12-18, plus risk-model internships). The RSS feed itself could not be opened from the sandbox (host blocked), so check that Job Hunter gets jobs from it.
+
+**Looked at, not added:**
+- mobile.de (Berlin, Adevinta): data jobs are on adevinta.com/jobs (Senior Data Engineer, Head of Analytics, Sales Performance Analyst); ATS not identified, mostly senior. Ads already reach builtin/wearedevelopers.
+- node.energy (Frankfurt/remote energy software, "Junior Business Analyst Energiedatenmanagement"): jobs on join.com, already via Arbeitnow.
+- NRW.BANK (Düsseldorf/Münster): only tax/finance working students seen; own site, ATS not identified.
+- Bofrost (Straelen): no data roles seen; jobs only on Indeed/StepStone.
+- GOPraktikum (gopraktikum.hwr-berlin.de, HWR Berlin + Stellenticket): ~50 mandatory-internship ads, few data roles, no RSS or alerts. Low value.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, TK Elevator career site, Rhenus' Workday tenant).
