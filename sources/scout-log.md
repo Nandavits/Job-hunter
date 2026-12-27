@@ -1433,3 +1433,21 @@
 - himalayas.app, dailyremote.com – remote-job aggregators with Germany pages; mostly US/global remote roles, little value.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-27 (third run)
+
+**Searched:** Ashby/EU-Greenhouse/Personio/Recruitee/Teamtailor/SmartRecruiters/Workday site searches for climate/energy and healthtech data roles (Berlin, Hamburg, Nürnberg, Karlsruhe, Leipzig/Dresden/Hannover); Stadtwerke and utility data working students; SuccessFactors Mittelstand "Werkstudent Data/Reporting"; "Graduate programme 2027 data analytics"; "Jobbörse speziell für Data Science"; Reddit/Medium/teamblind "which job sites for data analysts in Germany"; German start-up funding rounds Nov/Dec 2026 (deutsche-startups.de headlines, invest-in.berlin, munich-startup). Nearly all hits were already covered or logged (1KOMMA5°, Ada Health, mamahealth, Recare, entyre, IONOS, DYMATRIX, Riverty, yoummday, Rolls-Royce, Shopware, smava, Ninox, Roland Berger, The Information Lab, Daimler Truck, dm, Körber, gemma, ONE DATA, redcare, Temedica, PHOENIX group, Porsche Digital, Deutsche Bank, KWS, Bertelsmann, Scalable, Picnic, E.ON/HanseWerk, Stadtwerke Bonn, Berliner Stadtwerke, SWU, Circula, HelloBetter, amber, Kombo, Almetra, Langdock, Reonic, Oviva, planqc, etalytics).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- VREY (Ashby "VREY", Berlin energy start-up, (Junior) Energy Data Scientist, Junior Data Automation Manager): all ads already on Arbeitnow.
+- audibene / hear.com (Greenhouse "audibenehearcom", Berlin, (Senior) Data Engineer, Business/Finance Data Analyst, BI intern): already on Arbeitnow.
+- mediaire (Personio "mediaire", Berlin radiology-AI medtech): only an old Data Engineer ad; board host not reachable from the sandbox.
+- Natuvion (Recruitee "natuvion", SAP data-migration consultancy, junior data-management consultants): already on Arbeitnow.
+- Dash0, Secfix (funded Dec 2026): no data roles; already on Arbeitnow.
+- Wiley Edge (train-and-place graduate programme, Data Engineer alumni track in Germany): ATS not identified; such programmes often tie graduates to a placement period – not a good fit for automatic reading.
+- europeanjobdays.eu / EURES: event-based online job fairs; EURES German vacancies come from the Bundesagentur feed Job Hunter already reads.
+- greenventory (JOIN, not supported), Regionetz (Aachen grid operator, Datenanalyst ad already filled).
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant). Start-ups on Greenhouse/Ashby/Personio/Recruitee almost always reach Job Hunter via Arbeitnow already; future runs should focus on corporate Workday/SuccessFactors tenants.
