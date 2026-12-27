@@ -1451,3 +1451,17 @@
 - greenventory (JOIN, not supported), Regionetz (Aachen grid operator, Datenanalyst ad already filled).
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant). Start-ups on Greenhouse/Ashby/Personio/Recruitee almost always reach Job Hunter via Arbeitnow already; future runs should focus on corporate Workday/SuccessFactors tenants.
+
+## 2026-12-27 (fourth run)
+
+**Searched:** Workday/SuccessFactors "Werkstudent Data/BI" searches for cities not tried before (Mannheim, Bonn, Wolfsburg, Regensburg, Augsburg, Würzburg, Bielefeld, Münster, Bayreuth/Erlangen/Nürnberg/Ingolstadt); SAP career sites with Munich data working students; "Graduate programme 2027 data" (Deutsche Bank, Scope, Bertelsmann Future Leaders Data, Nexi, Commerzbank); Reddit/teamblind/expat "best job portals for data analysts in Germany"; "Jobbörse Datenanalyse Tipps Berufseinstieg". Hits were already covered or logged (Siemens, BMW, GEA, Daimler Truck, Mercedes-Benz, TRUMPF, Statista, KNIME, Atruvia, Riverty, salesfive, Sopra Steria, Everllence, SAP, Lufthansa, Deloitte, Nexi, statworx, EGYM, cobrainer, jobvector, jobteaser, studyflix, workingstudentjobs, mynejo, myability, devjobs, getbaito, stellenmarkt, aijobs/foorilla).
+
+**Added to boards.json:** Yunex Traffic (jobs.yunextraffic.com, SAP SuccessFactors career site – rmkcdn assets confirmed; many Munich working-student roles) and CYBEX (careers.cybex-online.com, SAP-style job URLs; "Junior Specialist Commercial Strategy, Analytics & AI", Bayreuth, English). Neither feed could be opened from the sandbox (host blocked), so Job Hunter's own test decides.
+
+**Looked at, not added:**
+- CADENAS (Augsburg, Werkstudent BI Development): d.vinci ATS (cadenas.dvinci-hr.com), not supported.
+- TGW Logistics (AI working student): Austrian, own recruiting site.
+- Bertelsmann "Future Leaders Data" graduate programme (futureleaders-data.com): yearly application window (Feb–Mar); Bertelsmann boards already covered.
+- themuse.com, metaintro.com, grabjobs.co – US/global aggregators with Germany pages; duplicates only.
+
+**Suggested:** a d.vinci reader (CADENAS and other Mittelstand firms use <slug>.dvinci-hr.com) in addition to the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant).

@@ -3679,6 +3679,20 @@
       "slug": "crytek",
       "found": "2026-12-27",
       "why": "Games studio (Hunt: Showdown); Frankfurt HQ posts research/analytics and game-data roles on Lever (Research and Analytics Lead, earlier Game Data Analyst, Data Engineer); not on Arbeitnow"
+    },
+    {
+      "name": "Yunex Traffic (Munich)",
+      "ats": "successfactors",
+      "host": "jobs.yunextraffic.com",
+      "found": "2026-12-27",
+      "why": "Siemens spin-off for intelligent traffic systems, HQ Munich; SAP career site (rmkcdn assets seen) with many working-student roles (software, business/economics, AI learning), English ads common; feed not opened from the sandbox, so Job Hunter's own test decides"
+    },
+    {
+      "name": "CYBEX (Munich/Bayreuth)",
+      "ats": "successfactors",
+      "host": "careers.cybex-online.com",
+      "found": "2026-12-27",
+      "why": "Child-seat and stroller brand (Goodbaby group), Munich and Bayreuth; 'Junior Specialist Commercial Strategy, Analytics & AI' (English, Power BI) seen Dec 2026 plus CRM/e-commerce working students; SAP-style /job/<city>-<title>/<id>/ URLs, platform not fully confirmed, so Job Hunter's own test decides"
     }
   ]
 }
