@@ -1417,3 +1417,19 @@
 - A GitHub issue listing "30 boards not in the registry" (career-ops) could not be opened (fetch limit).
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR (Motius, ablefy, Alasco), TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-27 (second run)
+
+**Searched:** Personio/Ashby/Teamtailor/EU-Greenhouse/Lever/SmartRecruiters/Recruitee/Workday site searches for BI and data working students and junior analysts (Berlin, Hamburg, Munich); "Traineeprogramm Data Analytics 2027" at banks and insurers; Reddit/expat-style "which job portal got you a data job in Germany"; "Who is hiring" Berlin data engineer; germanstartupjobs, himalayas, dailyremote; games studios and game-dev job boards (a public LinkedIn "Game Dev Job Boards in Germany 2026" post, only seen in search results); a check of ~100 well-known German start-ups and consumer brands against all lists (only Crytek, flaregames, Daedalic, keengames never looked at). Hits were already covered or logged (statworx, cheex, INERATEC, Hornetsecurity, CHECK24, Zenjob, MRGE, Aroundhome, AMBOSS, Jochen Schweizer mydays, ONE DATA, FELD M, Building Radar, Cobrainer, KI group, Sopra Steria, NeoTaste, 10folders, n8n, Kolibri, Wooga, Tripledot, justDice, softgames, GameDuell, ABOUT YOU, Deloitte, DKB, HUK, R+V, builtin, wearedevelopers, aijobs/foorilla, arbeitnow, heyjobs, jobgether, remotive).
+
+**Added to boards.json:** Crytek (Lever "crytek", Frankfurt games studio; board lists 7 roles, 6 in Frankfurt; analytics roles appear from time to time – Research and Analytics Lead, Game Data Analyst, Data Engineer; none junior right now). Lever API could not be opened from the sandbox (host blocked); the public board page was read.
+
+**Looked at, not added:**
+- freenet DLS ("(Junior) Data Analyst Campaigning", remote Germany, seen on remotive): ATS not identified; ads also on StepStone/get-in-IT.
+- MAIT GmbH (Werkstudent Data Analytics, remotely.de): 8-month-old ad, own site mait.de, ATS unknown.
+- keengames (Frankfurt, "Data Analyst"): own careers page (keengames.com/jobs, Personio-style job id), Personio host could not be checked.
+- hitmarker.net – games-industry job board (Crytek, Gameforge, Kolibri ads); English; job alerts; mostly duplicates of studio ATS boards.
+- berlin.de/gamescapital/jobs – Berlin games-industry job list; small, links to studio boards.
+- himalayas.app, dailyremote.com – remote-job aggregators with Germany pages; mostly US/global remote roles, little value.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant).
