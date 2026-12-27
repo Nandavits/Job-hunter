@@ -1400,3 +1400,20 @@
 - GOPraktikum (gopraktikum.hwr-berlin.de, HWR Berlin + Stellenticket): ~50 mandatory-internship ads, few data roles, no RSS or alerts. Low value.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-27
+
+**Searched:** a check of ~250 more German employers against all lists (telecoms/fibre operators, Mittelstand, public bodies, consultancies – only Würth, KROHNE, LAPP, Tele Columbus/PŸUR, Motius, SellerX, msg not yet in any list); Ashby/Lever/EU-Greenhouse/Personio/Teamtailor/Recruitee/SmartRecruiters/Workday site searches for data working students, junior analysts and analytics engineers (Berlin, Hamburg, Köln/Düsseldorf, Leipzig/Dresden); "Graduate programme 2027 data analytics"; "neue Jobbörse 2026 Data"; Reddit/teamblind-style "best websites for data analyst jobs in Germany". Hits were already covered or logged (ABOUT YOU, WPP Media, Timocom, Plusnet, GlasfaserPlus, OXG, Meierhofer, quo data, TK Elevator, Deutsche Bank, Scope, ESA (nationality-restricted), ECB, Telekom/congstar, Statista, builtin, wearedevelopers, aijobs/foorilla, arbeitnow, heyjobs, englishjobs, campusjaeger, studyflix, remotely, jobrise, lingoda).
+
+**Added to boards.json:** Deutsche Glasfaser (SmartRecruiters "DeutscheGlasfaser" – earlier logged with ATS unknown; now seen in two aggregator apply links: (Junior) Data & Analytics Engineer, Düsseldorf, ~3 weeks old; not on Arbeitnow). The SmartRecruiters API could not be opened from the sandbox, so Job Hunter's own test decides.
+
+**Looked at, not added:**
+- Motius (Munich tech-development firm, Senior Data Engineer / AI roles): Breezy HR (motius.breezy.hr), not supported; ads already on builtin/wearedevelopers.
+- SellerX (Berlin, Data Analyst, Demand Planning Analyst): ATS not identified; ads reach builtin/Welcome to the Jungle/seedtable.
+- msg systems (Ismaning, Werkstudent Softwareentwicklung Data): own career site, ATS not identified.
+- Tele Columbus / PŸUR (Berlin, Werkstudent Finance Projects & Analytics, Corporate Reporting): ads on campusjaeger/workwise/get-in-IT; ATS not identified.
+- LAPP (Stuttgart) and KROHNE (Duisburg): no data roles seen; ads on studyflix/StepStone.
+- appliano.com (data-jobs aggregator with per-role/per-city pages, e.g. 132 Analytics Engineer roles in Germany): page could not be opened; likely re-lists ATS ads. dreamworkhq.com, interviewpal.com, freehire.me – aggregators linking back to the employers' ATS; useful only to identify ATS slugs.
+- A GitHub issue listing "30 boards not in the registry" (career-ops) could not be opened (fetch limit).
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR (Motius, ablefy, Alasco), TK Elevator career site, Rhenus' Workday tenant).
