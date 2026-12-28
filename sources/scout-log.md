@@ -1498,3 +1498,15 @@
 **Added to boards.json:** nothing.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). Searches are saturated; a weekly schedule would be enough.
+
+## 2026-12-28 (fourth run)
+
+**Searched:** Workday working-student data roles in Baden-Württemberg (Stuttgart, Karlsruhe, Freiburg); Ashby junior data analysts in Berlin; pharma/biotech BI working students (Darmstadt, Mainz, Frankfurt, Wiesbaden); research institutes and public bodies (Helmholtz, Leibniz, MDC, Charité, GEOMAR, Deutsche Rentenversicherung); Personio data working students in Leipzig/Dresden/Hannover/Bremen; EU-Greenhouse and SmartRecruiters data roles; Reddit/teamblind job-site recommendations. All hits were already covered or logged (Mercedes-Benz, DEKRA, EnBW, Merck, AbbVie, Boehringer, Meierhofer via Arbeitnow, energy2market, NTT DATA, Eraneos, 10folders, Deutsche Rentenversicherung, Charité, MDC, hereon, builtin, wearedevelopers, studyflix, workingstudentjobs, englishjobs, jobs-radar, jobleads, heyjobs, jobgether, getbaito, mynejo, r/DEjobs).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- GEOMAR (Kiel ocean research, "Data Scientist"): own careers page, few data roles; also listed by the Bundesagentur feed.
+- whatjobs.com: aggregator re-listing other boards; duplicates only.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated; a weekly schedule would be enough.
