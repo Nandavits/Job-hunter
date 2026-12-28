@@ -1465,3 +1465,16 @@
 - themuse.com, metaintro.com, grabjobs.co – US/global aggregators with Germany pages; duplicates only.
 
 **Suggested:** a d.vinci reader (CADENAS and other Mittelstand firms use <slug>.dvinci-hr.com) in addition to the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-28
+
+**Searched:** Workday/SuccessFactors working-student and junior data-engineer searches (Hamburg, Düsseldorf/Köln/Frankfurt, Hannover/Braunschweig/Kassel); Teamtailor/Recruitee data-analyst and BI working-student searches; "Traineeprogramm Data Analytics 2027" at insurers, logistics and retail; junior data analysts in Leipzig/Dresden/Erfurt/Magdeburg; Reddit-style job-portal recommendations; relocation and European tech boards (landing.jobs, EuroTechJobs, relocate.me); ZEIT Stellenmarkt; a check of ~45 large German consumer, chemicals and industrial firms against all lists (all covered). Hits were already covered or logged (SAP, HDI/Hannover Re, MTU, Continental, Reply, R+V, HUK, DKB, Deloitte, Arvato, Allianz, Talon.One, DS Destination Solutions, Hornetsecurity, INERATEC, statworx, Building Radar, denkwerk, think-cell, Porsche Digital, Vimcar, Global Savings Group, uberall, ZEIT Verlagsgruppe, EXXETA, Studyflix, builtin, heyjobs, wearedevelopers, aijobs, jobvector, kimeta, relocate.me, make-it-in-germany, efinancialcareers).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- WIG2 GmbH (Leipzig health-economics institute, "Junior Data Analyst"): German-language ad seen only on devjobs.de; ATS not identified.
+- jobstairs.de: joint job portal of large employers (SAP etc.); duplicates of company career sites Job Hunter already reads.
+- landing.jobs, EuroTechJobs, ZEIT Stellenmarkt: no German data roles in search results; not worth a reader.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant).
