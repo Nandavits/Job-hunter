@@ -88,12 +88,43 @@ def owned(profile: dict, tool: str) -> bool:
     return _has_word(profile_text(profile), _norm(tool))
 
 
+# Normal parts of a tool: who builds Power BI reports works with DAX and Power Query. The AI marks them as missing when the
+# profile only says "Power BI". Only things that come with the tool itself, no separate products (Fabric, Power Automate).
+PARTS = {
+    "power bi": ["dax", "power query", "power bi desktop", "power bi service", "semantic model", "semantic models",
+                 "row-level security", "rls"],
+    "excel": ["power query", "power pivot", "pivot table", "pivot tables", "pivot", "vlookup", "xlookup", "sumifs", "index-match"],
+    "tableau": ["tableau desktop", "calculated fields", "lod expressions"],
+    "airflow": ["dag", "dags"], "dbt": ["jinja", "dbt core", "dbt tests"], "docker": ["docker compose", "dockerfile", "dockerfiles"],
+    "kubernetes": ["kubectl"], "postgresql": ["pl/pgsql", "psql"],
+}
+PART_NAMES = {p for parts in PARTS.values() for p in parts}
+NOT_PARTS = {"microsoft fabric", "fabric", "power automate", "power apps", "power platform", "ssas", "vba"}
+DEEP = re.compile(r"\badvanced\b|\bvery good\b|\bstrong\b|\bexpert|\bin-depth\b|\bdeep\b|\bproficien|\bextensive\b|\bexcellent\b|"
+                  r"\bsehr gut|\bfundiert|\btiefgehend|\bumfassend|\bfortgeschritten|\bausgeprägt|\bsicher", re.I)
+_DAX_INDEX = re.compile(r"\bDAX[- ]?(?:\d\d|konzern|unternehmen|index|compan|listed)", re.I)
+
+
+def part_of_mine(requirement: str, profile: dict) -> list[str]:
+    """Your tools that a missing requirement is a normal part of: 'DAX' -> ['Power BI']. Empty when it asks for deep
+    knowledge ('DAX (very good)': only you can confirm that, by listing it) or also names a tool you do not have."""
+    text = requirement or ""
+    if DEEP.search(text) or _DAX_INDEX.search(text) or any(_has_word(text, t) for t in NOT_PARTS):
+        return []
+    named = [t for t in TOOL_VOCAB if t not in TRICKY and _has_word(text, t)]
+    if any(not owned(profile, t) for t in named):
+        return []
+    mine = {tool for tool, parts in PARTS.items() if owned(profile, tool) and any(_has_word(text, p) for p in parts)}
+    label = {"power bi": "Power BI", "postgresql": "PostgreSQL", "dbt": "dbt"}
+    return sorted(label.get(t, t.title()) for t in mine)
+
+
 def now_owned(requirement: str, profile: dict) -> bool:
     """True when every tool the requirement names ('GitHub', 'Git or GitHub') is in your profile now."""
     text = requirement or ""
-    named = [t for t in TOOL_VOCAB if t not in TRICKY and _has_word(text, t)]
+    named = [t for t in TOOL_VOCAB | PART_NAMES | NOT_PARTS if t not in TRICKY and _has_word(text, t)]
     named = [t for t in named if not any(t != o and t in o and _has_word(text, o) for o in named)]
-    if not named:
+    if not named or _DAX_INDEX.search(text):
         return False
     if " or " in text.lower() or "/" in text:
         return any(owned(profile, t) for t in named)

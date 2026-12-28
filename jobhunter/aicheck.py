@@ -264,6 +264,11 @@ def verdict(result: dict, search: dict) -> dict:
     missing = [r["skill"] for r in required if not r.get("candidate_has")]
     to_learn = [m for m in missing if learnable(m, search)]       # Jira, Confluence ...: picked up on the job
     missing = [m for m in missing if m not in to_learn]
+    parts = []                                                     # DAX asked, you use Power BI
+    if missing and prof:
+        from .similar import part_of_mine
+        parts = [(m, tools) for m in missing if (tools := part_of_mine(m, prof))]
+        missing = [m for m in missing if m not in [p for p, _ in parts]]
     similar = []                                                   # Snowflake asked, you use PostgreSQL
     if missing and prof.get("similar_tools"):
         from .similar import covered, similar_map
@@ -294,7 +299,8 @@ def verdict(result: dict, search: dict) -> dict:
         skip = f"AI check: needs German {result.get('german_level')}"
     elif years is not None and max_years is not None and years > max_years:
         skip = f"AI check: asks for {years}+ years experience"
-    req_part = 70 * ((sum(1 for r in required if r.get("candidate_has")) + 0.5 * len(to_learn) + 0.75 * len(similar))
+    req_part = 70 * ((sum(1 for r in required if r.get("candidate_has")) + 0.5 * len(to_learn) + 0.75 * len(similar)
+                      + 0.9 * len(parts))
                      / len(required)) if required else 50
     opt_part = 10 * (sum(1 for r in optional if r.get("candidate_has")) / len(optional)) if optional else 7
     years_part = 10 if years is None or max_years is None or years <= max_years else 0
@@ -306,7 +312,7 @@ def verdict(result: dict, search: dict) -> dict:
         from .filters import GERMAN_CAP
         score = min(score, GERMAN_CAP.get(asked, 75))
     return {"skip": skip, "score": max(0, min(100, score)), "have": have, "missing": missing,
-            "optional_missing": optional_missing, "to_learn": to_learn, "similar": similar,
+            "optional_missing": optional_missing, "to_learn": to_learn, "similar": similar, "parts": parts,
             "german": asked if german_gap else "",
             "years": years}
 
@@ -315,6 +321,8 @@ def summary(result: dict, search: dict) -> str:
     v = verdict(result, search)
     parts = [f"You have: {', '.join(v['have'][:8]) or 'none of the required skills'}"]
     parts.append(f"MISSING REQUIRED: {', '.join(v['missing'][:6])}" if v["missing"] else "All required skills: yes")
+    if v.get("parts"):
+        parts.append("Part of a tool you use: " + ", ".join(f"{m} ({', '.join(t)})" for m, t in v["parts"][:4]))
     if v.get("similar"):
         parts.append("Similar tools: " + "; ".join(f"{m} ← {', '.join(mine)}" for m, mine in v["similar"][:4]))
     if v.get("to_learn"):

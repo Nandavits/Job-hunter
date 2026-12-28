@@ -1,4 +1,5 @@
 """Similar tools: counted in the fit check, shown honestly on the CV, and never claimed by the AI."""
+import pytest
 from types import SimpleNamespace
 
 import yaml
@@ -208,3 +209,42 @@ def test_a_hedge_word_elsewhere_in_the_sentence_does_not_excuse_a_claim():
         assert check_claims({"letter": text}, p), text
     for text in ("I work with PostgreSQL, comparable to Snowflake and Redshift.", "Ich arbeite mit PostgreSQL, vergleichbar mit Snowflake."):
         assert check_claims({"letter": text}, p) == [], text
+
+
+PARTS_PROFILE = {"skills": {"BI": ["Power BI", "Tableau"], "Tools": ["Excel"], "Data": ["dbt", "Apache Airflow", "Docker", "PostgreSQL"]}}
+
+
+@pytest.mark.parametrize("asked,tools", [
+    ("DAX", ["Power BI"]), ("Power Query", ["Excel", "Power BI"]), ("DAX or Power Query", ["Excel", "Power BI"]),
+    ("DAX and Row-Level Security (RLS)", ["Power BI"]), ("DAX measures", ["Power BI"]), ("Pivot Tables", ["Excel"]),
+    ("Airflow DAGs", ["Airflow"]), ("Docker Compose", ["Docker"]), ("Jinja", ["dbt"])])
+def test_a_part_of_a_tool_you_use_is_not_missing(asked, tools):
+    """Nan, 28 Dec 2026: jobs were skipped for 'missing DAX, Power Query' although he uses Power BI."""
+    from jobhunter.similar import part_of_mine
+    assert part_of_mine(asked, PARTS_PROFILE) == tools
+
+
+@pytest.mark.parametrize("asked", ["Advanced DAX", "DAX (very good)", "sehr gute DAX-Kenntnisse", "Strong practical experience with DAX",
+                                   "Microsoft Fabric, DAX", "DAX and Power Automate", "Snowflake", "Qlik", "", "DAX-Konzern Erfahrung"])
+def test_deep_knowledge_or_another_tool_stays_missing(asked):
+    from jobhunter.similar import part_of_mine
+    assert part_of_mine(asked, PARTS_PROFILE) == []
+
+
+def test_without_the_tool_its_part_stays_missing():
+    from jobhunter.similar import part_of_mine
+    assert part_of_mine("DAX", {"skills": {"BI": ["Tableau"]}}) == []
+
+
+def test_the_fit_check_opens_a_job_that_only_missed_dax():
+    from jobhunter.aicheck import summary, verdict
+    ad = {"requirements": [{"skill": "Power BI", "required": True, "candidate_has": True}, {"skill": "DAX", "required": True, "candidate_has": False}],
+          "min_years": None, "german_level": "none", "all_required_needed": True}
+    search = {"_profile": PARTS_PROFILE, "german_ads_up_to": "B2", "max_years_experience": 2}
+    v = verdict(ad, search)
+    assert v["skip"] == "" and v["missing"] == [] and v["parts"] == [("DAX", ["Power BI"])]
+    assert "Part of a tool you use: DAX (Power BI)" in summary(ad, search)
+    ad["requirements"][1]["skill"] = "DAX (very good)"
+    assert "missing required DAX (very good)" in verdict(ad, search)["skip"]
+    confirmed = {**search, "_profile": {"skills": {"BI": ["Power BI (DAX, Power Query)"]}}}
+    assert verdict(ad, confirmed)["skip"] == ""             # you listed it yourself: it counts, also 'very good'
