@@ -1490,3 +1490,11 @@
 - sigma.world/igaming-careers: iGaming-industry job board (data analytics section, mostly Malta/remote); a few German working-student ads; not worth a reader.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). The company and site searches are now close to saturated; future runs could go weekly instead of several times a day.
+
+## 2026-12-28 (third run)
+
+**Searched:** health-tech and medtech employers (Kry, Avi Medical, Ottobock); Ashby junior data-analyst roles in Berlin; German "Jobbörse Tipps Data Engineer Berufseinsteiger"; Workday data working students in the Ruhr area (Dortmund, Essen, Leverkusen); Teamtailor BI/data working students; Reddit/teamblind-style "job board for English data analyst jobs in Germany"; a check of ~70 more media, consumer, energy, fintech and AI firms against all lists (only Kry missing – no German data roles). All hits were already covered or logged (Ottobock, TK Elevator, thyssenkrupp, E.ON, Hornetsecurity, statworx, INERATEC, DS Destination Solutions, MAIT, AMBOSS, builtin, wearedevelopers, startup-insider altjobs, seedtable, aijobs, campusjaeger, jobmensa, feki, workingstudentjobs, englishjobs, findenglish, databerlin, jobvector, jooble, stellenmarkt, jobrise).
+
+**Added to boards.json:** nothing.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). Searches are saturated; a weekly schedule would be enough.
