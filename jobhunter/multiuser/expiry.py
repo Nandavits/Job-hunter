@@ -75,7 +75,7 @@ def close_expired(engine: Engine, session=None, checks: int = CHECKS_PER_ROUND, 
     from .. import linkcheck
     with engine.connect() as conn:
         rows = conn.execute(
-            select(matches.c.user_id, matches.c.score, profiles.c.config_yaml, postings.c.uid, postings.c.title,
+            select(matches.c.user_id, matches.c.score, matches.c.notes, profiles.c.config_yaml, postings.c.uid, postings.c.title,
                    postings.c.source,
                    postings.c.url, postings.c.apply_url, postings.c.posted_at, postings.c.collected_at,
                    postings.c.checked_at, postings.c.gone_count)
@@ -88,6 +88,8 @@ def close_expired(engine: Engine, session=None, checks: int = CHECKS_PER_ROUND, 
     # 1. too old for this user
     with engine.begin() as conn:
         for r in rows:
+            if "status: skipped → " in (r["notes"] or ""):       # the person opened it again on purpose, knowing its date
+                continue
             age = _age_days(r["posted_at"] or "", r["collected_at"])
             limit = _age_limit(r["config_yaml"] or "", r["title"])
             if r["source"] in UNCHECKABLE_SOURCES:

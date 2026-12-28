@@ -563,6 +563,23 @@ def test_expired_jobs_leave_open_lists_but_applied_ones_stay(env, monkeypatch):
     assert calls == []                                       # checked jobs wait 12 hours
 
 
+def test_a_job_reopened_by_hand_is_not_closed_for_its_age(env):
+    """28 Dec 2026: a 9 days old job was opened again on purpose and closed by the 7-day rule minutes later."""
+    from datetime import date, timedelta
+    from jobhunter.multiuser.expiry import close_expired
+    engine = env[0]
+    add_user(engine, "a@example.com")
+    uid = add_user(engine, "b@example.com")
+    old = job(1); old.posted_at = (date.today() - timedelta(days=90)).isoformat()
+    save_postings(engine, [old], "germany")
+    run_match(engine, uid)
+    with engine.begin() as conn:
+        conn.execute(schema.matches.update().values(notes="[2026-12-28 09:50] status: skipped → new (by the assistant)"))
+    assert close_expired(engine, checks=0)["too_old"] == 0
+    with engine.connect() as conn:
+        assert conn.execute(select(schema.matches.c.status)).scalar() == "new"
+
+
 def test_linkedin_ad_gone_counts_only_the_second_time(env, monkeypatch):
     from jobhunter import linkcheck
     from jobhunter.multiuser import expiry
