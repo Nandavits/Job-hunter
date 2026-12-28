@@ -1478,3 +1478,15 @@
 - landing.jobs, EuroTechJobs, ZEIT Stellenmarkt: no German data roles in search results; not worth a reader.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-28 (second run)
+
+**Searched:** Ashby/Lever/SmartRecruiters site searches for data analysts and working students (Berlin, Munich, Hamburg, Cologne, Frankfurt, Stuttgart, Nürnberg); Hamburg shipping/port/logistics data working students; Workday working-student searches for northern cities (Bremen, Kiel, Rostock, Lübeck, Saarbrücken); "Junior Analytics Engineer dbt"; trainee programmes 2027 in retail, food and pharma; junior data engineers in Leipzig/Dresden/Chemnitz/Jena; sports betting and lotteries (Tipico, ZEAL, Lotto24, Lottoland); "new job board Germany English speakers 2026"; Reddit/teamblind "which websites worked for data analyst jobs in Germany"; a check of ~200 more well-known German employers and start-ups against all lists (only defunct or non-hiring names were missing). Hits were already covered or logged (Hapag-Lloyd, CMA CGM, Maersk, Hamburg Port Authority, HHLA, OceanScore, emnify, Wikimedia Deutschland, Talon.One, think-cell, Almedia, HomeToGo, gemma, Eraneos, Statista, JustWatch, The Information Lab, FINN, ONE DATA, statworx, Roland Berger, Rheinmetall, thyssenkrupp, Liebherr, Lidl, EDEKA, Deloitte, Tipico, ZEAL, builtin, wearedevelopers, aijobs, arbeitnow, stellenwerk, studysmarter, iamexpat, findenglish).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- vibehackers.io, misujob.com, chatgate.ai, resumegeni.com, simplify.jobs: aggregators re-listing ATS ads (Lidl, Hapag-Lloyd etc.); duplicates only.
+- sigma.world/igaming-careers: iGaming-industry job board (data analytics section, mostly Malta/remote); a few German working-student ads; not worth a reader.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). The company and site searches are now close to saturated; future runs could go weekly instead of several times a day.
