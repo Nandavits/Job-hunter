@@ -1510,3 +1510,13 @@
 - whatjobs.com: aggregator re-listing other boards; duplicates only.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated; a weekly schedule would be enough.
+
+## 2026-12-29
+
+**Searched:** Workday data working students in Berlin; "Trainee Data Analytics 2027" at insurers and banks; junior data analysts in Berlin on Lever/Ashby/EU-Greenhouse; Teamtailor and Recruitee data/BI roles (Munich, Hamburg, Cologne); Personio analytics engineers (Munich, Frankfurt, Stuttgart); SmartRecruiters junior data roles (Düsseldorf, Hamburg, Leipzig); Reddit/blog "best websites for English data jobs in Germany 2026". All hits were already covered or logged (BSH, Vattenfall, KfW, R+V, LBBW, Deloitte, DKB, Volksbank, KPMG, Stadler, Pergolux, yoummday, KNIME, Porsche Digital, FREE NOW, AMBOSS, mrge, Personio, EGYM, Contabo, Lobster, statworx, INERATEC, Hornetsecurity, MAIT, DS Destination Solutions, Statista, synvert, Reply, builtin, heyjobs, aijobs, campusjaeger, workingstudentjobs, studyflix, get-in-it, goausbildung, e-fellows, englishjobs, findenglish, tietalent, jobijoba, jobleads, mynejo, jobteaser, lingoda, expatrio, connexion-emploi).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:** echojobs.io (US-centred aggregator re-listing ATS ads; duplicates only).
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant).
