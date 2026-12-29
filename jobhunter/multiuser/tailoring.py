@@ -85,8 +85,9 @@ def clean_job(job: dict) -> dict:
     from .autoapply import clean_title_company
     title, company = clean_title_company(job.get("title") or "", job.get("company") or "")
     company, location = tidy_company(company), job.get("location") or ""
-    if "indeed." in (job.get("url") or "") and " - " in company:          # Indeed: 'Fielmann AG - Hamburg'
-        company, town = (x.strip() for x in company.rsplit(" - ", 1))
+    raw = tidy_company(job.get("company") or "")
+    if "indeed." in (job.get("url") or "") and " - " in raw:              # Indeed: 'Fielmann AG - Hamburg'
+        company, town = (x.strip() for x in raw.rsplit(" - ", 1))
         location = town if not location or _is_sentence(location) else location
     if _is_sentence(location):
         location = ""

@@ -529,6 +529,21 @@ HIRING = re.compile(r"^\s*(?P<company>.+?) is hiring (?:for )?an? (?P<title>.+?)
 GENDER_TAG = re.compile(r"\((?:[mwfdxi]\s*/\s*)+[mwfdxi]\)|\(all genders?\)|\(gn\)|\*in\b|\*", re.I)
 
 
+_LEGAL_END = re.compile(r"\b(?:gmbh|ag|se|kg|kgaa|mbh|llc|ltd|inc|e\.? ?v|ug|co)\.?$", re.I)
+_NO_TOWN = re.compile(r"\b(?:group|gruppe|holding|company|gmbh|ag|se|kg|the)\b", re.I)
+
+
+def _without_town(company: str) -> str:
+    """'STI GmbH - München (Easily apply)' -> 'STI GmbH' (Indeed emails); 'MSA - The Safety Company' stays."""
+    from ..inbox import PLACE
+    head, dash, tail = company.rpartition(" - ")
+    tail = re.sub(r"\s*\([^()]*\)?\s*$", "", tail).strip()
+    if not dash or not head.strip() or not tail or _NO_TOWN.search(tail) or len(tail.split()) > 4:
+        return company
+    town = PLACE.match(tail) or re.match(r"(?:home ?office|deutschland|germany)\b", tail, re.I)
+    return head.strip() if town or _LEGAL_END.search(head.strip()) else company
+
+
 def clean_title_company(title: str, company: str) -> tuple[str, str]:
     """Alert-email titles: 'Ströer is hiring for a Performance Analyst (m/w/d) role. This is based on …'."""
     m = HIRING.search(title or "")
@@ -536,7 +551,7 @@ def clean_title_company(title: str, company: str) -> tuple[str, str]:
         return m.group("title").strip(), m.group("company").strip()
     company = re.sub(r"^.*\((?P<c>[^()]+)\)\s*$", r"\g<c>", company or "") if "(" in (company or "") and \
         (title or "").lower() in (company or "").lower() else (company or "")
-    return (title or "").strip(), company.strip()
+    return (title or "").strip(), _without_town(company.strip())
 
 
 def _norm_title(text: str) -> str:

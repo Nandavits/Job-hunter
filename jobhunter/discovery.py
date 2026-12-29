@@ -127,6 +127,8 @@ def slugs_for(name: str) -> list[str]:
         out.append("".join(words[:2]))                 # 'Trade Republic Bank' -> traderepublic
     if len(words) > 1 and len(words[0]) >= 5:
         out.append(words[0])
+    if len(words) > 3 and len(words[-1]) >= 4:         # '... privatärztliche Abrechnung dgpar GmbH' -> dgpar
+        out.insert(3, words[-1])
     seen = []
     for slug in out:
         if len(slug) >= 3 and slug not in seen and slug not in IGNORED_SLUGS:
