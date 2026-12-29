@@ -1520,3 +1520,16 @@
 **Looked at, not added:** echojobs.io (US-centred aggregator re-listing ATS ads; duplicates only).
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-29 (second run)
+
+**Searched:** Workday "Werkstudent Data Analytics" searches; Lever/Ashby/EU-Greenhouse/Recruitee/Teamtailor site searches for data analysts, analytics engineers and working students (Berlin, Munich, Hamburg, Leipzig, Cologne); logistics junior data-engineer and BI working-student roles; trainee programmes 2027 in data & analytics; Berlin Series A rounds Dec 2026; Reddit/teamblind/expat "which websites for data analyst jobs in Germany 2026". All hits were already covered or logged (TK Elevator, Rhenus, Rossmann, Kraftverkehr Nagel, ALDI DX, Porsche Digital, Lufthansa, MAN, Deloitte, Deutsche Bank, DKB, Bundesbank, GLS/Bettermile, Contentful, FREE NOW, Capco, Almedia, MOIA, think-cell, Wunderflats, gemma, MILES, Aiven, 10folders, Talon.One, HomeToGo, emnify, Wikimedia Deutschland, Clariness, niologic, ZweiDigital, heyData, Kombo, Asclea, Almetra, builtin, wearedevelopers, aijobs, heyjobs, revopscareers, enhancv, jobrise, lingoda, expatrio, hallogermany, tryapplynow).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- naxcon GmbH (IT staffing/consulting, NRW; Data Analyst, Tableau Dashboard Developer): careers-page.com (Manatal) board like 10folders, not supported; mostly project contracts with German required.
+- Nect (Hamburg, Data Analyst): softgarden, not supported (already an open reader gap).
+- talanto.work, aplyr.ai, landbase.com: aggregators/blogs re-listing ads; duplicates only.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, TK Elevator career site, Rhenus' Workday tenant).
