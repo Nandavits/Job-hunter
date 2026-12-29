@@ -29,3 +29,18 @@ def test_font_first_then_the_least_relevant_bullet(monkeypatch, tmp_path):
 
 def test_a_cv_that_never_fits_keeps_everything(monkeypatch, tmp_path):
     assert _make(monkeypatch, tmp_path, (1, 1))[-1] == (8.75, 6)
+
+
+def test_german_cv_says_the_language_is_being_learned():
+    """29 Dec 2026: 'German (A2, currently learning)' became 'Deutsch (A2, currently in Ausbildung)'."""
+    line = documents.german_language_line("German (A2, currently learning)")
+    assert "Ausbildung" not in line and "currently" not in line and line == "Deutsch (A2, lerne ich weiter)"
+    assert documents.german_language_line("English (Fluent)") == "Englisch (fließend)"
+    assert documents.german_language_line("German (B1, learning)") == "Deutsch (B1, lerne ich weiter)"
+
+
+def test_the_first_point_of_a_job_is_never_the_one_left_out():
+    """The first bullet of the profile says what the job was; without it the numbers below hang in the air."""
+    assert documents.chosen_bullets([3, 2, 4, 1, 0, 5], 4) == [3, 2, 4, 0]
+    assert documents.chosen_bullets([0, 3, 2, 1], 3) == [0, 3, 2]
+    assert documents.chosen_bullets([1, 0], 6) == [1, 0]

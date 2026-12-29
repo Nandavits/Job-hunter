@@ -238,7 +238,8 @@ GERMAN_LANGUAGE_WORDS = {"english": "Englisch", "german": "Deutsch", "hindi": "H
                          "tamil": "Tamil", "malayalam": "Malayalam", "kannada": "Kannada", "french": "Französisch",
                          "spanish": "Spanisch", "fluent": "fließend", "native": "Muttersprache",
                          "mother tongue": "Muttersprache", "professional": "verhandlungssicher",
-                         "basic": "Grundkenntnisse", "intermediate": "gute Kenntnisse", "learning": "in Ausbildung"}
+                         "basic": "Grundkenntnisse", "intermediate": "gute Kenntnisse", "currently learning": "lerne ich weiter",
+                         "still learning": "lerne ich weiter", "learning": "lerne ich weiter"}
 
 
 def german_language_line(entry: str) -> str:
@@ -246,6 +247,15 @@ def german_language_line(entry: str) -> str:
     for en, de in GERMAN_LANGUAGE_WORDS.items():
         out = re.sub(rf"\b{re.escape(en)}\b", de, out, flags=re.I)
     return out
+
+
+def chosen_bullets(order: list[int], most: int) -> list[int]:
+    """The points of a job that go on the CV, best for the ad first. The first point of the profile says what the job was
+    ("built the analytics platform for 23 practices"): when there is no room for all, it stays."""
+    picked = list(order)[:most]
+    if 0 in order and 0 not in picked and picked:
+        picked[-1] = 0
+    return picked
 
 
 def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> Path:
@@ -320,7 +330,7 @@ def build_cv(profile: dict, t: Tailoring, path: Path, body_pt: float = 9.5) -> P
                    before=4, keep_next=True)
             w.para([(when(exp["dates"]), {"italic": True, "color": DATE_COLOR})], after=1, keep_next=True)
             # at most MAX_BULLETS per job: the ones that fit this ad best (recruiters skim, 10 bullets get skipped)
-            for k in list(t.bullet_order.get(i, range(len(exp["bullets"]))))[:int(profile.get("max_bullets", MAX_BULLETS))]:
+            for k in chosen_bullets(list(t.bullet_order.get(i, range(len(exp["bullets"])))), int(profile.get("max_bullets", MAX_BULLETS))):
                 w.bullet(tr(f"bullet.{i}.{k}", exp["bullets"][k]["text"]), bold=asked)
 
     def skills_section():
