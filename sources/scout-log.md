@@ -1533,3 +1533,17 @@
 - talanto.work, aplyr.ai, landbase.com: aggregators/blogs re-listing ads; duplicates only.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-29 (third run)
+
+**Searched:** junior BI developers in Nürnberg/Erlangen/Regensburg; Ashby/Lever/Teamtailor/Recruitee/EU-Greenhouse site searches for data analysts, analytics engineers and BI working students (Berlin, Munich, Hamburg, Cologne); Workday data working students in Potsdam/Bremen/Kiel; "Trainee Controlling/Data Analytics 2027" in retail and insurance; Berlin public utilities (BSR, BER airport, BVG, BWB); analytics-engineering/dbt job boards; public Instagram/Reddit/teamblind-style "job portals for international students in Germany"; a check of ~50 large German corporates against all lists (only Ceconomy missing – MediaMarkt covered). All hits were already covered or logged (Rheinmetall, BMW, CHECK24, FINN, FELD M, ONE DATA, Finanztip, KNIME, Gymondo, 1KOMMA5°, Bettermile, ecoG, adjoe, MOIA, Appinio, Eraneos, Statista, ABOUT YOU, Contentful, Trusted Shops, Seven Senders, salesfive, DS Destination Solutions, applike, Almedia, Doodle, Ninox, gemma, adsquare, stackfuel, R+V, HUK, Deloitte, AOK, BLG, RWE, BSH, Fiege, Berliner Stadtwerke, BVG, Sparkasse, Campana & Schott, builtin, wearedevelopers, aijobs, arbeitnow, heyjobs, studyflix, campusjaeger, mynejo, jobmensa, instaffo, workwise, jobleads, ziprecruiter, seedtable, techstars/Getro, expatrio, lingoda, stellenwerk).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Arineo GmbH (Microsoft Power BI / Fabric consultancy, Göttingen + remote Germany, "Consultant Data & Analytics – Power BI / Fabric"): own job portal jobs.arineo.com (no known ATS, 17 vacancies, mostly senior); ads also in the Bundesagentur feed.
+- NoseDat GmbH (Regensburg BI consultancy, "Junior BI Consultant", Power BI, remote Germany): ad seen only on instaffo/workwise/jobleads; fluent German required; ATS not identified.
+- Index Ventures startup-jobs board (indexventures.com/startup-jobs): VC portfolio board loaded client-side, like the Getro boards; duplicates of portfolio ATS boards.
+- getdbt.com/analytics-engineering/jobs: dbt Labs/Fivetran's own careers list, not a job board.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, TK Elevator career site, Rhenus' Workday tenant).
