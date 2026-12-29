@@ -1547,3 +1547,13 @@
 - getdbt.com/analytics-engineering/jobs: dbt Labs/Fivetran's own careers list, not a job board.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-29 (fourth run)
+
+**Searched:** Ashby/Personio insurtech and legaltech data analysts (Munich, Berlin); Personio/Greenhouse data working students in Aachen and Karlsruhe; junior data engineers in agritech, foodtech and defence start-ups; Personio data analysts in Münster/Bielefeld/Osnabrück/Paderborn; Teamtailor BI working students (Hamburg, Berlin, Munich); Reddit/teamblind "which job sites worked for data analysts in Germany 2026". Hits were already covered or logged (Getsafe, Feather, Getolo, Insify, IONOS, INERATEC, m3connect, regionetz, STARK, klim, Isar Aerospace, 10folders, DCMN, 1KOMMA5°, reeeliance, Alexander Thamm, OMR, sportfive, DS Destination Solutions, metergrid, Ramp106/sinnkontor, ebuero, builtin, wearedevelopers, aijobs, jobijoba, studyflix, workingstudentjobs, campusjaeger, englishjobs, jobrise, lingoda, join.com).
+
+**Added to boards.json:** ACCURE Battery Intelligence (Personio "accure", Aachen; English working-student project-analytics and data-onboarding roles).
+
+**Looked at, not added:** Eggersmann Group (IIoT data/software working student) and Omnisent (Munich data engineer): join.com only; Syte GmbH (Münster junior data engineer): already via Arbeitnow.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
