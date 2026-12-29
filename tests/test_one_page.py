@@ -28,7 +28,7 @@ def test_font_first_then_the_least_relevant_bullet(monkeypatch, tmp_path):
 
 
 def test_a_cv_that_never_fits_keeps_everything(monkeypatch, tmp_path):
-    assert _make(monkeypatch, tmp_path, (1, 1))[-1] == (8.75, 6)
+    assert _make(monkeypatch, tmp_path, (1, 1))[-1] == (9.5, 6)      # two pages anyway: then in readable letters
 
 
 def test_german_cv_says_the_language_is_being_learned():

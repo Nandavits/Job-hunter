@@ -523,10 +523,11 @@ def make_documents(profile: dict, t: Tailoring, job: dict, out_root: Path, make_
     result = {"folder": str(folder), "cv_docx": str(cv), "letter_docx": str(letter)}
     build_letter(profile, t, job, letter)
     # still two pages with the smallest letters: leave out the bullets that matter least for this job (they are ordered by
-    # relevance), at most two; when even that is not enough, everything stays
+    # relevance), at most two; when even that is not enough, everything stays, on two
+    # pages in normal letters (German texts are longer; two pages are usual in Germany)
     most = int(profile.get("max_bullets", MAX_BULLETS))
     tries = [(9.5, most), (9.25, most), (9.0, most), (8.75, most)]
-    tries += [(8.75, n) for n in (most - 1, most - 2) if n >= 3] + [(8.75, most)]
+    tries += [(8.75, n) for n in (most - 1, most - 2) if n >= 3] + [(9.5, most)]
     for size, bullets in tries:
         build_cv({**profile, "max_bullets": bullets}, t, cv, body_pt=size)
         if not make_pdf:
