@@ -1570,3 +1570,16 @@
 - LYNX B.V. Germany Branch (Berlin broker, "Data Analyst", Python/SQL, ~€65k): softgarden (lynx-germany.softgarden.io), not supported – another case for the open softgarden reader gap.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-30 (second run)
+
+**Searched:** data working students in Mannheim/Heidelberg (Personio); Berlin proptech data analysts (Greenhouse/Ashby); Hamburg junior data engineers (Lever/Ashby/Teamtailor); Cologne/Düsseldorf data working students (Ashby/Recruitee/Teamtailor); Berlin Series A start-ups hiring analytics engineers; Munich start-up BI working students; Berlin NGOs/foundations hiring data analysts; BI working students in Leipzig/Dresden/Erfurt; "neue Jobbörse Data Science Absolventen"; Reddit/teamblind "which sites worked for data analyst jobs in Germany 2026"; a check of ~45 well-known start-ups and retailers against all lists (all known). Hits were already covered or logged (Wunderflats, GROPYUS, Aroundhome, Enter/baupal, AVIV, reeeliance, datasolut, TK Elevator, gemma, voize, ablefy, autarc, Almedia, Personio, ONE DATA, cheex, statworx, think-cell, Meierhofer, Kiron, Albert Schweitzer Stiftung, Campact, Ecosia, Wikimedia (softgarden), Welthungerhilfe/jobverde, Climate Analytics, FIO Systems, Partech/Index VC boards, stepstone, builtin, wearedevelopers, arbeitnow, englishjobs, heyjobs, jooble, jobvector, campusjaeger, studyflix, workingstudentjobs, jobleads, remotely, jobijoba, ziprecruiter, seedtable).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Paessler GmbH (Nuremberg, PRTG; "Working Student Business Intelligence", English ads): rexx-style portal jobs.paessler.com (/<title>-eng-jNNN.html), not supported – another case for the open rexx reader gap.
+- Communardo (Dresden, "Working Student Data Analysis & Reporting with Power BI"): own careers page, ATS not identified; small.
+- Work in Green (workingreen.jobs): international climate-jobs board (DE among ~10 countries), email alerts, no RSS/API seen; few German data roles, mostly duplicates of NGO/climate ATS ads.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
