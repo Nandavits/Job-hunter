@@ -1557,3 +1557,16 @@
 **Looked at, not added:** Eggersmann Group (IIoT data/software working student) and Omnisent (Munich data engineer): join.com only; Syte GmbH (Münster junior data engineer): already via Arbeitnow.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-30
+
+**Searched:** Personio data working students in Würzburg/Kassel/Magdeburg and Hannover/Braunschweig/Wolfsburg; Berlin climate-tech junior data analysts; "Traineeprogramm Data Analytics 2027 Mittelstand"; Ashby/Lever/Recruitee/Teamtailor/Workable/SmartRecruiters data working-student and junior searches; BI working students in Ulm/Augsburg/Ingolstadt/Regensburg; graduate programmes 2027 in data; Frankfurt fintech data analysts; new German data job boards; Berlin games studios (YAGER, Kolibri, Wooga); Reddit/teamblind "job sites for English data analyst jobs in Germany 2026". Hits were already covered or logged (statworx, ONE DATA, 1KOMMA5°, ClimatePartner, Statista, think-cell, KNIME, Raisin, Bettermile, dltHub, Deloitte, MAN, DKB, Bertelsmann/Arvato, Deutsche Bank, RWE, KWS, Scope, Scalable Capital, Picnic, Unzer, N26, Deutsche Börse, emma, TomTom, Lovehoney, JustWatch, The Information Lab, applike, FINN, MOIA, Kolibri, Wooga, AOK, Continental, Nexi, CADENAS, WeSort.AI via Arbeitnow/join.com, climatebase, climatetechlist, rejobs, myability, devjobs, kimeta, remotely, berufsstart, jobteaser, brightnetwork, hitmarker, jobera, fuchsjobs, youngcapital, builtin, wearedevelopers, aijobs, arbeitnow).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- snapADDY (Würzburg, Personio "snapaddy"): only marketing/finance/dev working students, no data roles right now.
+- SPHEREA GmbH (Ulm, Personio "spherea-gmbh", ~60 staff): one Power BI thesis only; too small to be worth a board.
+- LYNX B.V. Germany Branch (Berlin broker, "Data Analyst", Python/SQL, ~€65k): softgarden (lynx-germany.softgarden.io), not supported – another case for the open softgarden reader gap.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
