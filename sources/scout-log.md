@@ -1583,3 +1583,16 @@
 - Work in Green (workingreen.jobs): international climate-jobs board (DE among ~10 countries), email alerts, no RSS/API seen; few German data roles, mostly duplicates of NGO/climate ATS ads.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2026-12-30 (third run)
+
+**Searched:** Ashby/Lever data working students in Stuttgart/Karlsruhe; energy-trading junior data analysts (Greenhouse/Personio); Berlin healthtech data working students; EU-Greenhouse data analysts in Hamburg; Personio Power BI working students in Bremen/Kiel/Lübeck/Rostock; SmartRecruiters junior data analysts (Frankfurt/Munich); "Trainee Data 2027" in retail/logistics; graduate programmes 2027 in data & analytics; German blogs on data job boards; Reddit/teamblind "job portals for English data analysts". Hits were mostly already covered or logged (Markt-Pilot, INERATEC, EnBW, Entrix, suena, enmacc, Vattenfall, LichtBlick, flexa, mama health, Snke/Brainlab, data4life, Wellster, Kranus/caresyntax/Recare via Arbeitnow, The Information Lab, Nect, exmox, convertertec, Liebherr, Nordex, ONE DATA, Kaiser X Labs, Nexi, Mercedes-Benz, MAN, Deutsche Bank, Scope, Picnic, Deloitte, Rhenus, Lidl, Kpler, stepstone, jobvector, jooble, stellenmarkt, builtin, wearedevelopers, aijobs, campusjaeger, studyflix, workingstudentjobs, jobteaser, iamexpat, tietalent, jobleads, ziprecruiter, expatrio, join.com, connexion-emploi).
+
+**Added to boards.json:** MB Energy / Mabanaft (Workday mabanaft/Mabanaft, Hamburg; Junior Value Chain Data Analyst and other analyst roles).
+
+**Looked at, not added:**
+- BW ESS (BW Group energy storage, Hamburg; EU Greenhouse "bwessmanagementgmbh"): one finance-heavy "Analyst" role; small board, not worth adding now.
+- Hansefit (Osnabrück/Bremen, sales-controlling/reporting working student): seen only on workingstudentjobs.de; ATS not identified.
+- internal-energy.jobboardly.com: energy-sector niche board (Jobboardly-hosted) re-listing trader/analyst ads; duplicates of employer boards.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
