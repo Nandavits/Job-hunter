@@ -274,6 +274,10 @@ Hard rules:
   recruiter or ATS sees the match (ad says "ETL pipelines" -> say "ETL pipelines" for the candidate's data
   ingestion/transformation work). Keep EVERY fact and number exactly; never add a tool, method or result that is
   not already in that bullet or elsewhere in the profile. Same length or shorter. Skip bullets that already fit.
+  RESULT FIRST: open each rewritten bullet with a strong verb and the result or number it already holds, then how
+  it was done ("Cut a billing table by 46% by ..."), never with a duty ("Responsible for ..."). Do not undo a
+  bullet that already opens this way. Show ownership the profile states ("built independently" -> "Own ..."),
+  but never say led, managed or mentored unless the profile says it. Keep it natural: no keyword lists.
 - requirements: what HR asks for, as 5-10 short items (one skill, tool, degree, language or experience each),
   must_have true for required ones and false for "nice to have"; you_have "yes", "partly" or "no" judged ONLY
   from the profile; evidence: where in the profile it shows (or what is missing), max 15 words.
