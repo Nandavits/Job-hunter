@@ -1596,3 +1596,19 @@
 - internal-energy.jobboardly.com: energy-sector niche board (Jobboardly-hosted) re-listing trader/analyst ads; duplicates of employer boards.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant).
+
+## 2026-12-30 (fourth run)
+
+**Searched:** Ashby/EU-Greenhouse/Lever/Teamtailor/Recruitee/Personio/SmartRecruiters/Workday site searches for data working students and junior analysts (Berlin, Munich, Hamburg, Frankfurt, Stuttgart, Leipzig/Dresden/Hannover/Nürnberg, Rhine-Ruhr); junior analytics engineers (dbt); aerospace/semiconductor data working students (Bremen, Dresden, Hamburg); Stuttgart consultancies; market-research firms (GfK/NIQ, factworks, Verian, GIM); recent Berlin funding rounds (SPREAD AI); public Reddit/teamblind/LinkedIn "which job portals got interviews in Germany 2026"; JOIN's "best German job sites 2026" list. Hits were already covered or logged (Pergolux, orbem, infravelo, FGS Global, stp.one, natuvion, inovex, TGW, Reply, Atruvia, MAIT, Riverty, H&Z, statworx, cheex, metergrid, INERATEC, Fiege, Airbus, Rheinmetall, Infineon, thyssenkrupp, Appinio, gemma, Ninox, Eraneos, Statista, NIQ/GfK, factworks, Spread Group, Serviceplan, atolls, Experteer, all 18 boards on JOIN's list, builtin, wearedevelopers, aijobs, arbeitnow, heyjobs, studyflix, workingstudentjobs, remotely, jobleads, jooble, kimeta, techstars/Getro).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- P3 group (Stuttgart engineering/management consultancy; "Working Student Autonomous Mobility / Business Intelligence", "Werkstudent Market & Business Intelligence", "PMO Consultant Project Management and Analytics"): own site p3-group.com/stelle/… backed by Abacus umantis (recruitingapp-5503.de.umantis.com), not supported – another case for an umantis reader.
+- atmio (Munich/Hamburg/remote Germany, "Data Analyst", English ad but German required): Workable (apply.workable.com/atmio), not supported.
+- SPREAD AI (Berlin, Personio "spread-gmbh"): already via Arbeitnow; mostly senior engineering/marketing roles.
+- solutions4performance (Münster, "Werkstudent Data Science & KI"): join.com only (already via Arbeitnow).
+- essentiq (Mannheim, market-research working student): ad only as a university PDF; ATS not identified.
+- joinrise.co (app.joinrise.co): global aggregator re-listing ATS ads (FINN, Capco, Enpal, Taxfix); duplicates only.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
