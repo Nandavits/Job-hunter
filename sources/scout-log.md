@@ -1625,3 +1625,17 @@
 - Hypersonica, Dcubed, medipulse, Hololight (Munich funding news): small hardware/medtech start-ups, no data roles seen.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2026-12-31 (second run)
+
+**Searched:** Ashby/EU-Greenhouse/Lever/Teamtailor/Recruitee/SmartRecruiters site searches for data working students and junior analysts (Berlin, Munich, Hamburg, Cologne, Düsseldorf, Frankfurt, Hannover, Bremen, Nuremberg, Freiburg/Regensburg/Aachen/Münster); junior analytics engineers (dbt) on Ashby/Personio/Workable; research institutes (Leibniz, Helmholtz, Max Planck, MDC Berlin); "Traineeprogramm Data Analytics 2027" (logistics/energy/insurance); English graduate programmes 2027; Berlin funding rounds (Dec 2026); new German data job boards 2026; Reddit/Medium/teamblind "job sites that worked in Germany 2026". Hits were already covered or logged (AMBOSS, Salesfive, DS Destination Solutions, limehome, Haufe, ebuero, Northzone/TA/Techstars Getro boards, climatebase, Hornetsecurity, ALDI DX, Rothenberger, ZweiDigital, devjobs, Ninox, gemma, Appinio, Eraneos, Statista, Deloitte, RWE, DKB, Arvato, Hannover Re, Scalefree, Biesterfeld, TK Elevator, heyData, Kombo, amber, Tower, builtin, wearedevelopers, aijobs, arbeitnow, jobleads, jobvector, jooble, stellenmarkt, heyjobs, studyflix, campusjaeger/workwise, workingstudentjobs, greenish, jobrise, careerboom, tryapplynow, expatrio, lingoda, JOIN's list).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- WERTGARANTIE Group (Hannover insurer, "Werkstudent Data Science", "Datenanalyst"): German ads on workwise/campusjaeger/get-in-IT/workingstudentjobs; own ATS not identified.
+- MDC Berlin (Max Delbrück Center): data-science roles found were PhD positions (HEIBRiDS portal); not a fit.
+- hirenata.com ("Renata"): aggregator re-listing ATS ads (e.g. Hannover Re) behind a match-score sign-up; duplicates only.
+- jobv.eu: aggregator re-listing German ads (e.g. WERTGARANTIE); duplicates only.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
