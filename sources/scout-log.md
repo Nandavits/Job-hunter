@@ -1639,3 +1639,15 @@
 - jobv.eu: aggregator re-listing German ads (e.g. WERTGARANTIE); duplicates only.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2026-12-31 (third run)
+
+**Searched:** Personio data-analytics working students in Potsdam/Jena/Göttingen; junior data analysts in pharma/biotech (Greenhouse/Lever/Ashby); Berlin mobility/logistics data working students (Ashby); Teamtailor data working students in Karlsruhe/Freiburg/Mainz; Recruitee/Teamtailor Power BI working students in Lower Saxony/Saxony; a check of ~60 large German employers and Mittelstand names (Würth, Stihl, Festo, Viessmann, Miele, Dräger, Sartorius, Zeiss, retail chains, logistics, chemicals, fashion) against all lists (all covered); Reddit/teamblind "which websites for data analyst jobs in Germany". Hits were already covered or logged (GLS/ECL, MOIA, Bettermile, Flix, IONOS, DLR, AMBOSS, Accurids, Temedica, Veeva, Link Group, HERE, Meierhofer, symporo, B. Braun, builtin, wearedevelopers, aijobs, arbeitnow, stepstone, campusjaeger, workingstudentjobs, studyflix, tietalent, jobijoba, heyjobs, JOIN's lists, expatrio, lingoda, tryapplynow, connexion-emploi).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Universitätsklinikum Jena ("Werkstudent Data Analytics People"): seen only on workingstudentjobs.de; own hospital portal, German ads.
+- FUTRUE GmbH (seen on devjobs.de): small; ATS not identified.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
