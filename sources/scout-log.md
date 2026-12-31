@@ -1651,3 +1651,14 @@
 - FUTRUE GmbH (seen on devjobs.de): small; ATS not identified.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2026-12-31 (fourth run)
+
+**Searched:** Ashby data working students in Hamburg and analytics engineers/data analysts in Berlin; Personio BI working students in Leipzig/Dresden, data working students in Berlin (English) and Stuttgart/Karlsruhe/Heidelberg/Mannheim; EU-Greenhouse junior data analysts in Germany; Lever/Workable/Ashby Power BI working students in Cologne/Düsseldorf/Essen; Recruitee and Teamtailor data-analyst searches; SmartRecruiters data working students in Munich; "Trainee Data & Analytics 2027" (Hamburg insurers/retail); Berlin funding rounds (Dec 2026); Reddit/teamblind "which portal worked for data analyst jobs in Germany 2026". Hits were already covered or logged (1KOMMA5°, ramp106, hey contact heroes, Meierhofer, cheex, KNIME, think-cell, dlthub, gemma, Almedia, Getsafe, AMBOSS, CarOnSale, IONOS, Deloitte, PwC, Funk, EDEKA, thyssenkrupp, E.ON, Uniper, TK Elevator, Riverty, BMW, Siemens, ZweiDigital, prologistik, MAIT, Langdock, VARM, Circula, englishjobs, aijobs, arbeitnow, stepstone, builtin, wearedevelopers, campusjaeger/workwise, studyflix, empfehlungsbund, jobteaser, make-it-in-germany, youngcapital, getbaito, mynejo, ziprecruiter, jooble, heyjobs, jobrise, lingoda).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- IT Wings GmbH ("Werkstudent:in Big Data Analytics", seen on remotely.de, already filled): small; own ATS not identified.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
