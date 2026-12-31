@@ -1612,3 +1612,16 @@
 - joinrise.co (app.joinrise.co): global aggregator re-listing ATS ads (FINN, Capco, Enpal, Taxfix); duplicates only.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2026-12-31
+
+**Searched:** Ashby data analysts in Berlin; Personio data working students in Cologne/Bonn/Düsseldorf; EU-Greenhouse data working students in Munich; Lever junior data analysts/analytics engineers in Germany; Teamtailor/Recruitee/SmartRecruiters/Workday data working-student searches; "Trainee Data Analytics 2027" at banks and insurers; specialised German data job boards; Berlin Series A and Munich Series B rounds (Dec/Nov 2026); Reddit/blog "best English job sites in Germany 2026". Hits were already covered or logged (Talon.One, ablefy, think-cell, N26, HomeToGo, UnternehmerTUM/UVC, ONE DATA, G+D, ecoG, pricenow, KI group, Marvel Fusion, TK Elevator, Porsche Digital, Körber, TRUMPF, CHECK24, BSH, statworx, INERATEC, MAIT, BMW, Statista, ecdb, adjoe, 1KOMMA5°, KNIME, R+V, DKB, Deloitte, HUK, rematiq, Kombo, Almetra, Asclea, secfix, intermate, gemma, MRGE, Ninox, The Information Lab, Wikimedia/softgarden, seedtable, builtin, wearedevelopers, altjobs, aijobs, arbeitnow, heyjobs, stepstone, jobvector, get-in-it, findenglish, revopscareers, feki, e-fellows, join.com lists, expatrio, lingoda, connexion-emploi).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- European DataWarehouse (Frankfurt securitisation repository, "Working Student for Data Management and Analysis", English): own site eurodw.eu/jobs, applications by email only, no ATS.
+- Fashion Cloud (Hamburg, data-migration working student): already reaches Job Hunter via Arbeitnow.
+- Hypersonica, Dcubed, medipulse, Hololight (Munich funding news): small hardware/medtech start-ups, no data roles seen.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
