@@ -1662,3 +1662,15 @@
 - IT Wings GmbH ("Werkstudent:in Big Data Analytics", seen on remotely.de, already filled): small; own ATS not identified.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2027-01-01
+
+**Searched:** Ashby junior data engineers in Germany; Teamtailor/Recruitee/Personio data-analytics working students in Nuremberg, Stuttgart/Ulm/Augsburg and the Ruhr (Dortmund/Bochum/Duisburg); games-industry data analysts in Berlin/Hamburg (Greenhouse/Lever); Frankfurt fintech/exchange data working students; proptech/agritech data analysts on Personio; analytics engineers (dbt) in Munich on Lever/EU-Greenhouse; junior data analysts in Leipzig/Dresden/Hannover (English); Berlin Series A rounds; new German data-science job boards 2026; Reddit/teamblind "which site found a data job in Germany". Hits were already covered or logged (Kolibri Games, JustPlay/applike, Tripledot, Wooga, Playa Games, 10folders, Shopware, Cardmarket, Deutsche Börse, aroundhome, baupal/Enter, Wunderflats, Wellster, xempus, circus, ICE Services, Netlight, FINN, MOIA, Eraneos, thyssenkrupp, CBS, prologistik, ALDI Nord, Deichmann, WIG2, heyData, Kombo, rematiq, amber, Almetra, builtin, wearedevelopers, aijobs, arbeitnow, stepstone, get-in-it, studyflix, mynejo, jobs-radar, jobgether, englishjobs, devjobs, jooble, heyjobs, jobvector, make-it-in-germany, lingoda, JOIN's list).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- opta data (Essen, healthcare billing/IT; data working-student ads seen only as university PDFs, German): own careers portal; ATS not identified.
+- Zero to One Search (Leipzig "Junior Data Analyst" on career.io): recruitment agency, not an employer board.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
