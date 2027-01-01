@@ -1686,3 +1686,17 @@
 - Placed Technologies (Berlin, web-scraping/data working student on join.com): join.com not supported.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2027-01-01 (third run)
+
+**Searched:** Ashby energy/climate data working students; Berlin healthtech data analysts on EU-Greenhouse; Hamburg logistics junior data engineers on Personio; Bavarian Mittelstand BI working students on SmartRecruiters; trainee programmes 2027 in pharma/medtech; Lever data working students in Berlin; Teamtailor data working students in Cologne/Düsseldorf/Bonn; Recruitee junior data analysts; Munich Ashby data juniors; Workday/SmartRecruiters data working-student searches; Berlin seed/Series A rounds (Dec 2026); a check of ~45 German data/IT consultancies against all lists; Reddit/teamblind "job portal recommendation English data analyst". Hits were already covered or logged (1KOMMA5°, Rabot Energy, klimainvest, dransay, Roger, mamahealth, goreha, Doctolib, AMBOSS, shipzero, reeeliance, plusYOU, CMA CGM/CEVA, Hapag-Lloyd, Stryker, Novartis, Merck, J&J, Deloitte, Bertelsmann, Raisin, think-cell, MOIA, KNIME, dltHub, hypatos, Tourlane, Cobrainer, ONE DATA, Atolls, UnternehmerTUM/UVC, ecoG, pricenow, staburo, nect, BetterDoc, TK Elevator, ALDI DX, TRUMPF, CHECK24, Porsche Digital, Langdock, VARM, dash0, salesfive, tietalent, findenglish, lingoda, expatrio, builtin, wearedevelopers, aijobs/foorilla, arbeitnow, stepstone, heyjobs, campusjaeger, studyflix, jobteaser, mynejo, getbaito, remotely, workingstudentjobs, myability, datayoshi, englishjobs).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- HOYER Group (Hamburg logistics; "Senior Data Engineer", German required) on jobs.hoyer-group.com: rexx-style URLs (…-j1375.html), rexx not supported; senior only.
+- CEVA Logistics Germany: jobs sit on CMA CGM's SAP career site (already in boards.json).
+- QuoData (Dresden, statistics/data-science services): small, no ATS found.
+- Small newly funded start-ups (Phase0, ecoLocked, CoTrainer, Nox Mobility, Unchained Robotics, foom): no data roles seen.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
