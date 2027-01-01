@@ -1674,3 +1674,15 @@
 - Zero to One Search (Leipzig "Junior Data Analyst" on career.io): recruitment agency, not an employer board.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2027-01-01 (second run)
+
+**Searched:** Ashby data working students (2027) and Munich analytics engineers/data analysts; Personio junior data analysts (Hamburg/Cologne/Munich) and data working students (Düsseldorf/Essen/Dortmund); EU-Greenhouse data working students in Germany; Lever "Germany" data analysts; Teamtailor and Recruitee data working students (Berlin); BI working students in Bremen/Kiel/Rostock/Magdeburg; trainee programmes 2027 at Frankfurt banks/insurers; Berlin Series A rounds; Reddit/teamblind "which websites for data analyst jobs in Germany 2027"; a check of ~150 large German employers against all lists (all covered except CosmosDirekt, part of Generali). Hits were already covered or logged (MOIA, think-cell, IONOS, Sparetech, charles, Roboyo, Getsafe, Crewmeister, ecoG, Bettermile, adjoe, Experteer, Rheinmetall, BLG, Liebherr, thyssenkrupp, TRUMPF, FINN, The Information Lab, everdrop, circus, Lobster DATA, Personio, Netlight, Holidu, pub-tech, ONE DATA, Intermate, ZweiDigital, hey contact heroes, MAIT, KNIME, Statista, Atolls, Integral, heyData, Kombo, rematiq, amber, Almetra, R+V, DZ BANK, Deloitte, DKB, Deutsche Bank, DekaBank, KfW, Allianz, ruhrdot, jobgether, builtin, wearedevelopers, aijobs, arbeitnow, stepstone, heyjobs, devjobs, campusjaeger, studyflix, jobteaser, make-it-in-germany, get-in-it, youngcapital, mynejo, remotely, workingstudentjobs, jobs-radar, euremotejobs, efinancialcareers, goausbildung, resumegeni, shecodes, join.com).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- wizbii.com (French student/graduate job site re-listing e.g. Allianz trainee ads): page could not be opened; duplicates only.
+- Placed Technologies (Berlin, web-scraping/data working student on join.com): join.com not supported.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
