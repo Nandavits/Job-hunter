@@ -1700,3 +1700,11 @@
 - Small newly funded start-ups (Phase0, ecoLocked, CoTrainer, Nox Mobility, Unchained Robotics, foom): no data roles seen.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated.
+
+## 2027-01-01 (fourth run)
+
+**Searched:** Ashby data-analytics working students in Berlin (2027); Lever "Working Student" data roles in Germany; Personio BI/Power BI working students; EU-Greenhouse junior data analysts in Germany; Teamtailor and Recruitee data working students; Workday and SmartRecruiters data working-student searches; Berlin Series A rounds (Dec 2026). Hits were already covered or logged (ES Group, pergolux, yoummday, JustWatch, Packmatic, Lovehoney, freiheit.com, Qonto, ONE DATA, Statista, Atolls, KNIME, think-cell, Experteer, MOIA, Raisin, Getsafe, AMBOSS, Vanilla Steel, DS Destination Solutions, Porsche Digital, infraVelo, symporo, INERATEC, Holz-Land Becker, Rhenus, TK Elevator, ALDI DX, GEA, Lufthansa, statworx, TGW, nexmart, smartclip, Staffline, ZweiDigital, hey contact heroes, MAIT, Kombo, heyData, Asclea, amber, Almetra, Langdock, builtin, wearedevelopers, aijobs/foorilla, arbeitnow, stepstone, campusjaeger/workwise, studyflix, mynejo, remotely, workingstudentjobs, jobmensa, stellenwerk, getbaito, ziprecruiter, jooble, climatebase, join.com).
+
+**Added to boards.json:** nothing.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated; fewer runs per day would likely lose nothing.
