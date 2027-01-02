@@ -1708,3 +1708,16 @@
 **Added to boards.json:** nothing.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant). Searches remain saturated; fewer runs per day would likely lose nothing.
+
+## 2027-01-02
+
+**Searched:** EU-Greenhouse data analysts in Hamburg; Ashby data working students in Berlin; Personio junior data engineers in Leipzig/Dresden/Nürnberg; insurer trainee programmes 2027 (Stuttgart/Cologne); Workday and SmartRecruiters data working students; Lever junior analytics/BI engineers in Germany; Recruitee/Teamtailor junior data analysts; "Graduate Programme Data Analytics Germany 2027" (only university programmes); Reddit/teamblind and German blog posts on job sites for data analysts; a check of ~50 well-known German start-ups against all lists. Hits were already covered or logged (The Information Lab, FREE NOW, The Quality Group, exmox, ahead, justDice, ES Group, pergolux, DS Destination Solutions, myne, TRUMPF, Sparetech, ONE DATA, Experteer, statworx, Statista, hey contact heroes, heyData, ABOUT YOU, Lufthansa innovation-runway, R+V, HUK, Deloitte, REPA GROUP, Ninox, gemma, Orbem, tesa, StackFuel, builtin, wearedevelopers, aijobs, arbeitnow, stepstone, heyjobs, studyflix, workingstudentjobs, jobmensa, campusjaeger, mynejo, remotely, altjobs, jobijoba, iagora, revopscareers, htgf, techstars, tealhq, findenglish, lingoda, expatrio, expatica, tryapplynow, jobrise, jobvector).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Userlane (Munich, Personio "userlane"): board shows only a Senior Product Manager; earlier data-engineer ads are senior and closed.
+- almosthired.co: aggregator re-listing Greenhouse ads; duplicates only.
+- tesa: apply links go to jobs.tesa.com/en/jobs/<id>/apply (own portal, vendor not named; possibly d.vinci-style); still an open Hamburg data-quality working-student role.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant, tesa portal). Searches remain saturated.
