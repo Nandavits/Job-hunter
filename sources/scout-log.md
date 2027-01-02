@@ -1721,3 +1721,15 @@
 - tesa: apply links go to jobs.tesa.com/en/jobs/<id>/apply (own portal, vendor not named; possibly d.vinci-style); still an open Hamburg data-quality working-student role.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant, tesa portal). Searches remain saturated.
+
+## 2027-01-02 (second run)
+
+**Searched:** Ashby data analysts in Cologne/Frankfurt; Personio data-analytics working students in Bonn/Aachen/Münster; EU-Greenhouse data working students in Munich; Teamtailor data working students in Berlin; Recruitee junior data analysts; Lever junior data analysts in Hamburg; Workday and SmartRecruiters data/BI working students; energy-company trainee programmes 2027; Reddit "best job portal Germany junior data engineer English". Hits were already covered or logged (Trusted Shops, Rohlik, Serviceplan, Experteer, ONE DATA, Cobrainer, Crewmeister, Atolls, pricenow, JustWatch, think-cell, The Information Lab, SCAYLE/ABOUT YOU, MRGE, applike, Customlytics/The Relevance Group, 10folders, ALDI DX, yoummday, TK Elevator, TRUMPF, Staffline, Hornetsecurity, salesfive, INERATEC, statworx, CHECK24, DS Destination Solutions, RWE, Uniper, Deloitte, envelio, ENVIRIA, infraVelo, builtin, wearedevelopers, aijobs, arbeitnow, stepstone, heyjobs, englishjobs, studyflix, youngcapital, getbaito, mynejo, remotely, workingstudentjobs, jobmensa, campusjaeger, join.com).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Envanio Germany (Bietigheim-Bissingen, "Werkstudent BI & Automation", German required; seen only on remotely.de): no careers board/ATS found.
+- ARC Intelligence (GTM-engineering working student): join.com only, not supported.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant, tesa portal). Searches remain saturated.
