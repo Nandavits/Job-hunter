@@ -1733,3 +1733,15 @@
 - ARC Intelligence (GTM-engineering working student): join.com only, not supported.
 
 **Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, TK Elevator career site, Rhenus' Workday tenant, tesa portal). Searches remain saturated.
+
+## 2027-01-02 (third run)
+
+**Searched:** Personio data-analytics working students in Karlsruhe; Ashby data working students in Hamburg/Munich; EU-Greenhouse junior data analysts in Stuttgart; Personio/Recruitee data working students in Leipzig/Dresden; SmartRecruiters junior data analysts; retail trainee programmes for data 2027; Lever data working students in Berlin; Teamtailor BI working students; Workday data working students in Hamburg/Düsseldorf; Ashby analytics engineers in Berlin; German blog posts on job portals for new data analysts; Reddit/teamblind "entry-level data jobs Germany English". Hits were already covered or logged (IONOS, INERATEC, disy (onlyfy), Meierhofer, quo data, CargoBeamer, JustWatch, Lovehoney, think-cell, KNIME, pergolux, Hornetsecurity, statworx, DS Destination Solutions, CHECK24, salesfive, ebuero, TK Elevator, Airbus, Almedia, MOIA, Wunderflats, gemma, Aiven, ONE DATA, AMBOSS, Deloitte, Arvato/Bertelsmann, Data Berlin newsletter, stepstone, builtin, wearedevelopers, aijobs/foorilla, arbeitnow, englishjobs, heyjobs, campusjaeger/workwise, studyflix, jobteaser, getbaito, jobmensa, stellenwerk, workingstudentjobs, efinancialcareers, jobvector, stellenmarkt, jooble, tietalent, shecodes, lingoda, careerfoundry, jobrise, wizbii, revopscareers, startup.jobs, tealhq).
+
+**Added to boards.json:** nothing.
+
+**Looked at, not added:**
+- Creditplus Bank (Crédit Agricole group, Stuttgart; risk/data analyst roles and working students): own careers pages (creditplus.de/karriere/jobs/<id>_extern/<id>, vendor not named); jobs also appear on StepStone/studyflix, which are already read.
+- jobs.alooba.com: international aggregator re-listing ads; duplicates only.
+
+**Suggested:** nothing new beyond the open reader gaps (Rippling ATS, softgarden, rexx, umantis, Getro VC boards, Breezy HR, d.vinci, careers-page.com/Manatal, workable, join.com, onlyfy, TK Elevator career site, Rhenus' Workday tenant, tesa portal). Searches remain saturated.
